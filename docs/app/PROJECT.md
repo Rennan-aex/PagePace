@@ -39,4 +39,4 @@ São **dois estados diferentes**, e a interface precisa distinguir os dois:
 Sincronização entre dispositivos, contas, EPUB como entrada, versão iOS.
 
 ## Documentos
-`DESIGN.md` (regras de UX — ler primeiro em tarefa de interface) · `ux/` (TELAS-*.md por tela, `TEXTOS.md`, `tokens.css`) · `READING-MODES.md` (especificação dos 3 modos) · `OCR-FLOW.md` (fluxo do PDF escaneado: detectar → perguntar → processar com progresso, E9-T04) · `ARCHITECTURE.md` · `ROADMAP.md` · `DECISIONS.md` · `OPEN-QUESTIONS.md` · `STATE.md`
+`DESIGN.md` (regras de UX — ler primeiro em tarefa de interface) · `ux/` (TELAS-*.md por tela, `TEXTOS.md`, `tokens.css`) · `READING-MODES.md` (especificação dos 3 modos) · `OCR-FLOW.md` (fluxo do PDF escaneado: detectar → processar com progresso, E9-T04 — ainda no fluxo antigo de "perguntar antes"; alinhar com A-020, ver BACKLOG) · `ARCHITECTURE.md` · `ROADMAP.md` · `DECISIONS.md` · `OPEN-QUESTIONS.md` · `STATE.md`
