@@ -4,23 +4,25 @@
 
 ## Camadas
 ```
-PDF ──┬──► PDF.js em Web Worker ────► Leitor padrão (páginas do PDF, rolagem vertical)
-      │                                └─ seleção nativa + barra Destacar/Nota/Dinâmico
-      └──► @pagepace/extractor ──► Book (+ Overlay do usuário)
-                                          │
-        ┌─────────────────────────────────┼──────────────────────────┐
-        ▼                                 ▼                          ▼
-  Motor de leitura dinâmica        Paginador (reflow)          Motor de TTS
-  (trecho + ritmo + render;         só para "Páginas"           (adaptador por
-   Dinâmico por trecho a partir     da leitura dinâmica          plataforma)
-   da seleção, sem Book)                    │                          │
-        └──────────────► UI (componentes) ◄─┴── Anotações ◄─────────────┘
-                                  │
-                                  ▼
-        Anotações ancoradas no PDF (Annotation: página + retângulos + texto citado)
-                                  │
-                                  ▼
-        Armazenamento local — PROPOSTA: SQLite (a confirmar no spike S-A5)
+Leitura padrão (A-017)
+PDF ──► PDF.js em Web Worker ──► Leitor padrão (páginas do PDF, rolagem vertical)
+                                      └─ seleção nativa + barra Destacar/Nota/Dinâmico
+
+Leitura dinâmica e o resto
+PDF ──► @pagepace/extractor ──► Book (+ Overlay do usuário)
+                                        │
+        ┌───────────────────────────────┼──────────────────────────┐
+        ▼                               ▼                          ▼
+  Motor de leitura dinâmica       Paginador (reflow)          Motor de TTS
+  (trecho + ritmo + render;        só para "Páginas"          (adaptador por
+   Dinâmico por trecho a partir    da leitura dinâmica         plataforma)
+   da seleção, sem Book)                  │                          │
+        └──────────────► UI (componentes) ◄─┴────────────────────────┘
+                              │                  │
+                              ▼                  ▼
+        Anotações ancoradas no PDF      Armazenamento local
+        (Annotation: página +           — PROPOSTA: SQLite
+         retângulos + texto citado)       (a confirmar no spike S-A5)
 ```
 
 ## Princípios

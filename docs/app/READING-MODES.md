@@ -59,6 +59,7 @@ No dinâmico: **pula** imagens, tabelas, equações e notas de rodapé (acessív
 ## 3. Text to speech
 
 > **A-032:** a voz ficou **atrelada à leitura dinâmica**. O que segue é a especificação do motor e precisa ser reconciliado com `ux/TELAS-leitor-dinamico.md` na tarefa de TTS (M6).
+
 - Mesma aparência do modo normal + **os botões de ação da leitura dinâmica** (Play, Pausar, Voltar/Avançar, Recomeçar, Pular).
 - **Play** inicia a leitura em voz alta; a **palavra falada** aparece em cor de destaque.
 - Único botão extra: **velocidade** (fácil acesso).
