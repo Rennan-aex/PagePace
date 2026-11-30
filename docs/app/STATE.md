@@ -1,6 +1,6 @@
 # STATE: app
 
-- **Fase atual:** planejamento. Tarefa **DOCS-UX-01 — pacote de UX** concluída na branch `docs-ux-package` (PR aberto).
+- **Fase atual:** planejamento. Tarefa **DOCS-UX-01 — pacote de UX** concluída na branch `docs-ux-package` (PR #22).
 - **Próximo passo (tarefa seguinte do pacote):** ligar `scripts/check-design.mjs` (hoje em `_import-ux/`, fora do git) ao `pnpm verify` e ao `pnpm check:design`.
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`).
 
