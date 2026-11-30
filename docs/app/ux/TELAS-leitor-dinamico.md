@@ -1,0 +1,22 @@
+# TELAS — Leitor dinâmico (arquivo frio)
+
+Regras de leitura em `DESIGN.md` §8. Sem ornamento. Fundo `--bg` (preto na Meia-noite).
+
+## 1. Estados
+1. **Parado** (ao abrir, pausado): topo com voltar (esquerda) e ajustes (engrenagem, direita); no centro a palavra atual (Arial, 40 px) com vizinhas: mais próxima 30%, as demais 10%, linhas de cima e de baixo 10%; embaixo "Trecho N de M · palavra X de Y", trilha de progresso com ⏮ e ⏭ nas pontas, e a fileira ‹5 ‹1 ▶ 1› 5›.
+2. **Contagem**: ao tocar ▶, as barras deslizam para fora (250 ms), todo o texto some (fade a 0%), e o número da contagem aparece NO CENTRO da tela (anel âmbar). Primeira vez da sessão: 3 s. Depois: 1 s sem número, só o tempo. Ao acabar, a palavra volta ao centro e a leitura começa.
+3. **Lendo**: só a palavra. Nenhum outro pixel. Um toque em qualquer ponto pausa; barras e vizinhas voltam deslizando.
+4. **Fim do trecho**: última palavra parada, barras de volta; ▶ vira "próximo trecho" (ícone de pular) e a legenda diz "Fim do trecho · toque em ▶ para seguir". Com a opção "Continuar", segue sozinho.
+5. **Fim do livro**: diálogo "Fim do livro", "Você chegou à última página de <título>.", botões empilhados: "← Voltar à biblioteca" (primário) e "Recomeçar" (contorno).
+## 2. Controles
+- ⏮ volta ao início do trecho atual; se já está na primeira palavra, vai ao início do trecho anterior. ⏭ vai ao próximo trecho.
+- ‹5 ‹1 1› 5› movem por palavra. Só contorno (sem preenchimento); só o ▶ tem gradiente e ruído.
+- A trilha é navegável: tocar ou arrastar muda de trecho (como vídeo); os botões de 1 e 5 palavras fazem o ajuste fino.
+- Posição salva: trecho (padrão) ou palavra exata (opção).
+## 3. Ajustes de leitura (diálogo central)
+Velocidade (campo digitável, − e +, legenda das velocidades), Tamanho do trecho (Frase, Parágrafo, Página), Tamanho da letra (Pequeno, Médio, Grande, Gigante), Letra de foco (interruptor, desligado), "Ao fim de cada trecho" (Parar ou Continuar), botão Pronto. Vale para este livro, exceto Letra de foco (global).
+## 4. Letra de foco (opcional, global)
+A letra central (ORP) fica sempre no centro horizontal; esquerda e direita são colunas de largura igual. Destaque na cor `--focus-letter`, mesmo tamanho e peso.
+## 5. Dinâmico por trecho (vindo do PDF)
+Mesmo leitor com o texto selecionado. Contagem configurável (0 a 3 s, padrão 1 s). No fim: ▶ vira "Voltar ao PDF" (só a seta), ⏭ "Continuar daqui no modo dinâmico". Não altera a posição salva do livro.
+Aceite: a palavra atual não sai do centro com palavras longas nos lados; durante a leitura não há nenhum elemento além da palavra; em "remover animações" os deslizes viram corte seco, mas a contagem continua.

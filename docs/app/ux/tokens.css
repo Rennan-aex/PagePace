@@ -1,0 +1,44 @@
+/* PagePace — tokens de design. FONTE ÚNICA das cores: nunca escreva cor fora deste arquivo.
+   Verificado por `pnpm check:design` (contraste por tema e proibição de cor solta). */
+
+/* Tarde (padrão) */
+:root, .t-tarde {
+  --bg: #E9E5D2; --card: #F3F0E2; --line: #CBC6AE;
+  --ink: #2F3338; --ink2: #555A5F; --amber-ink: #7A4F00; --page: #FBFAF3;
+  --danger: #AD3E2C; --scrim: rgba(47, 51, 56, .32);
+  --tbg: #2F3338; --tfg: #E9E5D2;
+  --orn: #D5D2C2; --ornA: rgba(255, 176, 0, .45);
+}
+.t-dia {
+  --bg: #FFFFFF; --card: #F4F3EE; --line: #DAD8D0;
+  --ink: #2F3338; --ink2: #5A5F64; --amber-ink: #7A4F00; --page: #FFFFFF;
+  --danger: #AD3E2C; --scrim: rgba(47, 51, 56, .30);
+  --tbg: #2F3338; --tfg: #FFFFFF;
+  --orn: #E9EAEA; --ornA: rgba(255, 176, 0, .38);
+}
+.t-noite {
+  --bg: #1E2023; --card: #2A2D31; --line: #3F4349;
+  --ink: #ECE8D6; --ink2: #ABA99C; --amber-ink: #FFB000; --page: #E9E5D2;
+  --danger: #FF7A6B; --scrim: rgba(0, 0, 0, .45);
+  --tbg: #3A3F45; --tfg: #ECE8D6;
+  --orn: #2D2F30; --ornA: rgba(255, 176, 0, .13);
+}
+/* Meia-noite (OLED): preto puro, SEM ornamento (--orn e --ornA não existem de propósito) */
+.t-meia {
+  --bg: #000000; --card: #101113; --line: #2A2C30;
+  --ink: #E9E5D2; --ink2: #A5A398; --amber-ink: #FFB000; --page: #E9E5D2;
+  --danger: #FF7A6B; --scrim: rgba(0, 0, 0, .6);
+  --tbg: #26282B; --tfg: #E9E5D2;
+}
+/* Constantes (iguais nos 4 temas) */
+:root {
+  --amber: #FFB000; --hot-1: #FFC400; --hot-2: #FF6A00;
+  --hot: linear-gradient(135deg, var(--hot-1), var(--hot-2));
+  --on-amber: #1E2023;                       /* texto sobre âmbar/laranja */
+  --danger-solid: #E5131D; --on-danger: #FFFFFF;
+  --on-paper: #2F3338; --focus-letter: #E8790A; /* papel das capas e prévias */
+  --hl-yellow: #FFD84D; --hl-orange: #FF9F43; --hl-green: #7BD88F; --hl-blue: #6CB6FF; --hl-pink: #FF8FB3;
+  --r-btn: 26px; --r-card: 14px; --r-dlg: 20px; --r-field: 12px; --tap: 48px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px;
+  --f-title: 'Playfair Display', Georgia, serif; --f-ui: Inter, system-ui, sans-serif; --f-read: Arial, Helvetica, sans-serif;
+}
