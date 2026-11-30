@@ -1,6 +1,8 @@
 # "Ver original" — dados e render da tela de correção
 
-> E7-T04 (REQ-EXT-12). A tela de correção é a **única** exceção à ADR-003: o PDF aparece só aqui, para o usuário conferir e corrigir a extração.
+> E7-T04 (REQ-EXT-12).
+> A ADR-003 foi revogada em parte (ADR-113 / A-017): a leitura padrão agora mostra o PDF original, então este render deixou de ser a "única exceção".
+> A função continua para a **tela de correção**, onde o usuário confere e corrige a extração vendo a região do bloco no PDF (A-032).
 
 ## O que o extrator entrega
 

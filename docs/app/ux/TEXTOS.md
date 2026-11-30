@@ -1,0 +1,222 @@
+# Catálogo de textos (pt-BR e inglês) — fonte única
+
+Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: use a chave `...One` quando existir. Datas e horas: `Intl` do idioma. Tom: curto, direto, sem exclamação, maiúscula só no início. Contagens e números formatados pelo idioma. Novo texto = nova linha aqui, nos dois idiomas.
+
+| chave | pt-BR | en |
+|---|---|---|
+| **Navegação e geral** | | |
+| `nav.home` | Início | Home |
+| `nav.notes` | Notas | Notes |
+| `nav.settings` | Configurações | Settings |
+| `common.cancel` | Cancelar | Cancel |
+| `common.save` | Salvar | Save |
+| `common.done` | Pronto | Done |
+| `common.close` | Fechar | Close |
+| `common.back` | Voltar | Back |
+| `common.open` | Abrir | Open |
+| `common.edit` | Editar | Edit |
+| `common.delete` | Excluir | Delete |
+| `common.create` | Criar | Create |
+| `common.remove` | Remover | Remove |
+| `common.retry` | Tentar de novo | Try again |
+| `common.undo` | Desfazer | Undo |
+| `common.clear` | Limpar | Clear |
+| **Biblioteca** | | |
+| `lib.count` | Coleção · {n} documentos | Collection · {n} documents |
+| `lib.countOne` | Coleção · 1 documento | Collection · 1 document |
+| `lib.filtered` | {n} de {m} · Limpar | {n} of {m} · Clear |
+| `lib.add` | Adicionar PDF | Add PDF |
+| `lib.searchBtn` | Buscar e filtrar | Search and filter |
+| `lib.empty.title` | Nenhum livro ainda | No books yet |
+| `lib.empty.hint` | Toque no botão + para adicionar o seu primeiro PDF. | Tap + to add your first PDF. |
+| `lib.noResult.title` | Nenhum livro encontrado | No books found |
+| `lib.noResult.hint` | Tente outra palavra ou limpe os filtros. | Try another word or clear the filters. |
+| `lib.clearFilters` | Limpar filtros | Clear filters |
+| `search.placeholder` | Buscar por título, autor ou tag | Search by title, author or tag |
+| `status.reading` | Lendo | Reading |
+| `status.notStarted` | Não iniciados | Not started |
+| `status.done` | Concluídos | Finished |
+| `sort.recent` | Recentes | Recent |
+| `sort.title` | Título | Title |
+| `sort.progress` | Progresso | Progress |
+| **Card e importação** | | |
+| `card.meta` | {author} · {n} págs | {author} · {n} pages |
+| `card.progress` | Progresso de leitura · {n}% | Reading progress · {n}% |
+| `card.processing` | Processando texto · página {x} de {y} | Processing text · page {x} of {y} |
+| `card.scanned` | Documento digitalizado · {n} págs | Scanned document · {n} pages |
+| `card.password` | Protegido por senha | Password protected |
+| `card.enterPassword` | Inserir senha | Enter password |
+| `card.corrupt` | Não foi possível ler este PDF | This PDF could not be read |
+| `card.more` | Mais opções | More options |
+| `toast.wait` | Aguarde um momento | Please wait a moment |
+| `toast.duplicate` | Este livro já está na biblioteca | This book is already in your library |
+| `toast.added` | {n} livros adicionados | {n} books added |
+| `toast.noteDeleted` | Nota excluída | Note deleted |
+| `toast.highlightDeleted` | Destaque excluído | Highlight deleted |
+| `pwd.title` | PDF protegido | Protected PDF |
+| `pwd.body` | Digite a senha de {file} para abrir. | Enter the password for {file} to open it. |
+| `pwd.wrong` | Senha incorreta. Tente de novo. | Wrong password. Try again. |
+| **Título e tags** | | |
+| `title.heading` | Título | Title |
+| `title.author` | Autor (opcional) | Author (optional) |
+| `title.tags` | Tags | Tags |
+| `title.file` | Arquivo: {file} | File: {file} |
+| `title.cancelNote` | Cancelar remove este livro da biblioteca. O arquivo no celular continua lá. | Cancel removes this book from the library. The file on your phone stays where it is. |
+| `title.suggestions` | Sugestões. Toque para usar. | Suggestions. Tap to use. |
+| `tag.book` | Livro | Book |
+| `tag.article` | Artigo | Article |
+| `tag.document` | Documento | Document |
+| `tag.new` | + Nova | + New |
+| `tags.heading` | Tags | Tags |
+| `tags.newField` | Nova tag | New tag |
+| `tags.manage` | Gerenciar tags | Manage tags |
+| `tags.count` | {n} livros | {n} books |
+| `tags.countOne` | 1 livro | 1 book |
+| `tags.deleteHint` | Excluir uma tag não exclui os livros: eles só perdem a tag. | Deleting a tag doesn't delete books: they just lose the tag. |
+| `tags.newBtn` | Nova tag | New tag |
+| **Primeiro uso e primeira abertura** | | |
+| `lang.pt` | Português (Brasil) | Portuguese (Brazil) |
+| `lang.en` | English (US) | English (US) |
+| `pal.title` | Paleta | Palette |
+| `pal.day` | Dia | Day |
+| `pal.afternoon` | Tarde | Afternoon |
+| `pal.night` | Noite | Night |
+| `pal.midnight` | Meia-noite | Midnight |
+| `open.title` | Como você quer ler? | How do you want to read? |
+| `open.dynamic` | Leitura dinâmica | Dynamic reading |
+| `open.dynamic.desc` | Palavra por palavra, no seu ritmo. | One word at a time, at your pace. |
+| `open.standard` | Leitura padrão | Standard reading |
+| `open.standard.desc` | O PDF original, com anotações. | The original PDF, with annotations. |
+| `speed.label` | Velocidade | Speed |
+| `speed.unit` | palavras por minuto | words per minute |
+| `speed.short` | {n} ppm | {n} wpm |
+| `speed.hint` | 400 livros simples · 350 livros complexos · 300 artigos | 400 simple books · 350 complex books · 300 articles |
+| `chunk.label` | Tamanho do trecho | Chunk size |
+| `chunk.sentence` | Frase | Sentence |
+| `chunk.sentence.desc` | Uma frase de cada vez. | One sentence at a time. |
+| `chunk.paragraph` | Parágrafo | Paragraph |
+| `chunk.paragraph.desc` | Um parágrafo por vez. | One paragraph at a time. |
+| `chunk.page` | Página | Page |
+| `chunk.page.desc` | Uma página inteira por vez. | One full page at a time. |
+| `open.start` | Começar a ler | Start reading |
+| `open.other` | Escolher outro modo | Choose another mode |
+| `focus.title` | Letra de foco | Focus letter |
+| `focus.desc` | Destaca a letra central de cada palavra. | Highlights the center letter of each word. |
+| `focus.whole` | Palavra inteira | Whole word |
+| `focus.whole.desc` | Sem destaque. | No highlight. |
+| `focus.letter.desc` | Destaque laranja na letra central. | Orange highlight on the center letter. |
+| `focus.later` | Você pode mudar isso depois em Configurações. | You can change this later in Settings. |
+| **Menu do livro** | | |
+| `menu.mode` | Modo de leitura | Reading mode |
+| `menu.highlights` | Destaques | Highlights |
+| `menu.cover` | Trocar capa | Change cover |
+| `menu.rename` | Renomear | Rename |
+| `menu.details` | Detalhes | Details |
+| `cover.heading` | Capa | Cover |
+| `cover.choose` | Escolher nova capa | Choose new cover |
+| `cover.reset` | Voltar à capa padrão | Restore default cover |
+| `details.title` | Título | Title |
+| `details.author` | Autor | Author |
+| `details.language` | Idioma | Language |
+| `details.tags` | Tags | Tags |
+| `details.pages` | Páginas | Pages |
+| `details.size` | Tamanho | Size |
+| `details.added` | Adicionado | Added |
+| `details.file` | Arquivo | File |
+| `details.progress` | Progresso | Progress |
+| `delete.title` | Excluir este livro? | Delete this book? |
+| `delete.body` | “{title}” e as suas notas serão removidos do PagePace. Essa ação não pode ser desfeita. | “{title}” and its notes will be removed from PagePace. This can’t be undone. |
+| **Leitor dinâmico** | | |
+| `dyn.progress` | Trecho {n} de {m} · palavra {x} de {y} | Chunk {n} of {m} · word {x} of {y} |
+| `dyn.endChunk` | Fim do trecho · toque em ▶ para seguir | End of chunk · tap ▶ to continue |
+| `dyn.endSelection` | Fim do trecho selecionado · ⏭ continua daqui no modo dinâmico | End of selected passage · ⏭ continues from here in dynamic mode |
+| `dyn.play` | Reproduzir | Play |
+| `dyn.nextChunk` | Seguir para o próximo trecho | Go to the next chunk |
+| `dyn.prevChunk` | Início do trecho | Start of chunk |
+| `dyn.backPdf` | Voltar ao PDF | Back to the PDF |
+| `dyn.back5` | Voltar 5 palavras | Back 5 words |
+| `dyn.back1` | Voltar 1 palavra | Back 1 word |
+| `dyn.fwd1` | Avançar 1 palavra | Forward 1 word |
+| `dyn.fwd5` | Avançar 5 palavras | Forward 5 words |
+| `dyn.countdown` | Começa em {n} | Starts in {n} |
+| `dyn.settings` | Ajustes de leitura | Reading settings |
+| `dyn.letterSize` | Tamanho da letra | Letter size |
+| `size.small` | Pequeno | Small |
+| `size.medium` | Médio | Medium |
+| `size.large` | Grande | Large |
+| `size.huge` | Gigante | Huge |
+| `dyn.endOfChunk` | Ao fim de cada trecho | At the end of each chunk |
+| `dyn.stop` | Parar | Stop |
+| `dyn.continue` | Continuar | Continue |
+| `dyn.endOfChunk.hint` | Parar espera o seu toque em ▶. Continuar segue sozinho para o próximo trecho. | Stop waits for you to tap ▶. Continue moves on to the next chunk by itself. |
+| `book.end.title` | Fim do livro | End of book |
+| `book.end.body` | Você chegou à última página de {title}. | You reached the last page of {title}. |
+| `book.end.library` | Voltar à biblioteca | Back to library |
+| `book.end.restart` | Recomeçar | Start over |
+| **Leitor de PDF** | | |
+| `pdf.currentPage` | Página atual | Current page |
+| `pdf.search` | Buscar no PDF | Search in PDF |
+| `pdf.menu.dynamic` | Ler em dinâmico daqui | Read dynamically from here |
+| `pdf.menu.toc` | Sumário | Contents |
+| `pdf.menu.pageSettings` | Ajustes de página | Page settings |
+| `page.invert` | Inverter cores | Invert colors |
+| `page.invert.hint` | Pode distorcer imagens das páginas. | May distort page images. |
+| `page.brightness` | Brilho da página | Page brightness |
+| `pdf.pageError` | Não foi possível mostrar esta página | This page could not be shown |
+| `pdf.ocr.title` | Processando texto | Processing text |
+| `pdf.ocr.body` | Página {x} de {y} · você já pode ler as páginas prontas. | Page {x} of {y} · you can already read the finished pages. |
+| `sel.highlight` | Destacar | Highlight |
+| `sel.note` | Nota | Note |
+| `sel.dynamic` | Dinâmico | Dynamic |
+| `hl.style.underline` | Sublinhado | Underline |
+| `hl.style.half` | Meia marca | Half mark |
+| `hl.style.marker` | Marca-texto | Marker |
+| `hl.apply` | Aplicar destaque | Apply highlight |
+| `hl.color` | Cor de destaque | Highlight color |
+| `hl.marking` | Marcação | Marking |
+| `note.new` | Nova nota | New note |
+| `note.save` | Salvar nota | Save note |
+| `note.created` | Criada em {date} · {time} | Created {date} · {time} |
+| `note.edited` | Editada em {date} · {time} | Edited {date} · {time} |
+| `note.autosaved` | Salva automaticamente | Saved automatically |
+| **Notas e destaques** | | |
+| `notes.title` | Notas | Notes |
+| `notes.count` | {n} notas · {m} livros | {n} notes · {m} books |
+| `notes.search` | Buscar em notas e livros | Search notes and books |
+| `notes.all` | Todos | All |
+| `notes.today` | Hoje | Today |
+| `notes.thisWeek` | Esta semana | This week |
+| `notes.older` | Mais antigas | Older |
+| `notes.results` | {n} resultados | {n} results |
+| `notes.empty.title` | Sem notas ainda | No notes yet |
+| `notes.empty.hint` | Selecione um trecho no PDF e toque em Nota para guardar o que você pensou. | Select a passage in the PDF and tap Note to keep what you thought. |
+| `notes.context` | {book} · pág. {n} | {book} · p. {n} |
+| `notes.goTo` | Ir para o trecho | Go to passage |
+| `hl.title` | Destaques | Highlights |
+| `hl.empty.title` | Nada destacado | Nothing highlighted |
+| `hl.empty.body` | Você ainda não destacou nada neste livro. | You haven't highlighted anything in this book yet. |
+| `hl.on` | Destacado em {date} · {time} | Highlighted {date} · {time} |
+| `hl.page` | Pág. {n} | p. {n} |
+| **Configurações e Sobre** | | |
+| `set.title` | Configurações | Settings |
+| `set.kicker` | Ajustes gerais | General settings |
+| `set.group.reading` | Leitura | Reading |
+| `set.group.library` | Biblioteca | Library |
+| `set.group.appearance` | Aparência | Appearance |
+| `set.group.app` | Aplicativo | App |
+| `set.defaultSpeed` | Velocidade padrão | Default speed |
+| `set.countdown` | Contagem ao ler um trecho | Countdown for selected passages |
+| `set.countdown.none` | Sem | None |
+| `set.countdown.body` | Tempo de espera antes de começar, quando você usa Dinâmico em um trecho selecionado do PDF. | Wait time before starting when you use Dynamic on a selected passage of the PDF. |
+| `set.askTitle` | Perguntar o título ao importar | Ask for the title when importing |
+| `set.reduce` | Reduzir efeitos | Reduce effects |
+| `set.reduce.hint` | Remove efeitos desnecessários, tornando o aplicativo mais limpo | Removes unnecessary effects, making the app cleaner |
+| `set.language` | Idioma | Language |
+| `set.about` | Sobre | About |
+| `about.version` | Versão {v} | Version {v} |
+| `about.tagline` | Um leitor de PDF para leitura profunda. | A PDF reader for deep reading. |
+| `about.licenses` | Licenças de código aberto | Open-source licenses |
+| `about.source` | Código-fonte | Source code |
+| `about.madeBy` | Feito por Rennan-aex | Made by Rennan-aex |
+| `licenses.title` | Licenças | Licenses |
+| `licenses.sub` | Código aberto usado no PagePace | Open-source code used in PagePace |

@@ -115,6 +115,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-110 | Política de publicação do repositório | accepted |
 | ADR-111 | Dependabot: TypeScript 7 adotado; vitest 4 e `@types/node` 26 rejeitados | accepted |
 | ADR-112 | Actions do CI nas majors atuais (cache 6, setup-node 7, pnpm/action-setup 6) | accepted |
+| ADR-113 | ADR-003 revogada em parte: a leitura padrão do app exibe o PDF original | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -881,3 +882,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) aceitar as três como vieram (contra: `cache/restore` ficaria em v4 lendo um cache escrito pelo `cache/save` v6) · B) aceitar as três e alinhar o restore na mesma major (escolhida) · C) recusar as majors (contra: as actions v4 usam runtime Node 20, já sem suporte, e o Dependabot reabriria os PRs).
 **Decisão:** **B** — #17/#18/#19 mesclados com `verify` verde e pin por SHA com o comentário da versão; o `cache/restore` foi para v6.1.0 no PR #20, com o mesmo SHA do save.
 **Consequências:** o cache do corpus é escrito e lido pela mesma major; as actions rodam no runtime Node 24 atual; subir qualquer uma delas de novo é tarefa própria, com `verify` verde antes do merge.
+
+### ADR-113 · ADR-003 revogada em parte: a leitura padrão do app exibe o PDF original · accepted · 2026-11-30
+**Contexto:** o pacote de UX do app definiu a A-017 (`docs/app/DECISIONS.md`): a leitura padrão renderiza o PDF original (PDF.js, Web Worker) em vez do texto recriado. Isso contradiz a ADR-003 ("PDF nunca exibido"), que era a base do modo normal.
+**Alternativas:** (a) revogar a ADR-003 inteira, como se o extrator fosse descartado · (b) revogar em parte, só a leitura padrão do app · (c) deixar como está e conviver com dois documentos opostos.
+**Decisão:** opção (b): a ADR-003 é **revogada em parte** — a leitura padrão do app exibe o PDF original (ver A-017). O `Book` segue sendo a fonte da leitura dinâmica, do Dinâmico por trecho e das Notas.
+**Consequências:** nada muda na extração nem nas métricas; quem passa a renderizar o PDF é o app. Revisar se a leitura padrão voltar a recriar a página.
