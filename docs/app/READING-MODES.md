@@ -1,8 +1,10 @@
 # Especificação dos modos de leitura (rascunho consolidado)
 
-Fonte: decisões do PO. **[A DEFINIR]** marca pontos dependentes de spike. Todos os modos leem do `Book`; posição de leitura = `(blockId, wordIndex)`.
+Fonte: decisões do PO (A-017 a A-032 em `DECISIONS.md`; telas em `ux/TELAS-*.md`). **[A DEFINIR]** marca pontos dependentes de spike. A **leitura dinâmica** lê do `Book`, com posição `(blockId, wordIndex)`; a **leitura padrão** lê o **PDF original**, com posição = página + posição na página (A-029).
 
 ## 1. Leitura dinâmica (paced)
+
+> Detalhe de tela em `ux/TELAS-leitor-dinamico.md` — leia aquilo em vez de copiar daqui. Ele cobre: os estados (parado, contagem, lendo, fim do trecho, fim do livro), os controles (⏮ ⏭, ‹5 ‹1 1› 5›, trilha de progresso navegável), o diálogo de ajustes (velocidade, tamanho do trecho, tamanho da letra, letra de foco, "ao fim de cada trecho"), a letra de foco (opcional e global) e o **Dinâmico por trecho** (§5, saindo da seleção no PDF).
 
 ### Tela de preparação (antes de abrir o modo)
 - **Tamanho do trecho:** 3 botões: **Frases**, **Parágrafos** (padrão), **Páginas**.
@@ -42,15 +44,22 @@ Salva o **trecho** em que estava. Ao voltar, **recomeça no início do trecho** 
 ### Conteúdo não textual
 No dinâmico: **pula** imagens, tabelas, equações e notas de rodapé (acessíveis no modo normal / painel de notas).
 
-## 2. Leitura normal
-- Páginas reconstruídas: **PC: 2 páginas** lado a lado (configurável para 1; avançar mostra as 2 seguintes). **Celular:** a página é quebrada em **subpáginas** (ex.: 3 parágrafos → 3 subpáginas); o indicador mostra **subpágina e página** (a página original dá noção de posição em livros de ~500 páginas). Páginas curtas dinâmicas podem ser usadas também para tabelas/figuras.
-- Navegação: avançar/voltar página.
-- **Seleção** com a ferramenta padrão do dispositivo, com ações: **marca-texto** (cor escolhida), **sublinhar**, **anotar**.
-- **Anotações:** trecho anotado fica destacado de forma especial; **toque (celular) / passar o mouse (PC)** abre a anotação. Salvas **assim que escritas**. Acessíveis também pela aba central de anotações.
-- **Ao sair:** salva página/subpágina, marcações e anotações; ao voltar, mesma posição.
-- Régua de foco opcional; Bionic opcional **[baixa prioridade]**.
+## 2. Leitura normal (padrão)
+
+> Detalhe de tela em `ux/TELAS-leitor-pdf.md` (visualização, seleção e barra de baixo, âncora e posição, PDF escaneado). Decisões: A-017 (PDF original), A-018 (seleção nativa + barra), A-019 (anotações ancoradas) e A-029 (posição).
+
+- **PDF original:** a página do PDF renderizada pelo PDF.js em Web Worker, rolagem vertical contínua, com só as páginas visíveis (e vizinhas) em memória. Não há página reconstruída nem subpáginas: A-017 revogou A-012 para a leitura padrão.
+- **Navegação:** campo de página da barra de cima ("12 / 340"), alça lateral e busca; a barra some ao rolar para baixo e volta ao rolar para cima.
+- **Seleção:** a **nativa do Android** (alças e Copiar do sistema). Ao haver seleção, a **barra inferior** sobe com **Destacar**, **Nota** e **Dinâmico** e some quando a seleção termina ou a ação conclui (A-018). Destacar sempre abre o seletor de estilo e cor, nunca aplica direto.
+- **Anotações:** destaque e nota **ancorados no PDF** — página, retângulos normalizados e texto citado (`Annotation`, A-019). Salvas **assim que escritas**; tocar no trecho abre a anotação. Acessíveis também pela aba central de anotações.
+- **Ao sair:** salva página e posição na página (A-029); ao voltar, mesma posição. Trocar de modo preserva o ponto.
+- **Saiu do modo normal (A-032):** régua de foco e Bionic.
+- **PDF escaneado:** seleção, nota e Dinâmico só nas páginas já reconhecidas; o OCR roda sozinho (A-020, `ux/TELAS-leitor-pdf.md` §4).
 
 ## 3. Text to speech
+
+> **A-032:** a voz ficou **atrelada à leitura dinâmica**. O que segue é a especificação do motor e precisa ser reconciliado com `ux/TELAS-leitor-dinamico.md` na tarefa de TTS (M6).
+
 - Mesma aparência do modo normal + **os botões de ação da leitura dinâmica** (Play, Pausar, Voltar/Avançar, Recomeçar, Pular).
 - **Play** inicia a leitura em voz alta; a **palavra falada** aparece em cor de destaque.
 - Único botão extra: **velocidade** (fácil acesso).
