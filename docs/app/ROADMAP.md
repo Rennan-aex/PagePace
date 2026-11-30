@@ -8,6 +8,6 @@
 | **M3** Leitor PDF + anotações | Leitor padrão com o PDF original, seleção nativa com a barra Destacar/Nota/Dinâmico, anotações ancoradas, autosave, aba de anotações, tela de correção | E5, E7 | Ler no PDF, anotar, fechar à força, reabrir sem perder nada |
 | **M4** OCR no aparelho | OCR automático na importação (pt/en), progresso e cancelamento, camada de texto para seleção (A-020) | E9 | PDF escaneado processa sozinho e vira selecionável |
 | **M5** PC | PDF original no PC, contexto inferior na dinâmica, atalhos, hover de anotações | M2, M3 | Paridade de funcionalidades no PC |
-| **M6** Voz e extras | TTS com destaque da palavra e velocidade, avaliar voz local; pacer-fade, Bionic opcional, exportação Markdown de anotações, sincronização | M3, E10 | Ler em voz alta com destaque no Android |
+| **M6** Voz e extras | TTS com destaque da palavra e velocidade, avaliar voz local; pacer-fade, Bionic opcional no pacer, exportação Markdown de anotações, sincronização | M3, E10 | Ler em voz alta com destaque no Android |
 
 Cada marco será quebrado em fases e tarefas atômicas (mesmo formato do extrator) no M0.
