@@ -1,10 +1,14 @@
 # Perguntas em aberto (app)
 
 1. **PC: site (PWA) ou app local?** Decidir após spike S-A4.
-2. **Armazenamento:** IndexedDB ou SQLite (Capacitor)? (S-A5)
+2. **Armazenamento:** SQLite (proposta A-031) ou IndexedDB? Confirmar no spike S-A5, no Redmi.
 3. **TTS:** motor padrão basta? Vale Piper/Kokoro? Como obter timing por palavra? (S-A3)
 4. **Parâmetros de ritmo:** pesos por tamanho de palavra/pontuação e valores padrão. Precisa de testes de uso.
 5. **Paginação "Páginas" da leitura dinâmica:** quando uma página termina no meio de uma frase, parar ali ou na próxima frase completa? (Decidido que a página é a do PagePace; falta definir esse corte.)
-6. **Figuras no modo normal:** recorte de imagem do PDF é aceitável? (ver extrator, OPEN-QUESTIONS #1)
-7. **Licença do projeto** e disponibilidade do nome PagePace.
-8. **Conflito ORP × Bionic no pacer:** testar com uso real antes de oferecer o Bionic.
+6. **Licença do projeto** e disponibilidade do nome PagePace.
+7. **Conflito ORP × Bionic no pacer:** testar com uso real antes de oferecer o Bionic.
+8. **Quando criar o tipo `Annotation` no `@pagepace/schema` (versão menor 1.3.0, A-019)?** Antes do M3 ou junto da primeira tela que grava destaque/nota?
+9. **Seleção que atravessa a quebra de página** no leitor de PDF: como ancorar a anotação quando o trecho ocupa duas páginas? (`ux/LACUNAS.md`)
+10. **Estado de OCR no leitor:** onde mostrar o progresso, e como cancelar e retomar o OCR durante a leitura? (`ux/LACUNAS.md`)
+
+Respondidas nas ADRs: figuras/recorte no modo normal (A-017 — a leitura padrão passou a ser o PDF original) e Bionic/régua de foco no modo normal (A-032).
