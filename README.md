@@ -4,7 +4,7 @@
 
 ### PDF in, reflowable text out
 
-*PagePace rebuilds a PDF as a structured, reflowable document — paragraphs, headings, notes and styles — and reads it back as text instead of showing the PDF page.*
+*PagePace rebuilds a PDF as a structured, reflowable document — paragraphs, headings, notes and styles. The default reader shows the original PDF page; dynamic reading reads the extracted text back as reflow.*
 
 [**Leia em português**](README.pt-BR.md)
 
