@@ -71,6 +71,9 @@ Atalho: skill `end-session`.
 ## Definição de pronto (uma tarefa)
 Critérios de aceite da tarefa cumpridos, testes automatizados escritos (ou justificativa), `pnpm verify` verde, avaliação sem regressão, docs de estado atualizados, PR aberto.
 
+## Interface
+Antes de QUALQUER tarefa de UI: leia `docs/app/DESIGN.md` e **só** a seção da tela em `docs/app/ux/TELAS-*.md` (skill `ui-task`). Cor nunca fora de `docs/app/ux/tokens.css`, texto nunca fora de `docs/app/ux/TEXTOS.md`. Se a spec não cobrir algo: escolha a opção mais conservadora e registre em `docs/app/ux/LACUNAS.md`. Termine com o checklist de aceite da tela marcado e a lista do que o PO deve olhar no celular.
+
 ## Mapa de skills (`.opencode/skills/`)
 | Skill | Quando usar |
 |---|---|
@@ -83,6 +86,7 @@ Critérios de aceite da tarefa cumpridos, testes automatizados escritos (ou just
 | `debug-page` | Investigar uma página que extraiu errado |
 | `evolve-schema` | Alterar o contrato |
 | `record-decision` | Registrar decisão (ADR) |
+| `ui-task` | Tarefa de UI: seguir a seção Interface |
 
 ## Onde está o quê
 `docs/WORKFLOW.md` (processo) · `docs/extractor/` (planejamento do extrator) · `docs/app/` (planejamento do app) · `corpus/README.md` (como funciona o corpus) · `tests/manual/` (checklists visuais).
