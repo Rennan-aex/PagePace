@@ -13,6 +13,7 @@
 Nenhuma. Última concluída: **PUB-05 — triagem dos PRs do Dependabot** (branch `chore/align-types-node-24`).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **Guarda de e-mail (2026-11-30, ADR-114):** os 2 commits do topo do `main` foram reescritos localmente para tirar o `Co-authored-by` de conta de terceiros (backup local `backup-before-lamziqi-rewrite`, diff vazio). **Pendente:** o PO desliga a ruleset `protect-main`, roda `git push --force-with-lease origin main` e religa; depois a branch `docs/email-id-guard` (regra na skill `start-session` + ADR-114) vai para PR.
 - **PUB-05 (Dependabot):** #6 `8797251` (biome 2.6.6, `@napi-rs/canvas` 1.1.0, zod 4.6.7), #2 `be698c5` (upload-artifact 7.0.2) e #4 `1758fe8` (checkout 7.0.1) mesclados com o `verify` verde; as duas Actions seguem **por SHA com o comentário da versão** no `ci.yml`.
 - **#7 TypeScript 7.0.2 `a805340` mesclado** depois de `pnpm verify`, `pnpm eval --ci` e `pnpm bench --ci --runs 3` verdes na branch; o typecheck foi conferido reprovando um erro plantado (não é no-op).
 - **Causa do #14 (vitest 4):** peer `vite ^6 || ^7 || ^8` contra `vite@5.4.21` no lockfile (o workspace não declara `vite`) → `ERR_PACKAGE_PATH_NOT_EXPORTED` no `pnpm test`; reproduzido localmente e registrado no BACKLOG como "avaliar quando maduro".
@@ -20,6 +21,7 @@ Nenhuma. Última concluída: **PUB-05 — triagem dos PRs do Dependabot** (branc
 - **Próximo passo:** o PO libera o M0 do app (único bloqueio aberto).
 
 ## Bloqueios / ações do humano (PO) (só abertos; passo a passo na mensagem do report-to-po)
+- Desligar e religar a ruleset `protect-main` + rodar o `git push --force-with-lease origin main` da correção do e-mail (passo a passo na mensagem do report-to-po de 2026-11-30).
 - Liberar o M0 do app (fases e tarefas) para o M2 começar.
 
 ## Progresso por marco
