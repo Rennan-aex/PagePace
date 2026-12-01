@@ -117,6 +117,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-112 | Actions do CI nas majors atuais (cache 6, setup-node 7, pnpm/action-setup 6) | accepted |
 | ADR-113 | ADR-003 revogada em parte: a leitura padrão do app exibe o PDF original | accepted |
 | ADR-114 | E-mail do git: conferência do id na abertura de sessão e remoção de co-autoria indevida | accepted |
+| ADR-115 | Portão de design ligado ao `verify` e ao CI | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -895,3 +896,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) reescrever só esses 2 commits e colocar a conferência do id na skill `start-session` (escolhida) · B) endurecer o `check:emails` no CI exigindo o id exato · C) não mexer (a conta continuaria no gráfico).
 **Decisão:** **A** — conteúdo dos commits idêntico, só o rodapé de crédito saiu (backup local `backup-before-lamziqi-rewrite`); a co-autoria de outra ferramenta de agente (1 commit antigo) fica, por decisão do PO; `start-session` ganhou passo que confere `git config user.email` e os últimos commits contra o id exato `294630637` e manda parar se divergir.
 **Consequências:** o push na `main` exige desligar a ruleset `protect-main` temporariamente e reescrever o histórico exige `git push --force-with-lease` (decidido com o PO); clones existentes precisam `git fetch` + `git reset --hard origin/main`; os PRs #22/#23 seguem exibindo o crédito antigo (só o suporte do GitHub removeria); `git config` nunca é alterado pela IA.
+
+### ADR-115 · Portão de design ligado ao `verify` e ao CI · accepted · 2026-12-01
+**Contexto:** `docs/app/ux/tokens.css` é a fonte única das cores (A-023), mas nada verificava o contraste nem proibia cor escrita fora dele; o script veio de `_import-ux/`, pasta fora do git.
+**Alternativas:** A) ligar `scripts/check-design.mjs` no `verify` e no CI (escolhida) · B) deixar o script à mão, fora do `verify` · C) dependência externa de contraste (licença e peso novos).
+**Decisão:** **A** — `pnpm check:design` roda no `verify` e como passo "Design gate" no CI: 4 temas × 12 pares a 4,5:1, ornamento até 1,25:1 e nenhuma cor hex/rgb/hsl fora de `tokens.css`. O seletor é normalizado antes de comparar, porque o formatter do repo parte `:root, .t-tarde` em duas linhas (sem isso o tema Tarde escapava do portão) e o arquivo entrou formatado pelo Biome, só no estilo.
+**Consequências:** cor nova fora do token fica vermelha no CI; mexer em 4,5:1 ou 1,25:1 exige ADR nova; a varredura de cor solta começa quando `apps/reader/src` existir.
