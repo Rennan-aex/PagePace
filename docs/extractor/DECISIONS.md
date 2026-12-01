@@ -116,6 +116,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-111 | Dependabot: TypeScript 7 adotado; vitest 4 e `@types/node` 26 rejeitados | accepted |
 | ADR-112 | Actions do CI nas majors atuais (cache 6, setup-node 7, pnpm/action-setup 6) | accepted |
 | ADR-113 | ADR-003 revogada em parte: a leitura padrão do app exibe o PDF original | accepted |
+| ADR-114 | E-mail do git: conferência do id na abertura de sessão e remoção de co-autoria indevida | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -888,3 +889,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** (a) revogar a ADR-003 inteira, como se o extrator fosse descartado · (b) revogar em parte, só a leitura padrão do app · (c) deixar como está e conviver com dois documentos opostos.
 **Decisão:** opção (b): a ADR-003 é **revogada em parte** — a leitura padrão do app exibe o PDF original (ver A-017). O `Book` segue sendo a fonte da leitura dinâmica, do Dinâmico por trecho e das Notas.
 **Consequências:** nada muda na extração nem nas métricas; quem passa a renderizar o PDF é o app. Revisar se a leitura padrão voltar a recriar a página.
+
+### ADR-114 · E-mail do git: conferência do id na abertura de sessão e remoção de co-autoria indevida · accepted · 2026-11-30
+**Contexto:** uma instância do opencode gravou commits com `123221086+pagepace-agent@users.noreply.github.com` — numeração que pertence a uma conta de terceiros. Os 2 commits do topo do `main` carregavam `Co-authored-by` com esse id e o gráfico de contribuidores listava a conta; o `check:emails` só valida o sufixo `@users.noreply.github.com`, não o id, por isso passou.
+**Alternativas:** A) reescrever só esses 2 commits e colocar a conferência do id na skill `start-session` (escolhida) · B) endurecer o `check:emails` no CI exigindo o id exato · C) não mexer (a conta continuaria no gráfico).
+**Decisão:** **A** — conteúdo dos commits idêntico, só o rodapé de crédito saiu (backup local `backup-before-lamziqi-rewrite`); a co-autoria de outra ferramenta de agente (1 commit antigo) fica, por decisão do PO; `start-session` ganhou passo que confere `git config user.email` e os últimos commits contra o id exato `294630637` e manda parar se divergir.
+**Consequências:** o push na `main` exige desligar a ruleset `protect-main` temporariamente e reescrever o histórico exige `git push --force-with-lease` (decidido com o PO); clones existentes precisam `git fetch` + `git reset --hard origin/main`; os PRs #22/#23 seguem exibindo o crédito antigo (só o suporte do GitHub removeria); `git config` nunca é alterado pela IA.
