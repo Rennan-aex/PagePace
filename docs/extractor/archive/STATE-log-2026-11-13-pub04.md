@@ -1,0 +1,1 @@
+- 2026-11-13 · **PUB-04 (README principal mais visual) — CONCLUÍDO** · README EN + pt-BR reescritos com selos, tabela de problema, mermaid de 7 camadas, callouts, CLI com saídas reais, qualidade só com o corpus público, árvore, roadmap e `<details>`; 114 links = 0 quebrados, 16 URLs externas 200, mermaid válido; `pnpm verify` verde (1406 testes).
