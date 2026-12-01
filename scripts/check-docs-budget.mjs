@@ -3,7 +3,7 @@
 // limit. Everything removed from a hot file must move to
 // docs/extractor/archive/ — never be deleted.
 // Run: pnpm check:docs
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +16,9 @@ const limits = {
   logSessions: 2,
   agentsBytes: 10 * KB,
   newAdrLines: 12,
+  designBytes: 8 * KB,
+  telasBytes: 10 * KB,
+  textosBytes: 24 * KB,
 };
 const errors = [];
 
@@ -74,6 +77,37 @@ if (agentsBytes > limits.agentsBytes) {
   );
 }
 
+const designRel = "docs/app/DESIGN.md";
+const designBytes = Buffer.byteLength(read(designRel), "utf8");
+if (designBytes > limits.designBytes) {
+  errors.push(
+    `${designRel}: ${designBytes} bytes > 8 KB. Enxugue movendo o detalhe para docs/app/ux/ ou para um doc secundario — os principios de design ficam.`,
+  );
+}
+
+const uxDir = "docs/app/ux";
+const uxAbs = join(root, uxDir);
+if (existsSync(uxAbs)) {
+  for (const name of readdirSync(uxAbs).sort()) {
+    if (!/^TELAS-.*\.md$/.test(name)) continue;
+    const rel = `${uxDir}/${name}`;
+    const bytes = Buffer.byteLength(read(rel), "utf8");
+    if (bytes > limits.telasBytes) {
+      errors.push(
+        `${rel}: ${bytes} bytes > 10 KB. Enxugue movendo o que nao for critério de aceite para um doc secundario — os criterios da tela ficam.`,
+      );
+    }
+  }
+}
+
+const textosRel = `${uxDir}/TEXTOS.md`;
+const textosBytes = Buffer.byteLength(read(textosRel), "utf8");
+if (textosBytes > limits.textosBytes) {
+  errors.push(
+    `${textosRel}: ${textosBytes} bytes > 24 KB. Enxugue movendo textos antigos ou de telas fora do escopo para um doc secundario — os textos em uso ficam.`,
+  );
+}
+
 const decisionsRel = "docs/extractor/DECISIONS.md";
 if (existsSync(join(root, decisionsRel))) {
   const decisions = read(decisionsRel);
@@ -117,4 +151,6 @@ if (errors.length > 0) {
   );
   process.exit(1);
 }
-console.log("check:docs ok (STATE.md, AGENTS.md, DECISIONS.md dentro do orçamento)");
+console.log(
+  "check:docs ok (STATE.md, AGENTS.md, DECISIONS.md, DESIGN.md e docs/app/ux/ dentro do orçamento)",
+);
