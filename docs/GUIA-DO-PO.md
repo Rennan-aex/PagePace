@@ -125,3 +125,38 @@ Não faça mais nada além disso. Se tiver dúvida, escreva em OPEN-QUESTIONS.md
 3. Quando a IA terminar (ou os tokens acabarem), ela deve ter rodado `end-session`. **Confira** se `docs/extractor/STATE.md` mudou. Se os tokens acabaram antes, na próxima IA use o mesmo prompt de início: o STATE.md leva o contexto.
 4. No fim de cada fase, rode a checklist de `tests/manual/` e libere a próxima fase no `STATE.md`.
 5. Se a IA escrever algo em `docs/extractor/OPEN-QUESTIONS.md`, ela está esperando você. Responda (pode ser aqui comigo) e peça a ela para registrar a resposta.
+
+---
+
+## Preparar o Android (para os spikes do M0)
+
+**Aviso: quem instala é você, não a IA.** A IA só verifica o que já existe (comandos de leitura) e manda nos passos da sua vez. Nada aqui apaga nem altera o seu projeto.
+
+Conferido em 2026-12-01, antes do S-A1:
+
+| Item | Estado | O que fazer |
+|---|---|---|
+| Java (JDK) | ✅ instalado | nada |
+| Android SDK (platform-tools, build-tools, licenças) | ✅ instalado | nada |
+| Variáveis `ANDROID_HOME` / `ANDROID_SDK_ROOT` | ✅ definidas | nada |
+| `adb` (para mandar comandos ao celular) | ✅ instalado | nada |
+| Node e pnpm | ✅ instalados | nada |
+| Android Studio | ❌ não instalado | **opcional** — item 2 abaixo |
+| Celular conectado com depuração USB | ❌ nenhum aparelho visto | **obrigatório** — item 1 abaixo |
+
+### Item 1 (obrigatório): celular conectado com a depuração USB
+1. No celular: **Ajustes → Sobre o telefone → toque 7 vezes em "Número da versão"** (isso libera as "Opções de desenvolvedor").
+2. **Ajustes → Opções do desenvolvedor → ligue "Depuração USB"**.
+3. Conecte o cabo USB ao PC. No pop-up do celular, marque **"Permitir"** (pode marcar "Sempre permitir").
+4. Abra o PowerShell e digite: `adb devices`
+   - **Deu certo:** aparece uma linha com o nome do aparelho e a palavra `device`.
+   - Apareceu `unauthorized`: aceite o pop-up do celular de novo.
+   - Não apareceu nada: troque o cabo (tem que ser cabo de dados, não só de carga) e teste outra porta USB.
+- Download: **nenhum**.
+
+### Item 2 (opcional): Android Studio
+Só vale instalar se você quiser abrir o projeto num editor gráfico. Os spikes do M0 **não precisam**: o APK é gerado e instalado pelo terminal.
+1. Instalar: `winget install Google.AndroidStudio`
+2. **Como saber que deu certo:** `winget list --id Google.AndroidStudio` mostra a linha do programa, ou o ícone "Android Studio" aparece no menu Iniciar.
+3. Tamanho: cerca de **1 a 1,5 GB de download** (depois uns **4 GB** no disco).
+4. Se o `winget` der erro de comando desconhecido: o Windows 10/11 já traz o `winget`; abra uma janela nova do PowerShell e tente de novo. Se continuar falhando, baixe em https://developer.android.com/studio e instale com tudo no padrão.
