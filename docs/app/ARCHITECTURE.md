@@ -36,5 +36,13 @@ PDF ──► @pagepace/extractor ──► Book (+ Overlay do usuário)
 8. **Temas por tokens de design:** Dia, Tarde, Noite e Meia-noite (A-023).
 9. **Desempenho:** Web Workers para extração, paginação e render do PDF (A-021); renderização palavra a palavra com mínimo de reflow de layout.
 
+## Linguagens e fronteiras (A-033)
+- **TypeScript** para quase tudo: UI, leitor dinâmico, biblioteca, notas, banco e a ponte com o extrator (núcleo sem UI, sem APIs exclusivas de Node fora de adaptadores).
+- **HTML e CSS** para marcação e visual; cores somente de `docs/app/ux/tokens.css` (A-023).
+- **SQL** (SQLite) para os dados estruturados (A-031, a confirmar no S-A5); **XML do Android** para ícone, abertura e intents (A-030).
+- **Kotlin só em plugins Capacitor pequenos**, e só se um spike provar que precisa — candidatos: excluir a borda direita do gesto de voltar (S-A8a), serviço de OCR em segundo plano (S-A8g) e Tesseract nativo se o WASM do S-A6 for lento demais.
+- **Fora do plano:** Flutter, React Native, app inteiro em Kotlin/Java, Swift e Rust (reavaliar apenas com medição).
+- **Plano B (S-A2):** se o leitor de PDF reprovar no Redmi, trocar **só o visualizador** por um componente nativo em Kotlin; o resto do app segue em TypeScript.
+
 ## Spikes do app (M0)
-S-A1 desempenho de render palavra a palavra no Android de entrada (alvo: 60 fps estáveis até ~1000 ppm) · S-A2 Capacitor + PDF.js/extração em WebView (memória) · S-A3 TTS: eventos por palavra, voz offline, Piper/Kokoro · S-A4 PWA vs app local no PC · S-A5 armazenamento (SQLite proposto por A-031 vs IndexedDB) · S-A6 paginação de reflow para "Páginas" da leitura dinâmica com bom ritmo visual · S-A7 render e seleção do PDF.js no Redmi (memória, só páginas visíveis) · S-A8 OCR por página no aparelho (progresso e cancelamento).
+S-A1 toolchain e casca (Vite + TypeScript + Capacitor, APK no Redmi) · S-A2 render do PDF no WebView (PDF.js em worker, só páginas visíveis) · S-A3 seleção de texto nativa + barra de baixo · S-A4 extrator completo no aparelho · S-A5 armazenamento (SQLite vs IndexedDB) · S-A6 OCR no aparelho (tesseract.js) · S-A7 jitter do leitor dinâmico e biblioteca de UI por medição · S-A8 integração Android (gesto de voltar, tela cheia, abrir com, TTS, segundo plano) · depois M0-D1 (PC), M0-D2 (TTS) e M0-ARQ. Plano: `docs/app/phases/M0-spikes.md`; método e relatórios: `docs/app/spikes/`.

@@ -1,17 +1,18 @@
 # STATE: app
 
-- **Fase atual:** planejamento. Tarefa **DOCS-UX-02 — portão de design e regras de interface** concluída e mesclada na `main` pelo **PR #26** (squash `72e281a`, 2026-12-01).
-- **Próximo passo (tarefa seguinte do pacote):** nenhuma restante do pacote de UX; decidir com o PO o que vem agora (o `ROADMAP.md` pede o planejamento de M0).
-- **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`).
+- **Fase atual:** planejamento. Tarefa **M0-T00 — planejar o marco M0 (spikes e arquitetura do app)** concluída na branch `docs-m0-plan` (PR em aberto; conferir `gh pr checks`).
+- **Próximo passo:** após o merge, **S-A1 (toolchain e casca)** seguindo `docs/app/phases/M0-spikes.md` e o método de `docs/app/spikes/PROTOCOLO.md`.
+- **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** nesta tarefa.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **DOCS-UX-02 (2026-12-01, PR #26):** `scripts/check-design.mjs` ligado ao `verify` e ao CI como passo "Design gate"; `pnpm check:design` verde com **4 temas × 12 pares**.
-- Correção aprovada pelo PO: o seletor do tema é normalizado antes de comparar — sem isso o tema "Tarde" escapava (o Biome parte `:root, .t-tarde` em 2 linhas) e o portão reprovaria o próprio `tokens.css`.
-- O arquivo entrou formatado pelo Biome (só aspas/quebras de linha, lógica intacta) e a pasta `_import-ux/` foi apagada (aprovação do PO; o `lint` parava de reprovar por causa da cópia velha).
-- `scripts/check-docs-budget.mjs`: limites novos `docs/app/DESIGN.md` 8 KB, cada `docs/app/ux/TELAS-*.md` 10 KB, `docs/app/ux/TEXTOS.md` 24 KB (provados reprovar e voltar a passar).
-- `AGENTS.md` ganhou a seção **Interface** (9,9 KB de 10 KB) e a linha da skill `ui-task`; skill nova em `.opencode/skills/ui-task/SKILL.md` com o modelo do relatório final de UI.
-- ADR-115 em `docs/extractor/DECISIONS.md`; `pnpm decisions:index` e `pnpm check:docs` ok.
-- `pnpm verify` verde em 2026-12-01 (1406 testes). Ainda não existe `apps/reader/src`: a varredura de cor solta começa quando a pasta nascer.
+- **M0-T00 (2026-12-01):** ADR **A-033** (linguagens do app) em `DECISIONS.md` + seção "Linguagens e fronteiras" em `ARCHITECTURE.md`; a lista de spikes do M0 naquele arquivo foi atualizada para a nova numeração (S-A1..S-A8 → M0-D1/D2/ARQ).
+- `docs/app/spikes/PROTOCOLO.md`: método no Redmi (versão do WebView, `adb dumpsys meminfo`, 3 rodadas, mediana e p95, aparelho em repouso e carregando, números do PC não valem) + formato do relatório (≤ 120 linhas, sem tabelas largas) + regras de corpus/licença/`packages/`.
+- `docs/app/phases/M0-spikes.md`: 11 tarefas atômicas (S-A1..S-A8, M0-D1, M0-D2, M0-ARQ), cada uma com dependência, quem faz, aceite e onde fica o código (`apps/spikes/s-aN-*/`).
+- `docs/GUIA-DO-PO.md` ganhou **"Preparar o Android"**: conferido em 2026-12-01 — Java/SDK/adb/Node OK, **só falta o celular com depuração USB** (`adb devices` vazio); Android Studio é opcional.
+- READMEs: frase do topo corrigida para A-017 (leitura padrão = PDF original; dinâmica = `Book`); links dos dois READMEs conferidos — todos existem.
+- `OPEN-QUESTIONS.md`: itens 1 e 3 renumerados para M0-D1/M0-D2; novos 11 (critérios do S-A2, aguardam o PO) e 12 (biblioteca de UI por medição).
+- `pnpm verify` verde (1406 testes) antes do PR. Nada criado em `apps/` nem `packages/`; `_import-ux/` não existe (ignorada).
 
 ## Bloqueios / ações do humano (PO)
-- Nenhum desta tarefa.
+- Conectar o Redmi com depuração USB **antes do S-A1** (passo a passo: `docs/GUIA-DO-PO.md` § Preparar o Android).
+- Confirmar os critérios propostos do **S-A2** (`OPEN-QUESTIONS.md` item 11) e escolher o PDF privado de imagens (BACKLOG 2026-12-01).
