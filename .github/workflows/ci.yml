@@ -78,6 +78,10 @@ jobs:
       # docs/extractor/archive/, never be deleted.
       - name: Docs budget
         run: pnpm check:docs
+      # Design gate (DOCS-UX-02): WCAG contrast of every theme pair in
+      # docs/app/ux/tokens.css plus no colour literal outside that file.
+      - name: Design gate
+        run: pnpm check:design
       # Corpus evaluation gate (the "golden rule", ADR-008): `pnpm eval --ci`
       # exits 1 when any metric is worse than packages/eval/baseline.json by
       # more than 0.002 absolute. The step only runs while the baseline exists,
