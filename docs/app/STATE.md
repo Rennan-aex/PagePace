@@ -1,16 +1,17 @@
 # STATE: app
 
-- **Fase atual:** planejamento. Tarefa **DOCS-UX-01 — pacote de UX** concluída e mesclada na `main` pelo **PR #22** (squash `2887f48`, 2026-11-30).
-- **Próximo passo (tarefa seguinte do pacote):** ligar `scripts/check-design.mjs` (hoje em `_import-ux/`, fora do git) ao `pnpm verify` e ao `pnpm check:design`.
+- **Fase atual:** planejamento. Tarefa **DOCS-UX-02 — portão de design e regras de interface** pronta na branch `chore-ux-gate` (PR em aberto, aguardando merge).
+- **Próximo passo:** depois do merge, decidir com o PO a tarefa seguinte (o `ROADMAP.md` pede o planejamento de M0).
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **DOCS-UX-01 feita (2026-11-30):** `docs/app/DESIGN.md` e `docs/app/ux/*` versionados; A-017 a A-032 anexadas em `DECISIONS.md` (A-003/A-012/A-007/A-016 marcadas como revogadas/atualizadas); `ux/ADRS-UX.md` virou só o ponteiro do anexo.
-- ADR-113 no extrator: ADR-003 revogada em parte — leitura padrão = PDF; `Book` segue servindo dinâmico, Dinâmico por trecho e Notas.
-- Docs de planejamento alinhados a A-017..A-032: `PROJECT.md`, `READING-MODES.md`, `ARCHITECTURE.md`, `ROADMAP.md` (M3 leitor PDF + seleção + anotações, M4 OCR, M5 PC, M6 voz e extras; M0 com spikes no Redmi), `VIEW-ORIGINAL.md`, `OPEN-QUESTIONS.md`.
-- `pnpm verify` **verde** em 2026-11-30 (1406 testes, `check:docs` ok).
-- **Cuidado local:** `_import-ux/` está no `.git/info/exclude`, mas o Biome ainda linta a pasta e reprova o `lint`. Para rodar `pnpm verify` com ela na raiz: mova `_import-ux` para fora do repositório, rode, e mova de volta.
-- `docs/app/ux/tokens.css` passou pelo formatter do repo (biome): só caixa/indentação/aspas mudaram, nenhum valor de cor ou espaçamento.
+- **DOCS-UX-02 (2026-12-01):** `scripts/check-design.mjs` ligado ao `verify` e ao CI como passo "Design gate"; `pnpm check:design` verde com **4 temas × 12 pares**.
+- Correção aprovada pelo PO: o seletor do tema é normalizado antes de comparar — sem isso o tema "Tarde" escapava (o Biome parte `:root, .t-tarde` em 2 linhas) e o portão reprovaria o próprio `tokens.css`.
+- O arquivo entrou formatado pelo Biome (só aspas/quebras de linha, lógica intacta) e a pasta `_import-ux/` foi apagada (aprovação do PO; o `lint` parava de reprovar por causa da cópia velha).
+- `scripts/check-docs-budget.mjs`: limites novos `docs/app/DESIGN.md` 8 KB, cada `docs/app/ux/TELAS-*.md` 10 KB, `docs/app/ux/TEXTOS.md` 24 KB (provados reprovar e voltar a passar).
+- `AGENTS.md` ganhou a seção **Interface** (9,9 KB de 10 KB) e a linha da skill `ui-task`; skill nova em `.opencode/skills/ui-task/SKILL.md` com o modelo do relatório final de UI.
+- ADR-115 em `docs/extractor/DECISIONS.md`; `pnpm decisions:index` e `pnpm check:docs` ok.
+- `pnpm verify` verde em 2026-12-01 (1406 testes). Ainda não existe `apps/reader/src`: a varredura de cor solta começa quando a pasta nascer.
 
 ## Bloqueios / ações do humano (PO)
 - Nenhum desta tarefa.
