@@ -23,3 +23,14 @@ corpus/public/*
 
 # eval outputs (generated)
 packages/eval/out/
+
+# Android spike builds (apps/spikes): build outputs and signing material never go to git
+apps/spikes/**/android/
+apps/spikes/**/*.apk
+apps/spikes/**/*.aab
+apps/spikes/**/*.jks
+apps/spikes/**/*.keystore
+apps/spikes/**/local.properties
+apps/spikes/**/.gradle/
+apps/spikes/**/dist/
+apps/spikes/**/node_modules/
