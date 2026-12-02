@@ -38,28 +38,28 @@
 - **Quem faz:** agente.
 - **O que é:** rodar o **extrator completo** (`@pagepace/extractor`, leitura de `packages/` sem modificá-lo) no WebView em Web Worker, com **PDFs públicos**, importando pelo **seletor de arquivos do Capacitor**. Medir **ms por página** e **pico de memória** (adb) do pipeline inteiro, do **streaming**, do **cache** e do **tamanho do `Book`**.
 - **Onde fica o código:** `apps/spikes/s-a4-extrator/`; relatório em `docs/app/spikes/S-A4-extrator.md`.
-- **Aceite:** dentro dos orçamentos do extrator (**150 ms/página** e **300 MB**, ARCHITECTURE decisão 8 + ADR-092) **ou desvio registrado** com número e causa.
+- **Aceite:** dentro dos orçamentos do extrator (**150 ms/página** e **300 MB**, ARCHITECTURE decisão 8 + ADR-092) **ou desvio registrado** com número e causa; **teste combinado** — PDF rolando (S-A2) **com a extração rodando ao fundo** — medido com o **pico somado dos processos** (PROTOCOLO §2), comparado aos mesmos 300 MB.
 
 ### S-A5 · Armazenamento · `todo`
 - **Depende de:** S-A1.
 - **Quem faz:** agente (bench) + PO (escolher entre as opções após o relatório).
-- **O que é:** **SQLite** (plugin Capacitor **mantido** e de **licença permitida** — ADR-006) contra **IndexedDB**, com dados realistas: **200 livros** (`Book` de 1 MB e de 5 MB), **5.000 anotações** e **300.000 caixas de OCR**; medir **escrita**, **leitura**, **busca no texto das notas** e **filtro por tags**.
+- **O que é:** **SQLite** (plugin Capacitor **mantido** e de **licença permitida** — ADR-006) contra **IndexedDB**, com dados realistas: **200 livros** (`Book` de 1 MB e de 5 MB), **5.000 anotações** e **300.000 caixas de OCR**; medir **escrita**, **leitura**, **busca no texto das notas** (com e sem **FTS5**, se o plugin tiver) e **filtro por tags**.
 - **Onde fica o código:** `apps/spikes/s-a5-banco/`; relatório em `docs/app/spikes/S-A5-armazenamento.md`.
-- **Aceite:** busca e filtro **abaixo de 100 ms** com 5.000 anotações; escolha registrada com **licença**, **versão exata** e **estado de manutenção** do plugin (ou do caminho IndexedDB); atualiza A-031.
+- **Aceite:** busca e filtro **abaixo de 100 ms** com 5.000 anotações; **o relatório diz se o plugin tem FTS5 e traz o tempo da busca textual nas notas com e sem FTS5**; escolha registrada com **licença**, **versão exata** e **estado de manutenção** do plugin (ou do caminho IndexedDB); atualiza A-031.
 
 ### S-A6 · OCR no aparelho · `todo`
 - **Depende de:** S-A1.
 - **Quem faz:** agente (medição) + PO (levar o scan ao aparelho, pelo id do manifest).
 - **O que é:** **tesseract.js** no WebView, **por página**, idiomas `por`+`eng`, modelo `best_int` (decisão ADR-094); medir **tempo por página**, **memória** (adb), **comportamento com a tela apagada e o app em segundo plano**, **tamanho e empacotamento dos `.traineddata`** (sem CDN). Estimar — **só pesquisa, sem construir** — o **Tesseract nativo via Kotlin** (licença Apache-2.0, tamanho, integração).
 - **Onde fica o código:** `apps/spikes/s-a6-ocr/`; relatório em `docs/app/spikes/S-A6-ocr.md`.
-- **Aceite:** tempo medido em **3 páginas de um scan** (mediana/p95) e **decisão explícita** se o WASM no WebView basta ou se o plano B nativo entra no plano.
+- **Aceite:** tempo medido em **3 páginas de um scan** (mediana e pior das 3 — PROTOCOLO §3), nas **duas configurações de bateria do HyperOS** (padrão e "sem restrições", com o que o PO precisou configurar anotado — PROTOLO §3); **teste combinado** — PDF rolando (S-A2) **com o OCR rodando ao fundo** — com **pico somado dos processos** (PROTOCOLO §2); e **decisão explícita** se o WASM no WebView basta ou se o plano B nativo entra no plano.
 
 ### S-A7 · Jitter do leitor dinâmico e biblioteca de UI · `todo`
 - **Depende de:** S-A1.
 - **Quem faz:** agente (implementa e mede) + PO (escolhe a biblioteca após o relatório).
 - **O que é:** o layout de `docs/app/ux/TELAS-leitor-dinamico.md` em **HTML, CSS e TypeScript puros**; palavra por palavra a **300, 500, 800 e 1000 ppm por 2 minutos**; medir o **desvio do temporizador** (média e p95), **quadros perdidos** e se a **palavra atual fica no centro** (DESIGN §8). Medir também **bundle** e **tempo de montagem** com cada candidata de biblioteca de UI — **nenhuma, Preact, Solid, Svelte** — e **propor a escolha** (A-033 deixou em aberto; decisão por medição).
 - **Onde fica o código:** `apps/spikes/s-a7-dinamico/`; relatório em `docs/app/spikes/S-A7-jitter.md`.
-- **Aceite:** desvio **p95 abaixo de 15%** do intervalo a **800 ppm** e **nenhum quadro acima de 50 ms**; tabela (máx. 4 colunas) de bundle/montagem das 4 candidatas e escolha proposta.
+- **Aceite:** **desvio acumulado menor que 1%** em 2 minutos a **800 ppm**; **p95 do desvio por palavra de no máximo 1 quadro** da taxa de atualização medida (o relatório explica a conta: **a 60 Hz um quadro vale 16,7 ms ≈ 22% dos 75 ms** do intervalo de uma palavra a 800 ppm); **nenhum quadro acima de 50 ms**; tabela (máx. 4 colunas) de bundle/montagem das 4 candidatas e escolha proposta.
 
 ### S-A8 · Integração Android · `todo`
 - **Depende de:** S-A2, S-A3, S-A6 (cada item usa o que aquele spike deixou pronto).
