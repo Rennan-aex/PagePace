@@ -10,8 +10,9 @@
 - `OPEN-QUESTIONS.md`: item 11 atualizado (LIMITE/META do S-A2) e **item 13 novo** (copiar o PDF para o armazenamento do app ou só referenciar — decisão na M0-D1).
 - Repo: `.gitignore` ganhou `android/`, `*.apk`, `*.aab`, `*.jks`, `*.keystore`, `local.properties`, `.gradle/`, `dist/` e `node_modules/` dentro de `apps/spikes`; `biome.json` e `tsconfig.json` de fora `apps/spikes`; PROTOCOLO §5 regras 5–6 (spikes com `package.json`/lockfile próprios, fora do workspace do pnpm; nunca commitar chave de assinatura).
 - `pnpm verify` verde (1406 testes) depois de todas as mudanças; nada criado em `apps/` nem `packages/`.
+- **Respostas do PO (2026-12-02):** critérios do S-A2 **confirmados** (OPEN-QUESTIONS 11) e PDF da rolagem escolhido: **`n5-pt-astrofisica`** (2A); decisão **copiar × referenciar** virou tarefa própria **M0-D3** (depende de S-A5 e S-A8e; OPEN-QUESTIONS 13 aponta para lá) e saiu da M0-D1.
 
 ## Bloqueios / ações do humano (PO)
 - Conectar o Redmi com depuração USB **antes do S-A1** (passo a passo: `docs/GUIA-DO-PO.md` § Preparar o Android).
-- Confirmar os critérios do **S-A2** (`OPEN-QUESTIONS.md` item 11) e escolher o PDF privado da rolagem de 100 páginas: **`n5-pt-astrofisica` (319 págs, escaneado) ou `n1-en-lostworld` (228)** — BACKLOG 2026-12-01.
+- **Copiar `n5-pt-astrofisica` ao Redmi pelo id do manifest antes do S-A2** (escolhido pelo PO em 2026-12-02; ver BACKLOG 2026-12-01).
 - Antes do **S-A6**: deixar o HyperOS pronto para testar o OCR com a bateria **padrão** e com **sem restrições** (Ajustes → Aplicativos → app → Bateria).
