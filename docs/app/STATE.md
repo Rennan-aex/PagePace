@@ -16,5 +16,5 @@
 ## Bloqueios / ações do humano (PO)
 - **OQ 14 respondida em 2026-12-02 (opção 1A, pdf.js no spike)** — sem bloqueio no S-A1.
 - Conectar o Redmi com depuração USB **antes do S-A1** (passo a passo: `docs/GUIA-DO-PO.md` § Preparar o Android) — **feito em 2026-12-02**.
-- **Copiar `n5-pt-astrofisica` ao Redmi pelo id do manifest antes do S-A2** (escolhido pelo PO em 2026-12-02; ver BACKLOG 2026-12-01).
+- **Copiar `n5-pt-astrofisica` ao Redmi pelo id do manifest antes do S-A2** — **feito em 2026-12-02 pela IA** (sha conferido com o manifest; arquivo em `/sdcard/Documents/PagePace/n5-pt-astrofisica.pdf`, 18938430 bytes).
 - Antes do **S-A6**: deixar o HyperOS pronto para testar o OCR com a bateria **padrão** e com **sem restrições** (Ajustes → Aplicativos → app → Bateria).
