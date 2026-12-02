@@ -6,6 +6,8 @@
 **Critério de saída da fase:** relatórios S-A1 a S-A8 escritos; decisões M0-D1 (PC) e M0-D2 (TTS) tomadas; `M0-ARQ` fechado com ADRs, `ARCHITECTURE.md` atualizado e planos M1–M6 em `docs/app/phases/`.
 **Regra:** cada tarefa cabe em **uma sessão** no máximo. Método de medição e regras de corpus/licença: `docs/app/spikes/PROTOCOLO.md`.
 
+**Ordem de execução recomendada:** S-A1 → S-A2 → S-A3 → S-A6 → S-A5 → S-A4 → S-A7 → S-A8. As dependências de cada tarefa continuam valendo (esta é só a ordem que evita refazer medição); M0-D1, M0-D2 e M0-ARQ fecham depois dos spikes.
+
 ## Tarefas
 
 ### S-A1 · Toolchain e casca · `todo`
@@ -64,16 +66,16 @@
 ### S-A8 · Integração Android · `todo`
 - **Depende de:** S-A2, S-A3, S-A6 (cada item usa o que aquele spike deixou pronto).
 - **Quem faz:** agente (testa e classifica) + PO (testes manuais de "Abrir com", compartilhar e TTS no aparelho).
-- **O que é:** (a) **excluir a borda direita do gesto de voltar** para a alça do PDF (CSS/JS; se não der, plugin Kotlin mínimo com `setSystemGestureExclusionRects`); (b) **botão voltar**; (c) **barra de status e tela cheia**; (d) **"Abrir com"** e **compartilhar PDF** importando para a biblioteca; (e) **seletor de arquivos com permissão persistente**; (f) **TTS: eventos por palavra** (Web Speech API **contra** plugin de TTS do Android); (g) **serviço em segundo plano para o OCR**.
+- **O que é:** (a) **excluir a borda direita do gesto de voltar** para a alça do PDF (CSS/JS; se não der, plugin Kotlin mínimo com `setSystemGestureExclusionRects`); (b) **botão voltar**; (c) **barra de status e tela cheia**; (d) **"Abrir com"** e **compartilhar PDF** importando para a biblioteca; (e) **seletor de arquivos com permissão persistente**, testando também as duas formas de ter o arquivo — **copiar para o armazenamento do app ou só referenciar o original** (custo de espaço para bibliotecas grandes; OPEN-QUESTIONS 13, decisão registrada junto da M0-D1); (f) **TTS: eventos por palavra** (Web Speech API **contra** plugin de TTS do Android); (g) **serviço em segundo plano para o OCR**.
 - **Onde fica o código:** `apps/spikes/s-a8-android/`; relatório em `docs/app/spikes/S-A8-integracao.md`.
 - **Aceite:** **lista objetiva** do que **exige Kotlin** (com **estimativa de linhas** por item, para a A-033) e do que **não exige**; itens (a)–(g) todos testados ou explicitamente marcados como não testados.
 
 ### M0-D1 · Decisão do PC · `todo`
 - **Depende de:** S-A4, S-A5, S-A6 (o que o app realmente usa: SQLite, arquivos, OCR).
 - **Quem faz:** agente (analisa e propõe com critérios) + PO (decide).
-- **O que é:** decidir **site (PWA) contra programa local** (por exemplo Tauri ou Electron) — **só a decisão e os critérios**, sem implementar.
+- **O que é:** decidir **site (PWA) contra programa local** (por exemplo Tauri ou Electron) — **só a decisão e os critérios**, sem implementar; **e, junto**, a decisão **copiar o PDF para o armazenamento do app ou só referenciar o arquivo de origem**, com o **custo de espaço para bibliotecas grandes** (evidência do S-A8e; OPEN-QUESTIONS 13).
 - **Onde fica:** entrada em `docs/app/DECISIONS.md` (nova ADR) + nota no relatório `docs/app/spikes/M0-D1-pc.md`.
-- **Aceite:** ADR escrita com alternativas, critérios e consequências; OPEN-QUESTIONS 1 respondida.
+- **Aceite:** ADR escrita com alternativas, critérios e consequências; OPEN-QUESTIONS 1 e 13 respondidas.
 
 ### M0-D2 · Decisão de TTS · `todo`
 - **Depende de:** S-A8(f).
