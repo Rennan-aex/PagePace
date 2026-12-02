@@ -10,7 +10,7 @@
 
 ## Tarefas
 
-### S-A1 · Toolchain e casca · `todo`
+### S-A1 · Toolchain e casca · `done`
 - **Depende de:** nada (primeira tarefa).
 - **Quem faz:** agente (projeto e build) + PO (conectar o Redmi por USB e liberar a depuração USB).
 - **O que é:** projeto mínimo **Vite + TypeScript, sem biblioteca de UI**, com Capacitor; gerar o APK debug, instalar no Redmi por `adb` e abrir uma página que carrega `docs/app/ux/tokens.css` (temas visíveis). Medir **abertura a frio** (3 rodadas, mediana) e **anotar a versão do WebView** (`adb shell dumpsys webviewupdate`).
