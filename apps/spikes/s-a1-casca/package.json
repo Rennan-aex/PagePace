@@ -1,0 +1,20 @@
+{
+  "name": "s-a1-casca",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "gen:pdf": "node scripts/make-sample-pdf.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/make-sample-pdf.mjs && tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}
