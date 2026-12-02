@@ -1,5 +1,9 @@
+import * as pdfjs from "pdfjs-dist";
+import PdfWorker from "pdfjs-dist/build/pdf.worker.mjs?worker";
 import "../../../../docs/app/ux/tokens.css";
 import "./style.css";
+
+pdfjs.GlobalWorkerOptions.workerPort = new PdfWorker();
 
 const themes = [
   { cls: "t-tarde", label: "Tarde (padrão)" },
@@ -69,16 +73,33 @@ for (const t of themes) {
 const pdf = document.createElement("section");
 pdf.className = "pdf";
 const pdfTitle = document.createElement("h2");
-pdfTitle.textContent = "PDF de amostra (gerado localmente)";
-const pdfLink = document.createElement("a");
-pdfLink.href = "/sample.pdf";
-pdfLink.className = "pdf-link";
-pdfLink.textContent = "abrir PDF em tela cheia";
-const frame = document.createElement("iframe");
-frame.src = "/sample.pdf";
-frame.title = "PDF de amostra";
-frame.className = "pdf-frame";
-pdf.append(pdfTitle, pdfLink, frame);
+pdfTitle.textContent = "PDF de amostra (pdf.js, gerado localmente)";
+const canvas = document.createElement("canvas");
+canvas.className = "pdf-canvas";
+const pdfStatus = document.createElement("p");
+pdfStatus.className = "debug";
+pdfStatus.textContent = "renderizando /sample.pdf ...";
+pdf.append(pdfTitle, pdfStatus, canvas);
+
+async function renderSamplePdf(): Promise<void> {
+  const doc = await pdfjs.getDocument({ url: "/sample.pdf" }).promise;
+  const page = await doc.getPage(1);
+  const host = canvas.parentElement ?? document.body;
+  const cssWidth = Math.max(240, host.clientWidth - 2);
+  const base = page.getViewport({ scale: 1 });
+  const dpr = window.devicePixelRatio || 1;
+  const viewport = page.getViewport({ scale: (cssWidth / base.width) * dpr });
+  canvas.width = Math.floor(viewport.width);
+  canvas.height = Math.floor(viewport.height);
+  canvas.style.width = `${cssWidth}px`;
+  canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
+  await page.render({ canvas, viewport }).promise;
+  pdfStatus.textContent = `render ok — página 1/1 · ${doc.numPages} página(s) em /sample.pdf`;
+}
+
+renderSamplePdf().catch((err: unknown) => {
+  pdfStatus.textContent = `falha ao renderizar: ${String(err)}`;
+});
 
 const dbg = document.createElement("div");
 dbg.className = "debug";
