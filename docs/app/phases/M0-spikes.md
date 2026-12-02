@@ -13,15 +13,18 @@
 - **Quem faz:** agente (projeto e build) + PO (conectar o Redmi por USB e liberar a depuração USB).
 - **O que é:** projeto mínimo **Vite + TypeScript, sem biblioteca de UI**, com Capacitor; gerar o APK debug, instalar no Redmi por `adb` e abrir uma página que carrega `docs/app/ux/tokens.css` (temas visíveis). Medir **abertura a frio** (3 rodadas, mediana) e **anotar a versão do WebView** (`adb shell dumpsys webviewupdate`).
 - **Onde fica o código:** `apps/spikes/s-a1-casca/`; relatório em `docs/app/spikes/S-A1-casca.md`.
-- **Aceite:** o APK instala e abre no Redmi; números de abertura e a versão do WebView registrados no relatório; `pnpm verify` continua verde (o spike não toca em `packages/`).
+- **Aceite:** o APK instala e abre no Redmi; números de abertura e a versão do WebView registrados no relatório; **lista dos processos do app no aparelho (incluindo o do WebView)**, tirada com `adb shell ps -A | Select-String <pacote>` filtrando também por `webview`, **e o comando exato que soma a memória** (`PROTOCOLO.md` §2: um `dumpsys meminfo <pid>` por PID somados) **validado com um PDF aberto no app** — o relatório mostra os PIDs, o `TOTAL PSS` de cada um e a soma; `pnpm verify` continua verde (o spike não toca em `packages/`).
 
 ### S-A2 · Render do PDF no WebView · `todo`
 - **Depende de:** S-A1.
 - **Quem faz:** agente (build e medição) + PO (copiar o PDF privado de imagens ao aparelho, pelo id do manifest, e confirmar os critérios).
-- **O que é:** PDF.js **na versão pinada do extrator** (`pdfjs-dist` 6.4.299, ADR-015/027) em **Web Worker** (ADR-021); rolagem vertical contínua com **só a página visível e as vizinhas renderizadas**, teto de pixels, versão em **baixa resolução primeiro**. PDFs: o público mais pesado (`n2-en-arxiv-phobos`), um livro longo público (`n1-en-rebus`) e um PDF privado de imagens (**só o id do manifest**, copiado pelo PO ao aparelho). Medir: **1ª página**, **ms por página**, **quadros lentos na rolagem** e **pico de memória rolando 100 páginas** (adb).
-- **Critérios PROPOSTOS — o PO confirma antes ou durante o spike:** 1ª página até **2 s**; pico até **450 MB** no PDF de imagens; **95% dos quadros abaixo de 50 ms**; se o pico passar de **600 MB** ou houver travadas acima de **200 ms** recorrentes → acionar o **plano B** da A-033 (só o visualizador vira componente nativo).
+- **O que é:** PDF.js **na versão pinada do extrator** (`pdfjs-dist` 6.4.299, ADR-015/027) em **Web Worker** (ADR-021); rolagem vertical contínua com **só a página visível e as vizinhas renderizadas**, teto de pixels, versão em **baixa resolução primeiro**.
+- **PDFs:** o público mais pesado (`n2-en-arxiv-phobos`) e um livro longo público (`n1-en-rebus`); para a **rolagem de 100 páginas** usar o privado **`n5-pt-astrofisica` (319 páginas, escaneado)** ou **`n1-en-lostworld` (228)** — o PO escolhe um dos dois e copia ao aparelho só pelo id do manifest; **`n2-en-astrofisica` (14 páginas)** entra **só no pior caso de uma página** (é o PDF que estoura memória, S4).
+- **Entrega do PDF ao worker — comparar as duas formas:** (1) **arquivo inteiro lido pela ponte do Capacitor** (um `ArrayBuffer` só) contra (2) **URL local via `Capacitor.convertFileSrc`** com o PDF.js lendo **em partes** (`rangeChunkSize`), verificando antes se o servidor local aceita **Range** (cabeçalho `Accept-Ranges` na resposta). Registrar, das duas: 1ª página, pico de memória e se o Range funcionou.
+- **Medir:** **1ª página**, **ms por página**, **quadros lentos na rolagem**, **pico de memória rolando 100 páginas** (PROTOCOLO §2), **zoom com pinça** e a **1ª página com a camada de texto ligada** — consumo de memória e quadros também nos dois últimos casos.
+- **Critérios PROPOSTOS — o PO confirma antes ou durante o spike:** 1ª página até **2 s**; pico até **450 MB** no PDF de imagens; **LIMITE: 95% dos quadros abaixo de 50 ms — não atingir reprova o spike**; **META: 95% dos quadros abaixo de 34 ms — só registrar, não reprova**; se o pico passar de **600 MB** ou houver travadas acima de **200 ms** recorrentes → acionar o **plano B** da A-033 (só o visualizador vira componente nativo).
 - **Onde fica o código:** `apps/spikes/s-a2-pdf/`; relatório em `docs/app/spikes/S-A2-render-pdf.md`.
-- **Aceite:** relatório com os 4 números (mediana e p95, 3 rodadas) contra cada critério; veredito passou/não passou; decisão proposta.
+- **Aceite:** relatório com os 4 números (mediana e pior das 3 — PROTOCOLO §3) contra cada critério; veredito passou/não passou em que o **LIMITE reprova** e a **META só é registrada**; comparação das duas formas de entrega do PDF com o veredito do Range; decisão proposta.
 
 ### S-A3 · Seleção de texto nativa · `todo`
 - **Depende de:** S-A2.
@@ -88,7 +91,7 @@
 
 ## Checklist manual do PO ao fim da fase
 - [ ] Li os relatórios S-A1 a S-A8 e concordo com as decisões propostas.
-- [ ] Os critérios do S-A2 (2 s / 450 MB / 50 ms / plano B 600 MB) estão confirmados.
+- [ ] Os critérios do S-A2 (2 s / 450 MB / LIMITE 95% < 50 ms / META 95% < 34 ms / plano B 600 MB) estão confirmados.
 - [ ] Escolhi a biblioteca de UI (S-A7) e o armazenamento (S-A5).
 - [ ] A pasta privada de PDFs nunca apareceu no repositório (a IA confere com `pnpm check:no-pdf`).
 
