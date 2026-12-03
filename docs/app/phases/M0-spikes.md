@@ -17,7 +17,7 @@
 - **Onde fica o código:** `apps/spikes/s-a1-casca/`; relatório em `docs/app/spikes/S-A1-casca.md`.
 - **Aceite:** o APK instala e abre no Redmi; números de abertura e a versão do WebView registrados no relatório; **lista dos processos do app no aparelho (incluindo o do WebView)**, tirada com `adb shell ps -A | Select-String <pacote>` filtrando também por `webview`, **e o comando exato que soma a memória** (`PROTOCOLO.md` §2: um `dumpsys meminfo <pid>` por PID somados) **validado com um PDF aberto no app** — o relatório mostra os PIDs, o `TOTAL PSS` de cada um e a soma; `pnpm verify` continua verde (o spike não toca em `packages/`).
 
-### S-A2 · Render do PDF no WebView · `todo`
+### S-A2 · Render do PDF no WebView · `done`
 - **Depende de:** S-A1.
 - **Quem faz:** agente (build e medição) + PO (copiar o PDF privado de imagens ao aparelho, pelo id do manifest, e confirmar os critérios).
 - **O que é:** PDF.js **na versão pinada do extrator** (`pdfjs-dist` 6.4.299, ADR-015/027) em **Web Worker** (ADR-021); rolagem vertical contínua com **só a página visível e as vizinhas renderizadas**, teto de pixels, versão em **baixa resolução primeiro**.
