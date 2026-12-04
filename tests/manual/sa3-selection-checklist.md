@@ -1,0 +1,29 @@
+# Checklist de 20 seleções — spike S-A3 (leitor de PDF)
+
+Faça no Redmi, com o app **PagePace S-A3** aberto e o PDF `phobos` carregado (botões `phobos` → `abrir`).
+Em cada item, confira o que está escrito e marque. O painel de baixo mostra o que o app leu da seleção:
+`text` (texto), `pages` (página), `perPage[].rects` (retângulos em pontos PDF da página, origem no topo-esquerdo;
+a página inteira tem `pageW` ≈ 595 e `pageH` ≈ 842).
+
+1. Pressão longa numa palavra do topo da página 1 → aparecem **alças** (bolinhas) e o menu nativo **Copiar / Selecionar tudo** em cima; a barra **Destacar · Nota · Dinâmico** sobe embaixo.
+2. Painel: `pages` é `[1]` e há ao menos 1 retângulo com `y` menor que 200.
+3. Arraste a alça da direita até o fim da linha → o `text` do painel acompanha a seleção.
+4. Selecione 2 linhas → painel continua com `pages: [1]` e 2 ou mais retângulos.
+5. Selecione umas 10 linhas → nenhum retângulo tem `x`/`y` negativo nem passa de 595/842.
+6. Selecione a **primeira** linha da página → o `y` do primeiro retângulo é menor que 100.
+7. Role até o pé da página 1 e selecione a **última** linha → a soma `y + h` do retângulo mais baixo é maior que 600.
+8. Toque em qualquer ponto fora da seleção → alças, menu e barra somem.
+9. Selecione de novo e toque em **Destacar** → o painel registra `"Destacar"` e a seleção continua na tela (neste spike não abre o seletor de cor).
+10. Com a seleção ainda aberta, toque em **Nota** → painel registra `"Nota"`.
+11. Toque em **Dinâmico** → painel registra `"Dinâmico"`.
+12. Confirme que o menu nativo fica **em cima** e a nossa barra **embaixo**, sem um disputando espaço com o outro.
+13. Faça pinça até cerca de 2× e selecione uma palavra → `pageW`/`pageH` continuam 595/842 e os retângulos continuam dentro da página.
+14. Ainda com zoom, arraste as alças → mesma leitura (texto, página e retângulos certos).
+15. Toque no botão `zoom 1`, selecione a mesma palavra do passo 1 → a largura `w` volta ao valor do passo 1 (cerca de 40).
+16. Selecione uma palavra e depois **role a página** → diga o que acontece com a barra (some, fica ou some só quando a seleção sai da tela).
+17. Arraste a alça até atravessar a quebra da página 1 para a página 2 → painel: `pages` vira `[1, 2]`, há retângulos nas duas páginas e o `text` termina com o trecho da página 2.
+18. Com essa seleção de 2 páginas, diga se algum retângulo ficou **atrás da barra** (o painel mostra `"coveredByBar": true`).
+19. Botão `n5` → `abrir`: PDF escaneado não oferece seleção (nenhuma alça ao pressionar o texto da página).
+20. Botão `phobos` → `abrir`, role até a página 3 e selecione um trecho → o painel mostra `pages: [3]`.
+
+Registre qualquer item que não funcione (o número do item e o que apareceu) e devolva esta lista preenchida.
