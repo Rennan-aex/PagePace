@@ -28,7 +28,7 @@
 - **Onde fica o código:** `apps/spikes/s-a2-pdf/`; relatório em `docs/app/spikes/S-A2-render-pdf.md`.
 - **Aceite:** relatório com os 4 números (mediana e pior das 3 — PROTOCOLO §3) contra cada critério; veredito passou/não passou em que o **LIMITE reprova** e a **META só é registrada**; comparação das duas formas de entrega do PDF com o veredito do Range; decisão proposta.
 
-### S-A3 · Seleção de texto nativa · `todo`
+### S-A3 · Seleção de texto nativa · `done`
 - **Depende de:** S-A2.
 - **Quem faz:** agente + PO (20 seleções de teste manuais no aparelho).
 - **O que é:** sobre o S-A2, ligar a **camada de texto** do PDF.js; seleção por **pressão longa**; confirmar **alças e menu nativo** do Android; ler **texto, página e retângulos** da seleção (normalizados: **pontos PDF, origem no topo-esquerdo**) via `Range` e eventos de seleção; a **barra de baixo** (A-018) aparece e some com a seleção. Testar com **zoom** e com **seleção que atravessa página** (só registrar o comportamento — decisão fica em OPEN-QUESTIONS).

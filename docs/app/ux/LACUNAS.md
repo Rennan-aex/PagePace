@@ -10,3 +10,5 @@ Quando a spec não cobre algo, registre aqui (data, tela, dúvida, o que você a
 - Seleção que atravessa a quebra de página.
 - Tags: combinar mais de um tipo de filtro além do descrito; cor por tag (decidido: sem cor).
 - Teclado do sistema (senha, título, nota, página): só verificar que nada fica escondido.
+- Ícones da barra de seleção (Destacar, Nota, Dinâmico): a spec pede ícone + legenda, mas nenhum ícone está definido — no S-A3 a barra ficou só com a legenda.
+- Seleção que termina atrás da barra de baixo: a spec diz que a barra não pode cobrir a seleção, mas não diz o que fazer quando isso acontece (rolar a página, encolher a barra, nada) — no S-A3 só se registra (`coveredByBar`).

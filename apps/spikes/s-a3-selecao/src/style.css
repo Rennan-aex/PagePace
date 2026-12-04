@@ -1,0 +1,140 @@
+/* Layout do spike S-A2. Cores e espaçamentos vêm de docs/app/ux/tokens.css. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-ui);
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+header {
+  flex: none;
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+h1 {
+  margin: 0 0 var(--s2);
+  font-size: 15px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.btn {
+  background: var(--tbg);
+  color: var(--tfg);
+  border: 0;
+  border-radius: var(--r-btn);
+  min-height: 32px;
+  padding: 0 var(--s3);
+  font-size: 12px;
+}
+
+.status {
+  flex: none;
+  height: 18vh;
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-top: 1px solid var(--line);
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--ink2);
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.pages {
+  width: 100%;
+}
+
+.pg {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--page);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.pg-inner {
+  position: absolute;
+  inset: 0;
+  --user-unit: 1;
+  --total-scale-factor: calc(var(--scale-factor) * var(--user-unit));
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+
+.pg-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  background: var(--page);
+}
+
+.selbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 88px;
+  display: flex;
+  align-items: stretch;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  transform: translateY(110%);
+  transition: transform 250ms cubic-bezier(0.2, 0, 0, 1);
+  z-index: 30;
+}
+
+.selbar.visible {
+  transform: translateY(0);
+}
+
+.selbar button {
+  flex: 1 1 0;
+  min-height: 48px;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--f-ui);
+  font-size: 14px;
+}
+
+.selbar button:active {
+  background: var(--line);
+}
+
+html.selbar-on .status {
+  padding-bottom: 96px;
+}
