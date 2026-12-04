@@ -26,7 +26,7 @@
 - **Pressão longa real:** alças nas duas pontas + menu nativo **Copiar / Selecionar tudo** no topo + nossa barra embaixo (captura conferida); leitura correta (página 1, 2 retângulos, `coveredByBar: false`).
 - **`n5` escaneado:** 0 `span`s na página 1 → nada selecionável (seleção só depois do OCR, S-A6).
 
-**Pendente do PO:** as 20 seleções manuais em `tests/manual/sa3-selection-checklist.md`.
+**Pendente do PO:** segunda rodada dos itens 9, 10, 11 e 13 do checklist (corrigidos em 2026-12-03, ver "Retorno do PO").
 
 ## Limitações
 - Não medido: memória e quadros com a camada de texto ligada durante a rolagem (o S-A2 mediu a rolagem sem texto e 1 página com texto).
@@ -38,3 +38,14 @@
 1. **Manter a seleção nativa do Android + camada de texto do pdf.js**, lendo texto/página/retângulos por `Range` e `selectionchange` com normalização em pontos PDF no topo-esquerdo (conferida contra o pdf.js).
 2. **Seleção que atravessa página:** o comportamento observado (duas páginas, retângulos por página, texto concatenado, barra podendo cobrir) vai para a **OQ 9**, que decide a ancoragem da anotação.
 3. **Confirmar no app real o zoom da pinça** no `touchend` (o S-A2 deixava só o preview) e a faixa usada no spike (1× a 3×).
+
+**Respondidas pelo PO em 2026-12-03:** página cruzada = **1C** (decidir mais tarde, OQ 9); seleção atrás da barra = **2B** (não fazer nada, `ux/LACUNAS.md`); teto de memória do S-A2 = **3A** → **A-036**.
+
+## Retorno do PO (2026-12-03, checklist de 20 seleções)
+**Resultado do PO:** 16 itens direitos; três problemas e uma observação:
+- **Itens 9, 10, 11 (Destacar/Nota/Dinâmico):** "nada acontece". Causa: o spike gravava a ação numa variável que o painel não mostrava. **Corrigido:** o painel agora mostra `action: Destacar` (e os botões continuam mantendo a seleção). Verificado em 32/32.
+- **Item 13 (zoom):** a página esticava só na vertical. Causa: o `relayout()` aumentava a **altura** com o zoom e o canvas era redesenhado na escala nova, mas a **caixa continuava com a largura da tela** — canvas esmagado na horizontal e a direita cortada. **Corrigido:** a largura também escala (página proporcional; a tela passa a rolar na horizontal, como leitor de PDF de verdade). Verificado: zoom 2 → página **786 px = 2 × 393** e aspecto do canvas **0,71 = aspecto da página** (sem distorção). O botão `zoom 2` usa o mesmo caminho.
+- **Texto do painel não batendo com a seleção:** com toque real (pressionar longo + arrastar a alça) o texto do painel foi **idêntico** ao da seleção do navegador (5487 caracteres, `equalPanel: true`). A diferença que você viu vinha do formato antigo: o JSON **cortava o texto em 4000 caracteres** (seleção longa perdia o fim) e mostrava a quebra de linha como `\n` (2 caracteres), deslocando a leitura. **Corrigido:** o painel mostra o texto inteiro com quebras de linha reais (painel rola). Verificado em 32/32.
+- **Item 16:** comportamento esperado (arrastar um pouco mantém; arrastar muito desfaz).
+
+**Re-verificação:** APK reinstalado no Redmi; **32/32 verificações** (`scripts/verify-selection.mjs`, era 28). **Nota:** o spike **S-A2** tem o mesmo bug de zoom; as medidas de tempo e memória dele **não mudam** (a resolução do canvas é calculada igual), só o visual — o S-A2 não foi reaberto.

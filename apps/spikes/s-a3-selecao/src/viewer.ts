@@ -449,12 +449,14 @@ export class Viewer {
   }
 
   private relayout(): void {
-    const width = Math.max(1, this.scroller.clientWidth);
-    this.slotWidth = width;
-    this.slotHeight = Math.max(1, Math.round(width * this.aspect * this.zoom));
-    this.targetScale = (width * this.zoom) / this.v1.width;
+    const viewport = Math.max(1, this.scroller.clientWidth);
+    this.slotWidth = Math.max(1, Math.round(viewport * this.zoom));
+    this.slotHeight = Math.max(1, Math.round(this.slotWidth * this.aspect));
+    this.targetScale = this.slotWidth / this.v1.width;
     this.capScale = Math.sqrt(MAX_CANVAS_PX / (this.v1.width * this.v1.height));
+    this.pagesEl.style.width = `${this.slotWidth}px`;
     for (const slot of this.slots) {
+      slot.el.style.width = `${this.slotWidth}px`;
       slot.el.style.height = `${this.slotHeight}px`;
     }
   }

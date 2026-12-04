@@ -139,6 +139,16 @@ const expression = String.raw`
   add("selecao multi-linha: varios retangulos", d && d.rectCount >= 3, {
     rectCount: d.rectCount,
   });
+  const statusNow = () => document.querySelector(".status").textContent ?? "";
+  add(
+    "painel mostra o texto inteiro da selecao (sem cortar)",
+    d && statusNow().includes(d.text),
+    {
+      panelLen: statusNow().length,
+      textLen: d ? d.text.length : 0,
+      quebras: d ? (d.text.match(/\n/g) || []).length : 0,
+    },
+  );
   const ys = d.perPage[0].rects.map((r) => r.y + r.h);
   add(
     "ultima linha da pagina com y la embaixo (topo-esquerdo)",
@@ -190,6 +200,11 @@ const expression = String.raw`
     sa.lastAction() === "Destacar" && sa.bar().visible === true,
     { action: sa.lastAction(), visible: sa.bar().visible },
   );
+  add(
+    "painel mostra a acao do botao",
+    /action: Destacar/.test(statusNow()),
+    statusNow().split("\n")[0],
+  );
 
   sa.scrollToPage(1, 0);
   await sleep(1500);
@@ -223,6 +238,21 @@ const expression = String.raw`
     { pageW: d2.perPage[0].pageW, pageH: d2.perPage[0].pageH },
   );
   add("zoom 2x: retangulos dentro da pagina", boundsOk(d2), null);
+  const viewportW = document.querySelector(".scroller").clientWidth;
+  const pgW = document.querySelector(".pg").getBoundingClientRect().width;
+  add(
+    "zoom 2x: pagina proporcional (largura dobra junto)",
+    Math.abs(pgW - viewportW * 2) <= 4,
+    { viewportW, pgW },
+  );
+  const canvasEl = document.querySelector(".pg canvas");
+  const cW = canvasEl ? canvasEl.clientWidth : 0;
+  const cH = canvasEl ? canvasEl.clientHeight : 0;
+  add(
+    "zoom 2x: canvas sem distorcao (aspecto = aspecto da pagina)",
+    cW > 0 && cH > 0 && Math.abs(cW / cH - box2.w / box2.h) < 0.02,
+    { canvasW: cW, canvasH: cH, ratio: r2(cW / cH), pageRatio: r2(box2.w / box2.h) },
+  );
   add("zoom 2x: barra continua visivel", sa.bar().visible === true, sa.bar());
   meta.zoom2 = {
     w1: r2(w1),

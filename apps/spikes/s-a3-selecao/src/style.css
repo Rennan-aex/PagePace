@@ -67,7 +67,7 @@ h1 {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: auto;
   background: var(--bg);
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
