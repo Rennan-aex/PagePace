@@ -8,7 +8,7 @@
 6. **Licença do projeto** e disponibilidade do nome PagePace.
 7. **Conflito ORP × Bionic no pacer:** testar com uso real antes de oferecer o Bionic.
 8. **Quando criar o tipo `Annotation` no `@pagepace/schema` (versão menor 1.3.0, A-019)?** Antes do M3 ou junto da primeira tela que grava destaque/nota?
-9. **Seleção que atravessa a quebra de página** no leitor de PDF: como ancorar a anotação quando o trecho ocupa duas páginas? (`ux/LACUNAS.md`)
+9. **Seleção que atravessa a quebra de página** no leitor de PDF: como ancorar a anotação quando o trecho ocupa duas páginas? (`ux/LACUNAS.md`) — **S-A3 (2026-12-03):** a seleção atravessa e o spike lê as duas páginas (`pages: [1, 2]`, retângulos por página, texto concatenado com separadores de linha); falta decidir como ancorar a anotação (uma por página ou uma só com âncoras duplas) e o que fazer quando a seleção fica atrás da barra (`coveredByBar`). Números: `spikes/S-A3-selecao.md`.
 10. **Estado de OCR no leitor:** onde mostrar o progresso, e como cancelar e retomar o OCR durante a leitura? (`ux/LACUNAS.md`)
 11. **Critérios do S-A2 (render do PDF):** — **CONFIRMADOS pelo PO em 2026-12-02:** 1ª página até 2 s, pico até 450 MB no PDF de imagens, **LIMITE 95% dos quadros abaixo de 50 ms (reprova) e META 95% abaixo de 34 ms (só registrar)**; plano B acima de 600 MB ou travadas recorrentes acima de 200 ms. **Medido em 2026-12-03** (`spikes/S-A2-render-pdf.md`): 1ª página 646 ms ✓, LIMITE e META passaram (p95 16,8 ms), **pico da rolagem 472 MB acima dos 450 MB** → vira a OQ 15; plano B não acionado.
 12. **Biblioteca de UI:** nenhuma, Preact, Solid ou Svelte — decidir no S-A7 por medição (tamanho do bundle, tempo de montagem e jitter do leitor dinâmico).
