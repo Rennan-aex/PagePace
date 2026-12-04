@@ -58,6 +58,7 @@ for (const spec of SEL_BUTTONS) {
   const act = (e: Event): void => {
     e.preventDefault();
     lastAction = spec.label;
+    panel.action = spec.label;
     refresh();
   };
   b.addEventListener("touchstart", act, { passive: false });
@@ -74,8 +75,25 @@ const panel: { run?: unknown; action: string | null; selection: SelectionData | 
 };
 
 function render(): void {
-  const text = JSON.stringify(panel, null, 2);
-  statusEl.textContent = text.length > 4000 ? `${text.slice(0, 4000)}…` : text;
+  const s = panel.selection;
+  const lines: string[] = [`action: ${panel.action ?? "-"}`];
+  if (s) {
+    lines.push(
+      `pages: [${s.pages.join(", ")}]  rects: ${s.rectCount}  coveredByBar: ${s.coveredByBar}`,
+    );
+    lines.push(`text (${s.text.length} chars):`);
+    lines.push(s.text);
+    for (const p of s.perPage) {
+      lines.push(`p${p.page}: ${p.rects.length} retangulos (pageW ${p.pageW}, pageH ${p.pageH})`);
+      lines.push(JSON.stringify(p.rects));
+    }
+  } else {
+    lines.push("selection: null");
+  }
+  if (panel.run !== undefined) {
+    lines.push(`run: ${JSON.stringify(panel.run)}`);
+  }
+  statusEl.textContent = lines.join("\n");
 }
 
 function refresh(): void {

@@ -27,3 +27,9 @@ a página inteira tem `pageW` ≈ 595 e `pageH` ≈ 842).
 20. Botão `phobos` → `abrir`, role até a página 3 e selecione um trecho → o painel mostra `pages: [3]`.
 
 Registre qualquer item que não funcione (o número do item e o que apareceu) e devolva esta lista preenchida.
+
+## Segunda rodada (2026-12-03)
+Na primeira rodada você achou os itens **9, 10, 11** (nada aparecia ao tocar nos botões) e **13** (zoom esticando a página). Os dois casos foram corrigidos e o app foi reinstalado. Refaça **só** esses 4 itens (9, 10, 11 e 13) e confirme:
+- 9, 10, 11: ao tocar em Destacar / Nota / Dinâmico, a linha `action:` no painel de baixo passa a mostrar o nome do botão.
+- 13: com zoom 2, a página fica **proporcional** (letra maior nos dois sentidos) e dá para arrastar para os lados para ver o resto da página.
+O item 16 você descreveu como funcionando; os outros itens não mudaram.
