@@ -1,0 +1,26 @@
+{
+  "name": "s-a6-ocr",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "assets": "node scripts/prepare-ocr-assets.mjs",
+    "build": "tsc --noEmit && node scripts/prepare-ocr-assets.mjs && vite build"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0",
+    "@capacitor/filesystem": "9.0.0",
+    "pdfjs-dist": "6.4.299",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/por": "1.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}

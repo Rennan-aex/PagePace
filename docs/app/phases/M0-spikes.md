@@ -49,7 +49,7 @@
 - **Onde fica o código:** `apps/spikes/s-a5-banco/`; relatório em `docs/app/spikes/S-A5-armazenamento.md`.
 - **Aceite:** busca e filtro **abaixo de 100 ms** com 5.000 anotações; **o relatório diz se o plugin tem FTS5 e traz o tempo da busca textual nas notas com e sem FTS5**; escolha registrada com **licença**, **versão exata** e **estado de manutenção** do plugin (ou do caminho IndexedDB); atualiza A-031.
 
-### S-A6 · OCR no aparelho · `todo`
+### S-A6 · OCR no aparelho · `done`
 - **Depende de:** S-A1.
 - **Quem faz:** agente (medição) + PO (levar o scan ao aparelho, pelo id do manifest).
 - **O que é:** **tesseract.js** no WebView, **por página**, idiomas `por`+`eng`, modelo `best_int` (decisão ADR-094); medir **tempo por página**, **memória** (adb), **comportamento com a tela apagada e o app em segundo plano**, **tamanho e empacotamento dos `.traineddata`** (sem CDN). Estimar — **só pesquisa, sem construir** — o **Tesseract nativo via Kotlin** (licença Apache-2.0, tamanho, integração).
