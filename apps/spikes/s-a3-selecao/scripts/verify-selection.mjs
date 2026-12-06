@@ -319,6 +319,172 @@ const expression = String.raw`
   await sa.run("reset");
   await sleep(1500);
 
+  // --- zoom 4x e sincronia texto x imagem ---
+  d = sa.selectRange(1, first, 1, first);
+  const txtZ1 = d.text;
+  const rectZ1 = d.perPage[0].rects[0];
+  const boxZ1 = sa.pageBox(1);
+  const itemsZ = await sa.items(1);
+  const itemZ = itemsZ.find((it) => norm(it.str) === norm(txtZ1)) ?? null;
+  const target4 = boxZ1.textScale * 4;
+
+  const pZoom4 = sa.run("zoom", { target: 4 });
+  await sleep(80);
+  const mid = (() => {
+    const p = pageEl(1);
+    const tl = p.querySelector(".textLayer");
+    const canvas = p.querySelector("canvas");
+    const spans = spansOf(1);
+    const cr = canvas ? canvas.getBoundingClientRect() : null;
+    const k = cr && boxZ1.w > 0 ? cr.width / boxZ1.w : 0;
+    const span = spans[first] ?? null;
+    const sr = span ? span.getBoundingClientRect() : null;
+    const expX = sr && itemZ && cr ? cr.left + itemZ.transform[4] * k : null;
+    const expY =
+      sr && itemZ && cr ? cr.top + (boxZ1.h - (itemZ.transform[5] + itemZ.height)) * k : null;
+    const sel = window.getSelection();
+    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    return {
+      spans: spans.length,
+      sf: tl ? Number(getComputedStyle(tl).getPropertyValue("--scale-factor")) : NaN,
+      textScale: sa.pageBox(1).textScale,
+      dxPt: expX !== null && k > 0 ? r2((sr.left - expX) / k) : null,
+      dyPt: expY !== null && k > 0 ? r2((sr.top - expY) / k) : null,
+      selAlive: !!(range && range.startContainer.isConnected),
+      selText: sel ? norm(sel.toString()) : "",
+      itemFound: itemZ !== null,
+    };
+  })();
+  meta.midZoom4 = mid;
+  add("zoom 4x em repintagem: camada de texto nao fica vazia", mid.spans > 0, {
+    spans: mid.spans,
+  });
+  add(
+    "zoom 4x em repintagem: escala do texto ja atual (+80 ms)",
+    Math.abs(mid.sf - target4) < 0.05 && Math.abs(mid.textScale - target4) < 0.05,
+    { sf: r2(mid.sf), textScale: r2(mid.textScale), esperado: r2(target4) },
+  );
+  add(
+    "zoom 4x em repintagem: texto alinhado ao canvas",
+    mid.dxPt !== null && Math.abs(mid.dxPt) < 2 && Math.abs(mid.dyPt) < 4,
+    { dxPt: mid.dxPt, dyPt: mid.dyPt, itemFound: mid.itemFound },
+  );
+  add(
+    "zoom 4x em repintagem: selecao feita antes do zoom sobrevive",
+    mid.selAlive && mid.selText === norm(txtZ1),
+    { alive: mid.selAlive, selText: mid.selText.slice(0, 40) },
+  );
+  await pZoom4;
+  await sleep(2500);
+
+  const d4sel = sa.read();
+  add(
+    "zoom 4x repousado: selecao continua viva com o mesmo texto",
+    d4sel !== null && norm(d4sel.text) === norm(txtZ1),
+    { text: d4sel ? norm(d4sel.text).slice(0, 40) : null },
+  );
+  if (d4sel) {
+    const r4 = d4sel.perPage[0].rects[0];
+    add(
+      "zoom 4x repousado: retangulos em pontos PDF constantes",
+      Math.abs(r4.w - rectZ1.w) / rectZ1.w < 0.05 && Math.abs(r4.y - rectZ1.y) < 1,
+      { w1: r2(rectZ1.w), w4: r2(r4.w), y1: r2(rectZ1.y), y4: r2(r4.y) },
+    );
+  }
+  const box4 = sa.pageBox(1);
+  const d4 = sa.selectRange(1, first, 1, first);
+  const w4 = d4.perPage[0].rects[0].w;
+  add(
+    "zoom 4x: escala do texto 4x",
+    box4.textScale / boxZ1.textScale > 3.8 && box4.textScale / boxZ1.textScale < 4.2,
+    { scale1: r2(boxZ1.textScale), scale4: r2(box4.textScale) },
+  );
+  add(
+    "zoom 4x: largura em pontos PDF nao muda",
+    Math.abs(w4 - rectZ1.w) / rectZ1.w < 0.05,
+    { w1: r2(rectZ1.w), w4: r2(w4) },
+  );
+  add("zoom 4x: retangulos dentro da pagina", boundsOk(d4), null);
+  const canvas4 = pageEl(1).querySelector("canvas");
+  const cW4 = canvas4 ? canvas4.clientWidth : 0;
+  const cH4 = canvas4 ? canvas4.clientHeight : 0;
+  add(
+    "zoom 4x: canvas sem distorcao (aspecto = aspecto da pagina)",
+    cW4 > 0 && cH4 > 0 && Math.abs(cW4 / cH4 - box4.w / box4.h) < 0.02,
+    { canvasW: cW4, canvasH: cH4, ratio: r2(cW4 / cH4), pageRatio: r2(box4.w / box4.h) },
+  );
+  const items4 = await sa.items(1);
+  const item4 = items4.find((it) => norm(it.str) === norm(txtZ1)) ?? null;
+  if (item4 && canvas4) {
+    const cr4 = canvas4.getBoundingClientRect();
+    const k4 = cr4.width / box4.w;
+    const sr4 = spansOf(1)[first]?.getBoundingClientRect() ?? null;
+    const dx4 = sr4 && k4 > 0 ? r2((sr4.left - (cr4.left + item4.transform[4] * k4)) / k4) : null;
+    const dy4 =
+      sr4 && k4 > 0
+        ? r2((sr4.top - (cr4.top + (box4.h - (item4.transform[5] + item4.height)) * k4)) / k4)
+        : null;
+    add(
+      "zoom 4x repousado: texto alinhado ao canvas",
+      dx4 !== null && Math.abs(dx4) < 2 && Math.abs(dy4) < 4,
+      { dxPt: dx4, dyPt: dy4 },
+    );
+  }
+
+  await sa.run("reset");
+  await sleep(2000);
+  const boxBack = sa.pageBox(1);
+  add(
+    "volta ao zoom 1: escala de texto restaurada",
+    Math.abs(boxBack.textScale - boxZ1.textScale) / boxZ1.textScale < 0.05,
+    { antes: r2(boxZ1.textScale), depois: r2(boxBack.textScale) },
+  );
+  const dBack = sa.selectRange(1, first, 1, first);
+  add(
+    "volta ao zoom 1: largura em pontos PDF restaurada",
+    Math.abs(dBack.perPage[0].rects[0].w - rectZ1.w) / rectZ1.w < 0.05,
+    { w1: r2(rectZ1.w), wNow: r2(dBack.perPage[0].rects[0].w) },
+  );
+
+  // pinca com forca para chegar ao teto (hoje clampa em 3x)
+  const fireEnd = () =>
+    sc.dispatchEvent(
+      new TouchEvent("touchend", {
+        touches: [],
+        targetTouches: [],
+        changedTouches: [mk(1, cx, cy), mk(2, cx, cy)],
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  fire(
+    "touchstart",
+    [mk(1, cx - base / 2, cy), mk(2, cx + base / 2, cy)],
+    [mk(1, cx - base / 2, cy), mk(2, cx + base / 2, cy)],
+  );
+  for (let s = 1; s <= 10; s++) {
+    const k = 1 + 3 * (s / 10);
+    const dd = (base * k) / 2;
+    fire(
+      "touchmove",
+      [mk(1, cx - dd, cy), mk(2, cx + dd, cy)],
+      [mk(1, cx - dd, cy), mk(2, cx + dd, cy)],
+    );
+    await sleep(40);
+  }
+  fireEnd();
+  await sleep(3000);
+  const zPinch = (await sa.run("status")).zoom;
+  const boxPinch = sa.pageBox(1);
+  add("pinca forte: teto do zoom agora e 4x", zPinch > 3.9 && zPinch < 4.1, { zoom: zPinch });
+  add(
+    "pinca forte: escala do texto acompanha o teto 4x",
+    boxPinch.textScale / boxZ1.textScale > 3.8 && boxPinch.textScale / boxZ1.textScale < 4.2,
+    { ratio: r2(boxPinch.textScale / boxZ1.textScale) },
+  );
+  await sa.run("reset");
+  await sleep(1500);
+
   await sa.run("open", { file: "n5", text: true });
   await sleep(1200);
   const spansN5 = sa.spanTexts(1).length;
