@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Uma rodada de medicao do spike S-A3: zera o gfxinfo, amostra a memoria via adb,
+// Uma rodada de medicao do spike S-A6: zera o gfxinfo, amostra a memoria via adb,
 // dispara a acao na pagina pelo DevTools e guarda o framestats.
 // Uso: node scripts/round.mjs <nome> <acao> [argsJson] [segundosDeAmostra]
 import { execFileSync, spawn } from "node:child_process";
@@ -9,8 +9,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluate, mainPid } from "./cdp.mjs";
 
-const PKG = process.env.SA3_PKG ?? "com.pagepace.sa3";
-const OUT = process.env.SA3_OUT ?? join(tmpdir(), "pagepace-sa3");
+const PKG = process.env.SA6_PKG ?? "com.pagepace.sa6";
+const OUT = process.env.SA6_OUT ?? join(tmpdir(), "pagepace-sa6");
 const here = dirname(fileURLToPath(import.meta.url));
 
 const [, , name, action, argsJson = "{}", secondsArg = "40"] = process.argv;
@@ -123,7 +123,7 @@ async function main() {
 
   await new Promise((r) => setTimeout(r, 1500));
 
-  const expression = `window.__sa3.run(${JSON.stringify(action)}, ${JSON.stringify(args)})`;
+  const expression = `window.__sa6.run(${JSON.stringify(action)}, ${JSON.stringify(args)})`;
   const started = Date.now();
   const result = await evaluate(expression, Math.max(120000, seconds * 1000 + 120000));
   const actionMs = Date.now() - started;

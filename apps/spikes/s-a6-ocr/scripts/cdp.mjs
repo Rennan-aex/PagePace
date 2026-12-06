@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Conecta ao WebView do spike S-A3 pelo DevTools remoto (chrome://inspect) e avalia JS.
+// Conecta ao WebView do spike S-A6 pelo DevTools remoto (chrome://inspect) e avalia JS.
 // Uso: node scripts/cdp.mjs "<expressao JS>" [timeoutMs]
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-const PKG = process.env.SA3_PKG ?? "com.pagepace.sa3";
-const PORT = Number(process.env.SA3_PORT ?? 9222);
+const PKG = process.env.SA6_PKG ?? "com.pagepace.sa6";
+const PORT = Number(process.env.SA6_PORT ?? 9222);
 
 function adb(args) {
   return execFileSync("adb", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });

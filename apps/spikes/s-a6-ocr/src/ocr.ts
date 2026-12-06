@@ -4,10 +4,13 @@ import { createWorker, OEM, type Page, type Worker } from "tesseract.js";
  * OCR page by page with tesseract.js in the WebView (S-A6).
  *
  * Every asset is served from the app origin (ADR-094: no CDN): the worker,
- * the WASM core and the `best_int` `.traineddata.gz` files are copied to
- * `public/ocr/` by `scripts/prepare-ocr-assets.mjs` at build time. One worker
- * is created on the first page and reused (S7: the cold start pays for the
- * core + models, a worker per page would pay it every time).
+ * the WASM core and the `best_int` `.traineddata` files are copied to
+ * `public/ocr/` by `scripts/prepare-ocr-assets.mjs` at build time (the npm
+ * `.traineddata.gz` is unpacked there -- AGP unpacks `.gz` inside `assets/`
+ * and drops the extension, so `gzip: false` is what matches both the APK and a
+ * dev server). One worker is created on the first page and reused (S7: the
+ * cold start pays for the core + models, a worker per page would pay it
+ * every time).
  */
 
 export const OCR_LANGS = "por+eng";
@@ -62,10 +65,14 @@ function median(values: readonly number[]): number {
 
 type PageRenderer = (pageNo: number, scale: number) => Promise<HTMLCanvasElement>;
 
+const BOOT_TIMEOUT_MS = 60_000;
+
 export class OcrRunner {
   private workerPromise: Promise<Worker> | null = null;
   private readonly renderPage: PageRenderer;
   private errors: string[] = [];
+  private logs: string[] = [];
+  private ready = false;
   bootMs = 0;
   firstLoadMs = 0;
 
@@ -74,22 +81,46 @@ export class OcrRunner {
   }
 
   get workerReady(): boolean {
-    return this.workerPromise !== null;
+    return this.ready;
+  }
+
+  diagnostics(): { errors: string[]; logs: string[] } {
+    return { errors: [...this.errors], logs: [...this.logs] };
   }
 
   private worker(): Promise<Worker> {
-    this.workerPromise ??= (async () => {
+    this.workerPromise ??= new Promise<Worker>((resolve, reject) => {
       const t0 = performance.now();
-      const w = await createWorker(OCR_LANGS, OEM.LSTM_ONLY, {
+      const timer = window.setTimeout(() => {
+        this.errors.push(`boot timeout ${BOOT_TIMEOUT_MS} ms: ${this.logs.slice(-6).join(" | ")}`);
+        this.workerPromise = null;
+        reject(new Error(`tesseract boot timeout; logs: ${this.logs.slice(-6).join(" | ")}`));
+      }, BOOT_TIMEOUT_MS);
+      createWorker(OCR_LANGS, OEM.LSTM_ONLY, {
         workerPath: WORKER_PATH,
         corePath: CORE_PATH,
         langPath: OCR_DIR,
-        gzip: true,
-        logger: () => {},
-      });
-      this.bootMs = r2(performance.now() - t0);
-      return w;
-    })();
+        gzip: false,
+        logger: (m) => {
+          this.logs.push(`${m.status} ${Math.round((m.progress ?? 0) * 100)}%`);
+        },
+        errorHandler: (err) => {
+          this.errors.push(`worker: ${JSON.stringify(err)}`);
+        },
+      })
+        .then((w) => {
+          window.clearTimeout(timer);
+          this.bootMs = r2(performance.now() - t0);
+          this.ready = true;
+          resolve(w);
+        })
+        .catch((err) => {
+          window.clearTimeout(timer);
+          this.errors.push(`createWorker: ${String(err)}`);
+          this.workerPromise = null;
+          reject(err instanceof Error ? err : new Error(String(err)));
+        });
+    });
     return this.workerPromise;
   }
 

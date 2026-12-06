@@ -221,15 +221,23 @@ declare global {
       loopState(): Record<string, unknown>;
       bootMs(): number;
       workerReady(): boolean;
+      diag(): { errors: string[]; logs: string[]; pageErrors: string[] };
     };
   }
 }
+
+const pageErrors: string[] = [];
+window.addEventListener("error", (e) => pageErrors.push(`error: ${e.message}`));
+window.addEventListener("unhandledrejection", (e) =>
+  pageErrors.push(`rejection: ${String(e.reason)}`),
+);
 
 window.__sa6 = {
   run,
   loopState,
   bootMs: () => ocr.bootMs,
   workerReady: () => ocr.workerReady,
+  diag: () => ({ ...ocr.diagnostics(), pageErrors: [...pageErrors] }),
 };
 
 render();
