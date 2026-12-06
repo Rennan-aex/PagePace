@@ -33,3 +33,14 @@ Na primeira rodada você achou os itens **9, 10, 11** (nada aparecia ao tocar no
 - 9, 10, 11: ao tocar em Destacar / Nota / Dinâmico, a linha `action:` no painel de baixo passa a mostrar o nome do botão.
 - 13: com zoom 2, a página fica **proporcional** (letra maior nos dois sentidos) e dá para arrastar para os lados para ver o resto da página.
 O item 16 você descreveu como funcionando; os outros itens não mudaram.
+
+## Terceira rodada (2026-12-06)
+Você relatou 4 problemas na leitura (a pinça puxava a página para o topo, a página piscava e refazia o texto aos pedaços, o zoom travava e o destaque saía do lugar depois do zoom). Os quatro foram corrigidos e o app foi reinstalado. Refaça **só** estes 5 passos, com o PDF `phobos` aberto:
+
+21. **Pinça no meio da tela:** faça pinça com os dois dedos perto do centro da página. O trecho que está embaixo dos dedos não pode sair do lugar enquanto você abre e fecha (a tela não pula).
+22. **Pinça perto do topo:** repita com os dedos bem em cima, quase na barra de cima. Mesma coisa: o trecho embaixo dos dedos fica parado.
+23. **Nada pisca:** durante a troca de zoom, a página fica visível o tempo todo — nenhuma página fica branca ou vazia e o texto não reaparece aos pedaços.
+24. **Destaque no lugar:** faça pinça até 2× e selecione umas 3 palavras. O destaque cobre exatamente as palavras que você arrastou e o `text` do painel começa e termina com as mesmas palavras (não pula a primeira nem junta a seguinte).
+25. **N5:** botão `n5` → `abrir` → faça pinça. A página escaneada também não pode piscar.
+
+Registre o número de qualquer passo que não funcione e o que apareceu no lugar.
