@@ -36,6 +36,7 @@ type Slot = {
   el: HTMLDivElement;
   pg: HTMLDivElement;
   canvas: HTMLCanvasElement;
+  buf: HTMLCanvasElement;
   tl: HTMLDivElement;
   level: Level;
   gen: number;
@@ -135,6 +136,9 @@ export class Viewer {
   private firstPageAt: number | null = null;
   private pinchStartDist = 0;
   private pinchK = 0;
+  private pinchAnchor: { x: number; y: number } = { x: 0, y: 0 };
+  private pinchOrigin: { x: number; y: number } = { x: 0, y: 0 };
+  private pendingCommit: Promise<{ zoom: number; commitMs: number }> | null = null;
   onChange: (() => void) | null = null;
 
   constructor(scroller: HTMLElement, pagesEl: HTMLElement) {
@@ -306,7 +310,9 @@ export class Viewer {
     const gestureMs = performance.now() - t0;
     fire("touchend", [], [mk(1, cx, cy), mk(2, cx, cy)]);
     const c0 = performance.now();
-    await this.setZoom(target);
+    const commit = this.pendingCommit ?? this.setZoom(target);
+    this.pendingCommit = null;
+    await commit;
     const commitMs = performance.now() - c0;
     const frames = rec.stop();
     return {
@@ -319,16 +325,18 @@ export class Viewer {
     };
   }
 
-  async setZoom(target: number): Promise<{ zoom: number; commitMs: number }> {
+  async setZoom(
+    target: number,
+    anchor?: { x: number; y: number },
+  ): Promise<{ zoom: number; commitMs: number }> {
     const t0 = performance.now();
-    this.zoom = target;
-    this.pinchStartDist = 0;
-    this.pagesEl.style.transform = "";
-    this.relayout();
-    for (const slot of this.slots) {
-      if (slot.level !== "none") {
-        this.release(slot);
-      }
+    if (target !== this.zoom) {
+      this.applyZoom(target, anchor);
+    } else {
+      this.pinchStartDist = 0;
+      this.pinchK = 0;
+      this.pagesEl.style.transform = "";
+      this.pagesEl.style.transformOrigin = "";
     }
     this.scrolling = false;
     this.schedule();
@@ -337,17 +345,48 @@ export class Viewer {
     return { zoom: target, commitMs: r2(performance.now() - t0) };
   }
 
-  reset(): { zoom: number } {
-    this.zoom = 1;
+  /**
+   * Troca o zoom mantendo o ponto da pinça fixo na mesma posição da tela.
+   * `anchor` é o ponto do gesto em coordenadas da viewport; sem anchor, o
+   * centro da tela (comportamento do botão "zoom 2").
+   */
+  private applyZoom(target: number, anchor?: { x: number; y: number }): void {
+    const sc = this.scroller;
+    const prev = this.zoom;
+    const left = sc.scrollLeft;
+    const top = sc.scrollTop;
+    const ax = (anchor?.x ?? sc.clientWidth / 2) + left;
+    const ay = (anchor?.y ?? sc.clientHeight / 2) + top;
+    this.zoom = target;
     this.pinchStartDist = 0;
+    this.pinchK = 0;
     this.pagesEl.style.transform = "";
+    this.pagesEl.style.transformOrigin = "";
     this.relayout();
-    this.scroller.scrollTop = 0;
+    const k = target / prev;
+    sc.scrollLeft = Math.round(ax * (k - 1) + left);
+    sc.scrollTop = Math.round(ay * (k - 1) + top);
+    const i0 = Math.max(0, Math.floor(sc.scrollTop / this.slotHeight));
+    const i1 = Math.min(
+      this.slots.length - 1,
+      Math.ceil((sc.scrollTop + sc.clientHeight) / this.slotHeight),
+    );
     for (const slot of this.slots) {
-      if (slot.level !== "none") {
+      const inWindow = slot.index >= i0 - NEIGHBORS && slot.index <= i1 + NEIGHBORS;
+      if (inWindow) {
+        this.cancel(slot);
+      } else {
         this.release(slot);
       }
     }
+  }
+
+  reset(): { zoom: number } {
+    if (this.zoom !== 1) {
+      this.applyZoom(1);
+    }
+    this.scroller.scrollTop = 0;
+    this.scroller.scrollLeft = 0;
     this.scrolling = false;
     this.schedule();
     return { zoom: 1 };
@@ -424,9 +463,12 @@ export class Viewer {
       pg.className = "pg-inner";
       const canvas = document.createElement("canvas");
       canvas.className = "pg-canvas";
+      const buf = document.createElement("canvas");
+      buf.className = "pg-canvas";
+      buf.style.visibility = "hidden";
       const tl = document.createElement("div");
       tl.className = "textLayer";
-      pg.append(canvas, tl);
+      pg.append(canvas, buf, tl);
       el.append(pg);
       frag.append(el);
       this.slots.push({
@@ -434,6 +476,7 @@ export class Viewer {
         el,
         pg,
         canvas,
+        buf,
         tl,
         level: "none",
         gen: 0,
@@ -458,6 +501,10 @@ export class Viewer {
     for (const slot of this.slots) {
       slot.el.style.width = `${this.slotWidth}px`;
       slot.el.style.height = `${this.slotHeight}px`;
+      if (slot.level !== "none") {
+        slot.canvas.style.width = `${this.slotWidth}px`;
+        slot.canvas.style.height = `${this.slotHeight}px`;
+      }
     }
   }
 
@@ -474,12 +521,14 @@ export class Viewer {
   private onTouch(e: TouchEvent): void {
     if (e.type === "touchend" || e.type === "touchcancel") {
       const k = this.pinchK;
+      const anchor = this.pinchAnchor;
       this.pinchStartDist = 0;
       this.pinchK = 0;
       this.pagesEl.style.transform = "";
+      this.pagesEl.style.transformOrigin = "";
       if (e.type === "touchend" && k > 0 && Math.abs(k - 1) > 0.02) {
         const target = Math.min(3, Math.max(1, Math.round(k * 100) / 100));
-        void this.setZoom(target);
+        this.pendingCommit = this.setZoom(target, anchor);
       } else {
         this.onChange?.();
       }
@@ -494,6 +543,7 @@ export class Viewer {
     const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
     if (e.type === "touchstart") {
       this.pinchStartDist = 0;
+      this.pinchK = 0;
       return;
     }
     if (e.type !== "touchmove" || dist <= 0) {
@@ -501,11 +551,20 @@ export class Viewer {
     }
     if (this.pinchStartDist === 0) {
       this.pinchStartDist = dist;
+      const rect = this.scroller.getBoundingClientRect();
+      this.pinchAnchor = {
+        x: (a.clientX + b.clientX) / 2 - rect.left,
+        y: (a.clientY + b.clientY) / 2 - rect.top,
+      };
+      this.pinchOrigin = {
+        x: this.scroller.scrollLeft + this.pinchAnchor.x,
+        y: this.scroller.scrollTop + this.pinchAnchor.y,
+      };
       return;
     }
     const k = dist / this.pinchStartDist;
     this.pinchK = k;
-    this.pagesEl.style.transformOrigin = "top center";
+    this.pagesEl.style.transformOrigin = `${this.pinchOrigin.x}px ${this.pinchOrigin.y}px`;
     this.pagesEl.style.transform = `scale(${k})`;
   }
 
@@ -522,6 +581,9 @@ export class Viewer {
 
   private updateWindow(): void {
     if (!this.doc || this.slots.length === 0 || this.slotHeight <= 0) {
+      return;
+    }
+    if (this.pinchK > 0) {
       return;
     }
     const top = this.scroller.scrollTop;
@@ -573,17 +635,27 @@ export class Viewer {
       const vp = page.getViewport({ scale: backing });
       const w = Math.max(1, Math.floor(vp.width));
       const h = Math.max(1, Math.floor(vp.height));
-      slot.canvas.width = w;
-      slot.canvas.height = h;
-      slot.canvas.style.width = `${this.slotWidth}px`;
-      slot.canvas.style.height = `${this.slotHeight}px`;
+      const buf = slot.buf;
+      buf.width = w;
+      buf.height = h;
       const t0 = performance.now();
-      const task = page.render({ canvas: slot.canvas, viewport: vp });
+      const task = page.render({ canvas: buf, viewport: vp });
       slot.task = task;
       await task.promise;
       if (gen !== slot.gen) {
         return;
       }
+      const c = slot.canvas;
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(buf, 0, 0);
+      }
+      c.style.width = `${this.slotWidth}px`;
+      c.style.height = `${this.slotHeight}px`;
+      buf.width = 1;
+      buf.height = 1;
       const ms = r2(performance.now() - t0);
       this.renderTimes.push({ page: slot.index + 1, ms, level });
       slot.level = level;
@@ -635,7 +707,13 @@ export class Viewer {
     this.renderTimes.push({ page: slot.index + 1, ms: r2(performance.now() - t0), level: "text" });
   }
 
-  private release(slot: Slot): void {
+  /**
+   * Cancela o que estiver em voo no slot sem apagar a imagem que já está na
+   * tela: ela continua visível (esticada para o tamanho novo) até a próxima
+   * pintura trocá-la. É o que elimina o quadro branco e o "pisca" da troca de
+   * zoom. `level` volta a "none" para a janela disparar a re-renderização.
+   */
+  private cancel(slot: Slot): void {
     slot.gen++;
     if (slot.task) {
       try {
@@ -653,14 +731,23 @@ export class Viewer {
       }
       slot.text = null;
     }
-    slot.canvas.width = 1;
-    slot.canvas.height = 1;
-    slot.canvas.style.width = "";
-    slot.canvas.style.height = "";
+    slot.rendering = 0;
+    slot.buf.width = 1;
+    slot.buf.height = 1;
+    slot.buf.style.width = "";
+    slot.buf.style.height = "";
     slot.tl.replaceChildren();
     slot.level = "none";
     slot.page = null;
     slot.textScale = 0;
+  }
+
+  private release(slot: Slot): void {
+    this.cancel(slot);
+    slot.canvas.width = 1;
+    slot.canvas.height = 1;
+    slot.canvas.style.width = "";
+    slot.canvas.style.height = "";
   }
 
   private async waitForIdle(maxMs: number): Promise<void> {
