@@ -71,7 +71,7 @@
 
 **Re-verificação:** APK reinstalado no Redmi; `pnpm verify` verde. Decisões: **A-041** (`DECISIONS.md`), **OQ 17** (OCR/linguagem) e teto 4× em `ux/LACUNAS.md`. **Falta do PO:** a "Quarta rodada" do checklist (`tests/manual/sa3-selection-checklist.md`, passos 26–30).
 
-## Retorno do PO 4 (2026-12-06, testou na mão) — registrado, não commitado
+## Retorno do PO 4 (2026-12-06, testou na mão) — registrado no PR #47
 **O que o PO viu no celular** (APK da PR #45):
 - **Bug — o zoom volta sozinho:** ele pinça rápido até passar de 4× e, **ao soltar**, o zoom cai para **2× ou 3×** em vez de parar em **4×** (o valor mais próximo de onde os dedos estavam). Ou seja: o limite é respeitado durante o gesto, mas o valor final do `touchend` não é o que ficou na tela.
 - **Travamento continua:** a atualização do zoom ainda trava bastante ao pinçar rápido (o cenário medido em laboratório passou de 200 ms para 134 ms, mas em uso rápido ele ainda sente).
@@ -81,4 +81,41 @@
 
 **Encaminhamento pedido pelo PO:** pausar a correção. O próximo agente lê o estado atual (PR #43, #45, #46; medidores `measure-zoom.mjs` e `probe-text-sync.mjs`; 47 verificações), os problemas acima e os futuros (**OCR de 19.007 ms/página ≈ 110 min em 350 páginas** — S-A6/A-039/OQ 17) e **para para dar a sua opinião sobre manter o TypeScript ou mudar para Kotlin** (pergunta 3A). Só depois da resposta do PO ele resolve os bugs ou reescreve em Kotlin. **Nenhum código nesta etapa.**
 
-**⚠️ Esta seção e o `STATE.md` estão com mudanças locais NÃO commitadas** (o PO pediu para não commitar); alguém precisa commitar antes de qualquer troca de máquina.
+**Resultado da decisão:** opção C aceita na A-042. A etapa abaixo registra a primeira implementação.
+
+## S-A3-K01 · Desenho e zoom em Kotlin (A-042)
+
+Protótipo independente em `apps/spikes/s-a3-kotlin/`, instalado ao lado do S-A3 em TypeScript. O seletor do Android entrega um arquivo local ao `PdfRenderer`. A tela calcula a proporção de cada página, desenha as visíveis e vizinhas em uma fila de trabalho e limita cada imagem a 1,6 milhão de pixels. Durante a pinça, mantém a imagem disponível. Ao soltar, atualiza a resolução. A distância inicial entre os dois dedos e o zoom vigente são a base do cálculo, com âncora no gesto e limite de 4×.
+
+O primeiro ensaio no Redmi identificou que o detector padrão do Android começou a contar tarde naquela pinça e chegou a 1,92×. O gesto passou a usar a distância desde o primeiro contato de dois dedos. APK debug de **887.626 bytes (~0,85 MiB)** antes de incluir o APK separado de testes. O protótipo usa o motor do Android e a biblioteca padrão de Kotlin embutida na ferramenta de compilação.
+
+**Método:** Redmi Note 13, Android 15, três ciclos de pinça 1→4→1 e 2→4→1, toque duplo e arrasto vertical. O teste injeta eventos de toque pelo Android e confere o zoom após soltar. Tempo inicial vai da abertura ao primeiro bitmap disponível. Quadros medidos pelo `FrameMetrics` da janela. Memória PSS (memória atribuída ao processo) amostrada ao fim.
+
+| PDF | Primeira página | Pinças | Zoom | Quadros (p95 / pior) | Memória em repouso |
+|---|---:|---:|---:|---:|---:|
+| Público com texto (10 páginas) | 266 ms | 139–226 ms | 15/15 | 87 (18,7 / 20,9 ms) | 178,7 MiB |
+| Escaneado (319 páginas) | 320 ms | 137–249 ms | 15/15 | 88 (21,2 / 23,3 ms) | 178,9 MiB |
+
+Ambos tiveram zero quadros acima de 200 ms. O teste abriu o escaneado e rolou um trecho, sem percorrer todas as páginas. A comparação com o S-A3 completo depende de repetir o mesmo gesto e a mesma medição de quadros com seleção e painel disponíveis. O S-A3 anterior mediu intervalos entre quadros do WebView. Aqui foi medida a duração da renderização de cada quadro na janela do Android.
+
+- [x] Abertura pelo seletor do Android no Redmi e conferência visual do PDF público ajustado à largura, com início da próxima página visível.
+- [x] Rolagem, pinça de 1× e 2× até o teto de 4×, soltura, toque duplo e retorno a 1× nos dois arquivos.
+- [ ] Seleção, texto do painel, barras e rolagem de longa duração. Critérios para as próximas etapas do visualizador.
+
+### Repetir com o PDF público
+
+No PowerShell, a partir da raiz do repositório, compile, instale e rode o teste. O PDF vem de `pnpm corpus:fetch` e fica fora do Git.
+
+```powershell
+Push-Location apps/spikes/s-a3-kotlin
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+Pop-Location
+adb install --no-streaming -r apps/spikes/s-a3-kotlin/app/build/outputs/apk/debug/app-debug.apk
+adb install --no-streaming -r apps/spikes/s-a3-kotlin/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb push corpus/public/n2-en-arxiv-phobos.pdf /sdcard/Download/pagepace-k01-public.pdf
+adb shell "run-as com.pagepace.sa3kotlin mkdir -p files"
+adb shell "cat /sdcard/Download/pagepace-k01-public.pdf | run-as com.pagepace.sa3kotlin sh -c 'cat > files/gesture-test.pdf'"
+adb shell am instrument -w com.pagepace.sa3kotlin.test/com.pagepace.sa3kotlin.PdfGestureTest
+```
+
+O teste deve imprimir `PASS pages=10` e `zoomChecks=15`. No Redmi usado na medição, a pasta `Redmi Note 13 → Download → 0-PagePace-K01` contém uma cópia pública para abrir pelo seletor. Arraste para a página seguinte e amplie rápido até 4×. A página deve acompanhar a pinça e manter a escala ao soltar. A seleção, o painel e a equivalência com a tela completa fazem parte de S-A3-K02 e S-A3-K03.
