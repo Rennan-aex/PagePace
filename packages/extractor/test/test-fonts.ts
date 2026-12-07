@@ -13,13 +13,21 @@ import { GlobalFonts } from "@napi-rs/canvas";
 export const TEST_SERIF = "Source Serif 4";
 
 const FONTS_DIR = join(import.meta.dirname, "fonts");
-const FACES = ["SourceSerif4-Regular.otf", "SourceSerif4-Bold.otf", "SourceSerif4-It.otf"];
+const FACES = [
+  { file: "SourceSerif4-Regular.otf", weight: "normal", style: "normal" },
+  { file: "SourceSerif4-Bold.otf", weight: "bold", style: "normal" },
+  { file: "SourceSerif4-It.otf", weight: "normal", style: "italic" },
+] as const;
 
 let registered = false;
 
 /** Registers the three bundled faces once per process; call before drawing. */
 export function registerTestSerif(): void {
   if (registered) return;
-  for (const face of FACES) GlobalFonts.registerFromPath(join(FONTS_DIR, face));
+  for (const { file, weight, style } of FACES) {
+    if (!GlobalFonts.registerFromPath(join(FONTS_DIR, file), TEST_SERIF, { weight, style })) {
+      throw new Error(`Could not register test font ${file}`);
+    }
+  }
   registered = true;
 }
