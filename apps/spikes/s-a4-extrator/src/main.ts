@@ -99,11 +99,10 @@ Object.assign(window, {
         if (previous) URL.revokeObjectURL(previous);
       }
     },
+    scroll: (pageCount: number, durationMs: number) => viewer.scroll(pageCount, durationMs),
     combined: async (pageCount: number, durationMs: number) => {
-      const scrollStartedAt = clock();
-      const scrolling = viewer.scroll(pageCount, durationMs).then((scroll) => ({ ...scroll, endedAt: clock() }));
-      const [scroll, extraction] = await Promise.all([scrolling, run("stream")]);
-      return { scrollStartedAt, scroll, extraction };
+      const [scroll, extraction] = await Promise.all([viewer.scroll(pageCount, durationMs), run("stream")]);
+      return { scroll, extraction };
     },
   },
 });

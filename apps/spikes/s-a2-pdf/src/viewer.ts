@@ -64,6 +64,8 @@ export type OpenResult = {
 
 export type ScrollResult = {
   pages: number;
+  scrollStartedAt: number;
+  scrollEndedAt: number;
   elapsedMs: number;
   slotHeight: number;
   frames: FrameStats;
@@ -243,6 +245,8 @@ export class Viewer {
     const unique = new Set(this.renderTimes.map((s) => s.page));
     return {
       pages,
+      scrollStartedAt: performance.timeOrigin + t0,
+      scrollEndedAt: performance.timeOrigin + t0 + elapsed,
       elapsedMs: r2(elapsed),
       slotHeight: this.slotHeight,
       frames,

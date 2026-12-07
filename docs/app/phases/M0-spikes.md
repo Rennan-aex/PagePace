@@ -54,12 +54,14 @@
 - **Aceite:** comparar os mesmos PDFs e gestos no Redmi com S-A3; painel recebe a mesma seleção; modos de leitura e recursos fora do visualizador seguem pelo caminho atual.
 - **Fora de escopo:** decidir OCR em lote, reescrever outras telas ou alterar o esquema.
 
-### S-A4 · Extrator no aparelho · `todo`
+### S-A4 · Extrator no aparelho · `done`
 - **Depende de:** S-A1 (worker e toolchain do S-A2 ajudam, mas o extrator é separado).
 - **Quem faz:** agente.
 - **O que é:** rodar o **extrator completo** (`@pagepace/extractor`, leitura de `packages/` sem modificá-lo) no WebView em Web Worker, com **PDFs públicos**, importando pelo **seletor de arquivos do Capacitor**. Medir **ms por página** e **pico de memória** (adb) do pipeline inteiro, do **streaming**, do **cache** e do **tamanho do `Book`**.
 - **Onde fica o código:** `apps/spikes/s-a4-extrator/`; relatório em `docs/app/spikes/S-A4-extrator.md`.
 - **Aceite:** dentro dos orçamentos do extrator (**150 ms/página** e **300 MB**, ARCHITECTURE decisão 8 + ADR-092) **ou desvio registrado** com número e causa; **teste combinado** — PDF rolando (S-A2) **com a extração rodando ao fundo** — medido com o **pico somado dos processos** (PROTOCOLO §2), comparado aos mesmos 300 MB.
+
+- [x] **Resultado (2026-12-07):** Rebus 32,3 ms/página e 328,2 MB por etapas. Phobos 373,7 ms/página e 512,4 MB em WebView recém-aberto. Com Phobos rolando e extraindo, pico somado de 633,8 MB durante a sobreposição. Desvios e causas em `spikes/S-A4-extrator.md` e A-045.
 
 ### S-A5 · Armazenamento · `done`
 - **Depende de:** S-A1.
