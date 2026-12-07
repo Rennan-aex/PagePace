@@ -63,5 +63,11 @@
 **Decisão** Usar `PdfRenderer.Page.selectContent` a partir do Android 15 (API 35). Guardar página de base 1, texto e retângulos em pontos PDF com origem no topo esquerdo. Calcular a posição do destaque e das alças com a mesma escala aplicada à página.
 **Consequências** O Android 8 a 14 segue com visualização. S-A3-K03 deve revisar a compatibilidade antes da integração. No Redmi (Android 15), a seleção por ponto devolveu extremidades sem índice, então as alças usam o ponto devolvido quando o índice não está disponível.
 
+### A-044 · Dependências do comparativo de armazenamento · aceita · 2026-12-07
+
+**Contexto** S-A5 compara bancos locais no WebView e no Android.
+**Decisão** Usar IndexedDB sem biblioteca e `@capacitor-community/sqlite` 8.1.1 (MIT, 2,03 MB descompactado, versão de 2026-08-06) com SQLCipher Android 4.17.0 (licença do tipo BSD). O plugin liga o WebView ao banco nativo.
+**Consequências** Versões fixas e dependências isoladas no protótipo. Capacitor 9.0.0 e Vite 8.4.1 (MIT) seguem A-034. A escolha do banco do app fica em A-031.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.
