@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">PagePace</string>
+    <string name="app_name" translatable="false">PagePace</string>
     <!-- pdf.pageError and common.retry in docs/app/ux/TEXTOS.md -->
     <string name="pdf_page_error">This page could not be shown</string>
     <string name="retry">Try again</string>

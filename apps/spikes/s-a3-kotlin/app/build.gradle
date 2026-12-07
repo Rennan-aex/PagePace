@@ -5,6 +5,7 @@ plugins {
 // The PDF screen uses white paper across themes, as specified by TELAS-leitor-pdf.
 def tokens = rootProject.file('../../../docs/app/ux/tokens.css').text
 def paper = (tokens =~ /(?s)\.t-dia\s*\{\s*--bg:\s*([^;]+);/)[0][1].trim()
+def selection = (tokens =~ /--hl-blue:\s*([^;]+);/)[0][1].trim()
 
 android {
     namespace 'com.pagepace.sa3kotlin'
@@ -18,6 +19,7 @@ android {
         versionName '0.1.0'
         testInstrumentationRunner 'com.pagepace.sa3kotlin.PdfGestureTest'
         resValue 'color', 'pdf_paper', paper
+        resValue 'color', 'pdf_selection', selection
     }
     buildFeatures {
         resValues true

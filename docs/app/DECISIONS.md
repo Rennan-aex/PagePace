@@ -56,5 +56,12 @@
 **Primeira etapa:** usar o PdfRenderer do Android em vez de adicionar uma biblioteca de PDF. Reutilizar o AGP 9.4.1 e Gradle 9.8.2 já usados no S-A3; Kotlin embutido no AGP (stdlib Apache-2.0), somente para Android. Medir APK, memória e quadros no Redmi.
 **Limite:** a troca no app exige equivalência de seleção (página, texto e retângulos), pinça rápida validada e medição comparável. Definir compatibilidade da seleção e isolamento de PDFs não confiáveis antes da integração.
 
+### A-043 · Seleção Kotlin em coordenadas da página · aceita · 2026-12-07
+
+**Contexto** A seleção precisa acompanhar a página durante zoom e rolagem e servir à futura integração.
+**Alternativas** Usar a seleção do `PdfRenderer` do Android 15 ou ampliar a cobertura do protótipo com `PdfRendererPreV` (extensão 13) e validar em outros aparelhos.
+**Decisão** Usar `PdfRenderer.Page.selectContent` a partir do Android 15 (API 35). Guardar página de base 1, texto e retângulos em pontos PDF com origem no topo esquerdo. Calcular a posição do destaque e das alças com a mesma escala aplicada à página.
+**Consequências** O Android 8 a 14 segue com visualização. S-A3-K03 deve revisar a compatibilidade antes da integração. No Redmi (Android 15), a seleção por ponto devolveu extremidades sem índice, então as alças usam o ponto devolvido quando o índice não está disponível.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.
