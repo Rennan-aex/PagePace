@@ -1,13 +1,22 @@
 package com.pagepace.sa3kotlin
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Point
+import android.graphics.PointF
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
+import android.view.ActionMode
 import android.view.GestureDetector
+import android.view.Menu
+import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import java.io.IOException
@@ -37,6 +46,25 @@ internal class PdfView(
     private val paper = Paint().apply { color = paperColor }
     private val imagePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val destination = RectF()
+    private val highlight = Paint().apply {
+        color = context.getColor(R.color.pdf_selection)
+        alpha = 112
+    }
+    private val handles = context.obtainStyledAttributes(intArrayOf(
+        android.R.attr.textSelectHandleLeft, android.R.attr.textSelectHandleRight,
+    )).let { attributes ->
+        try {
+            List(2) { attributes.getDrawable(it)?.mutate() }
+        } finally {
+            attributes.recycle()
+        }
+    }
+    internal var selection: PdfSelection? = null
+        private set
+    private var selectionRequest = 0
+    private var selectionBusy = false
+    private var handleDrag: HandleDrag? = null
+    private var copyMode: ActionMode? = null
     private var offsetX = 0f
     internal var offsetY = 0f
         private set
@@ -44,12 +72,25 @@ internal class PdfView(
         private set
     internal val pageCount get() = pageHeights.size
     internal val visiblePageDrawn get() = visiblePages().first in images
+    internal val renderingIdle get() = !rendering
     private val pixelsPerPageWidth get() = width * zoom
     private var multiplePointers = false
     private var pinch: Pinch? = null
 
     private val drag = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(event: MotionEvent) = true
+
+        override fun onLongPress(event: MotionEvent) {
+            if (Build.VERSION.SDK_INT < 35) return
+            val position = offsetY + event.y / pixelsPerPageWidth
+            val page = pageAt(position)
+            requestSelection(page, event.x, event.y)
+        }
+
+        override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
+            clearSelection()
+            return performClick()
+        }
 
         override fun onScroll(start: MotionEvent?, end: MotionEvent, dx: Float, dy: Float): Boolean {
             offsetX += dx / pixelsPerPageWidth
@@ -70,6 +111,7 @@ internal class PdfView(
 
     fun open(uri: Uri) {
         val request = ++generation
+        clearSelection()
         pageTops = floatArrayOf()
         pageHeights = floatArrayOf()
         images.clear()
@@ -122,6 +164,7 @@ internal class PdfView(
     fun close() {
         closed = true
         generation++
+        clearSelection()
         images.clear()
         worker.execute { renderer?.close() }
         worker.shutdown()
@@ -132,16 +175,142 @@ internal class PdfView(
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             multiplePointers = false
             pinch = null
+            handleDrag = hitHandle(event)
         }
         if (event.pointerCount > 1 && !multiplePointers) {
             multiplePointers = true
+            handleDrag = null
             val cancel = MotionEvent.obtain(event)
             cancel.action = MotionEvent.ACTION_CANCEL
             drag.onTouchEvent(cancel)
             cancel.recycle()
         }
-        if (multiplePointers) trackPinch(event) else drag.onTouchEvent(event)
+        when {
+            multiplePointers -> trackPinch(event)
+            handleDrag != null -> moveHandle(event)
+            else -> drag.onTouchEvent(event)
+        }
         return true
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+
+    private data class HandleDrag(
+        val moveStart: Boolean,
+        val fixed: PdfSelection.Edge,
+        val dx: Float,
+        val dy: Float,
+    )
+
+    private fun hitHandle(event: MotionEvent): HandleDrag? {
+        val current = selection ?: return null
+        val target = 24 * resources.displayMetrics.density
+        for (moveStart in listOf(true, false)) {
+            val edge = if (moveStart) current.start else current.end
+            val point = screenPoint(current, edge.point.x.toFloat(), edge.point.y.toFloat())
+            if (hypot(event.x - point.x, event.y - point.y) <= target && event.y >= point.y) {
+                return HandleDrag(moveStart, if (moveStart) current.end else current.start,
+                    point.x - event.x, point.y - event.y)
+            }
+        }
+        return null
+    }
+
+    private fun moveHandle(event: MotionEvent) {
+        val current = selection ?: return
+        val moving = handleDrag ?: return
+        val finished = event.actionMasked == MotionEvent.ACTION_UP
+        if (finished || (event.actionMasked == MotionEvent.ACTION_MOVE && !selectionBusy)) {
+            requestSelection(current.page - 1, event.x + moving.dx, event.y + moving.dy,
+                moving.fixed, moving.moveStart)
+        }
+        if (finished || event.actionMasked == MotionEvent.ACTION_CANCEL) handleDrag = null
+    }
+
+    private fun requestSelection(
+        pageIndex: Int,
+        x: Float,
+        y: Float,
+        fixed: PdfSelection.Edge? = null,
+        moveStart: Boolean = false,
+    ) {
+        if (closed || Build.VERSION.SDK_INT < 35) return
+        val relativeX = offsetX + x / pixelsPerPageWidth
+        val relativeY = offsetY + y / pixelsPerPageWidth - pageTops[pageIndex]
+        if (fixed == null && (relativeX !in 0f..1f || relativeY !in 0f..pageHeights[pageIndex])) {
+            clearSelection()
+            return
+        }
+        val document = generation
+        val request = ++selectionRequest
+        selectionBusy = true
+        worker.execute {
+            val result = try {
+                renderer?.openPage(pageIndex)?.use { page ->
+                    val point = Point(
+                        (relativeX * page.width).roundToInt().coerceIn(0, page.width - 1),
+                        (relativeY * page.width).roundToInt().coerceIn(0, page.height - 1),
+                    )
+                    page.selectText(pageIndex, point, fixed, moveStart)
+                }
+            } catch (error: RuntimeException) {
+                null
+            }
+            post {
+                if (document != generation || request != selectionRequest) return@post
+                selectionBusy = false
+                if (result != null) {
+                    selection = result
+                    if (copyMode == null) copyMode = startActionMode(copyCallback, ActionMode.TYPE_FLOATING)
+                    copyMode?.invalidateContentRect()
+                    invalidate()
+                } else if (fixed == null) {
+                    clearSelection()
+                }
+            }
+        }
+    }
+
+    private val copyCallback = object : ActionMode.Callback2() {
+        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+            menu.add(Menu.NONE, android.R.id.copy, Menu.NONE, android.R.string.copy)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            return true
+        }
+
+        override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false
+
+        override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+            if (item.itemId != android.R.id.copy) return false
+            val text = selection?.text ?: return false
+            context.getSystemService(ClipboardManager::class.java)
+                .setPrimaryClip(ClipData.newPlainText(null, text))
+            mode.finish()
+            return true
+        }
+
+        override fun onGetContentRect(mode: ActionMode, view: View, outRect: Rect) {
+            val current = selection ?: return
+            val bounds = RectF(current.rectangles.first())
+            current.rectangles.forEach { bounds.union(it) }
+            screenBounds(current, bounds).roundOut(outRect)
+        }
+
+        override fun onDestroyActionMode(mode: ActionMode) {
+            copyMode = null
+            clearSelection()
+        }
+    }
+
+    private fun clearSelection() {
+        selectionRequest++
+        selectionBusy = false
+        selection = null
+        handleDrag = null
+        val mode = copyMode
+        copyMode = null
+        mode?.finish()
+        invalidate()
     }
 
     private fun trackPinch(event: MotionEvent) {
@@ -194,6 +363,38 @@ internal class PdfView(
             if (bitmap == null) canvas.drawRect(destination, paper)
             else canvas.drawBitmap(bitmap, null, destination, imagePaint)
         }
+        selection?.let { current ->
+            if (current.page - 1 in visiblePages()) drawSelection(canvas, current)
+        }
+    }
+
+    private fun screenPoint(current: PdfSelection, x: Float, y: Float): PointF {
+        val scale = pixelsPerPageWidth
+        return PointF(
+            (x / current.pageWidth - offsetX) * scale,
+            (pageTops[current.page - 1] + y / current.pageWidth - offsetY) * scale,
+        )
+    }
+
+    internal fun screenBounds(current: PdfSelection, bounds: RectF): RectF {
+        val start = screenPoint(current, bounds.left, bounds.top)
+        val end = screenPoint(current, bounds.right, bounds.bottom)
+        return RectF(start.x, start.y, end.x, end.y)
+    }
+
+    private fun drawSelection(canvas: Canvas, current: PdfSelection) {
+        current.rectangles.forEach { canvas.drawRect(screenBounds(current, it), highlight) }
+        drawHandle(canvas, current, current.start, !current.start.isRtl)
+        drawHandle(canvas, current, current.end, current.end.isRtl)
+    }
+
+    private fun drawHandle(canvas: Canvas, current: PdfSelection, edge: PdfSelection.Edge, left: Boolean) {
+        val drawable = handles[if (left) 0 else 1] ?: return
+        val point = screenPoint(current, edge.point.x.toFloat(), edge.point.y.toFloat())
+        val x = point.x.roundToInt() - drawable.intrinsicWidth * (if (left) 3 else 1) / 4
+        val y = point.y.roundToInt()
+        drawable.setBounds(x, y, x + drawable.intrinsicWidth, y + drawable.intrinsicHeight)
+        drawable.draw(canvas)
     }
 
     private fun visiblePages(): IntRange {
@@ -215,6 +416,7 @@ internal class PdfView(
         val nearby = (visible.first - 1).coerceAtLeast(0)..(visible.last + 1).coerceAtMost(pageCount - 1)
         images.keys.retainAll(nearby)
         invalidate()
+        copyMode?.invalidateContentRect()
         if (rendering) return
 
         // Keep the current image during a pinch, then refresh at the committed scale.

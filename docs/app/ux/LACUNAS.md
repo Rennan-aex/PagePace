@@ -4,6 +4,8 @@ Quando a spec não cobre algo, registre aqui (data, tela, dúvida, o que você a
 
 ## Já conhecidas (ainda sem desenho)
 
+- **2026-12-07 · PDF / seleção Kotlin (S-A3-K02):** a especificação não define a cor de seleção transitória no protótipo. Usar o azul de `--hl-blue` semitransparente, alças e ação Copiar do Android. No Android 8 a 14, o protótipo só visualiza páginas (A-043).
+
 - **2026-12-06 · PDF / protótipo Kotlin (S-A3-K01):** a tela isolada abre pelo seletor de arquivos do Android e exibe somente as páginas, sem barras do app. A abertura pela biblioteca, a seleção e o painel entram nas etapas seguintes da A-042. Em erro de abertura, usa o texto de erro e a ação de tentar de novo do catálogo.
 - Tela de correção do texto (leitura dinâmica), acessada pelo ⋮ do livro.
 - Estado de OCR dentro do leitor com cancelar e retomar; OCR só no carregador (ideia).

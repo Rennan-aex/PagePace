@@ -43,10 +43,11 @@
 - **Fora de escopo:** seleção, painel, integração ao app e OCR. Testes de gesto no aparelho; S-A3 original disponível para comparação.
 - [x] Protótipo instalado, arquivo aberto pelo seletor, pinça e rolagem verificadas nos dois PDFs e métricas registradas no relatório S-A3.
 
-### S-A3-K02 · Seleção no visualizador Kotlin · `todo`
+### S-A3-K02 · Seleção no visualizador Kotlin · `done`
 - **Depende de:** S-A3-K01. Medir a API de seleção do Android e definir a compatibilidade de versões.
 - **Aceite:** pressão longa, alças e Copiar; página, texto e retângulos na convenção do S-A3; no Redmi, destaque e texto permanecem corretos ao pinçar, soltar e rolar. Incluir PDF escaneado sem camada de texto.
 - **Fora de escopo:** integrar o painel ou mudar OCR.
+- [x] Seleção e cópia verificadas no Redmi com PDF público e PDF de imagem. Compatibilidade registrada na A-043.
 
 ### S-A3-K03 · Integrar o visualizador de PDF ao app · `todo` após M0
 - **Depende de:** S-A3-K02 e da arquitetura do app. Reusar painel, notas e ações existentes pela ponte de seleção; definir tratamento seguro de arquivos externos.
