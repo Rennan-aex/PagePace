@@ -350,6 +350,7 @@ const expression = String.raw`
       textScale: sa.pageBox(1).textScale,
       dxPt: expX !== null && k > 0 ? r2((sr.left - expX) / k) : null,
       dyPt: expY !== null && k > 0 ? r2((sr.top - expY) / k) : null,
+      wPt: sr && k > 0 ? r2(sr.width / k) : null,
       selAlive: !!(range && range.startContainer.isConnected),
       selText: sel ? norm(sel.toString()) : "",
       itemFound: itemZ !== null,
@@ -361,8 +362,16 @@ const expression = String.raw`
   });
   add(
     "zoom 4x em repintagem: escala do texto ja atual (+80 ms)",
-    Math.abs(mid.sf - target4) < 0.05 && Math.abs(mid.textScale - target4) < 0.05,
-    { sf: r2(mid.sf), textScale: r2(mid.textScale), esperado: r2(target4) },
+    Math.abs(mid.textScale - target4) < 0.05 &&
+      mid.wPt !== null &&
+      Math.abs(mid.wPt - rectZ1.w) / rectZ1.w < 0.1,
+    {
+      sf: r2(mid.sf),
+      textScale: r2(mid.textScale),
+      esperado: r2(target4),
+      w1: r2(rectZ1.w),
+      wAgora: mid.wPt,
+    },
   );
   add(
     "zoom 4x em repintagem: texto alinhado ao canvas",
@@ -462,7 +471,7 @@ const expression = String.raw`
     [mk(1, cx - base / 2, cy), mk(2, cx + base / 2, cy)],
     [mk(1, cx - base / 2, cy), mk(2, cx + base / 2, cy)],
   );
-  for (let s = 1; s <= 10; s++) {
+  for (let s = 0; s <= 10; s++) {
     const k = 1 + 3 * (s / 10);
     const dd = (base * k) / 2;
     fire(
