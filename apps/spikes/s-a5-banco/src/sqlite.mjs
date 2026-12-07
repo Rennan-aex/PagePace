@@ -47,7 +47,7 @@ export async function openSqliteAdapter({ execute, batch, query, dispose }) {
             rows.push([id, offset / partSize, payload.slice(offset, offset + partSize)]);
           }
         }
-        return batch("INSERT INTO book_parts VALUES (?, ?, ?)", rows);
+        return batch("INSERT INTO book_parts VALUES (?, ?, ?)", rows, { bindRows: true });
       },
       writeNotes: (notes) => batch("INSERT INTO notes VALUES (?, ?, ?, ?, ?, ?, ?)",
         notes.map(({ id, bookId, blockId, startOffset, endOffset, body, tag }) =>
