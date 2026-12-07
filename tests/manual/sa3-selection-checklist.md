@@ -44,3 +44,14 @@ Você relatou 4 problemas na leitura (a pinça puxava a página para o topo, a p
 25. **N5:** botão `n5` → `abrir` → faça pinça. A página escaneada também não pode piscar.
 
 Registre o número de qualquer passo que não funcione e o que apareceu no lugar.
+
+## Quarta rodada (2026-12-06)
+Você relatou 3 problemas (o zoom ainda travava, o destaque saía do lugar depois do zoom e o OCR de 19 s/página parece inviável). O zoom e o destaque foram corrigidos e o app foi reinstalado; o OCR fica para depois, medindo antes. Refaça **só** estes 5 passos, com o PDF `phobos` aberto:
+
+26. **Zoom chega a 4×:** abra bem os dedos na pinça (ou use `zoom 2` e continue abrindo). A página deve chegar a 4× — o `zoom:` do painel mostra `4`. Antes ele parava em 3.
+27. **Seleção sobrevive ao zoom:** selecione umas 3 palavras em 2× e, sem tocar em mais nada, faça pinça até 3×. O destaque continua azul **sobre as mesmas palavras** e o `text` do painel não muda.
+28. **Selecionar logo depois do zoom:** logo depois de soltar a pinça (espere a página parar), selecione uma palavra. Ela seleciona de primeira — antes, ficava ~1 s em que não dava para selecionar nada.
+29. **Destaque exato em 4×:** em 4×, selecione umas 3 palavras. O destaque cobre exatamente as palavras, sem cair na palavra da linha de baixo nem parar no meio.
+30. **N5 até 4×:** botão `n5` → `abrir` → pinça até 4×. A página escaneada não pisca e não fica branca.
+
+Registre o número de qualquer passo que não funcione e o que apareceu no lugar.
