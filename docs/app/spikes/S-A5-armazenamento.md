@@ -75,8 +75,8 @@ A linha `cap add android` só é necessária na primeira vez. Deixe o Redmi carr
 
 A carga é sintética, com texto repetido nos livros e nas notas. O texto repetido facilita a compressão e pode favorecer a escrita no IndexedDB em relação a um acervo real. A busca mede uma única substring em 5.000 anotações e o filtro usa uma única tag, sem paginação ou combinação de filtros. As leituras medem recuperação dos dados, sem desenhar a tela. O teste não mede espaço final, recuperação após perda de energia ou persistência após reinstalar o app.
 
-## Decisão proposta
+## Decisão aceita em 2026-12-07
 
-- Usar SQLite para metadados da biblioteca, tags, anotações, posições e caixas de OCR. A busca simples já cumpre a meta com 5.000 notas. FTS5 fica disponível se houver necessidade de busca mais rica ou se o volume crescer. Se adotado, manter o índice atualizado na mesma transação das notas.
-- Manter o conteúdo completo do `Book` no cache já proposto em A-031. No SQLite testado, ler 5 MB pela ponte chegou a 637,2 ms e gravar 200 livros desse tamanho levou cerca de 194 s. O cache existente não foi medido nesta rodada.
+- O PO confirmou a opção 1A (A-031). Usar SQLite para metadados da biblioteca, tags, anotações, posições e caixas de OCR. A busca simples já cumpre a meta com 5.000 notas. FTS5 fica disponível se houver necessidade de busca mais rica ou se o volume crescer. Se adotado, manter o índice atualizado na mesma transação das notas.
+- Manter o conteúdo completo do `Book` em cache local. No SQLite testado, ler 5 MB pela ponte chegou a 637,2 ms e gravar 200 livros desse tamanho levou cerca de 194 s. O caminho de leitura pelo cache ainda precisa ser medido.
 - IndexedDB é uma alternativa sem plugin. Para escolhê-lo como banco dos dados pesquisáveis, o próximo passo seria implementar e medir um índice de texto no próprio WebView.
