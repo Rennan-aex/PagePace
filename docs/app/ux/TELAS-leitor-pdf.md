@@ -23,8 +23,13 @@ Seleção de texto nativa (alças e Copiar do sistema). Com seleção, a barra d
 - Excluir nota ou destaque: aviso "… excluída" com "Desfazer" (5 s), sem diálogo.
 Aceite: a barra não cobre a seleção; o seletor mostra cor e estilo juntos; o ponteiro pontilhado distingue nota de destaque simples.
 
+**Aceite do protótipo Kotlin (S-A3-K02)**
+- [x] Pressão longa sobre palavra, duas alças ajustáveis e ação Copiar do Android.
+- [x] Destaque acompanha a palavra durante a pinça, depois de soltar e ao rolar. O texto copiado antes e depois corresponde à seleção.
+- [x] Página escaneada sem camada de texto fica sem seleção.
+
 ## 3. Âncora e posição (para o código)
-Anotação = `Annotation` do schema (A-019): página, retângulos normalizados na página sem rotação, texto citado. Posição de retomada: página + posição na página. Progresso do card = página atual / total.
+Anotação = `Annotation` do schema (A-019): página, retângulos normalizados na página sem rotação, texto citado. No protótipo Kotlin, o resultado bruto da seleção usa página de base 1 e pontos PDF a partir do topo esquerdo (A-043). Posição de retomada: página + posição na página. Progresso do card = página atual / total.
 
 ## 4. PDF escaneado e OCR
 Páginas aparecem como imagem. Faixa de estado no pé: "Processando texto" + "Página X de Y · você já pode ler as páginas prontas" + barra. Páginas já reconhecidas permitem seleção, notas e Dinâmico; as outras, não. OCR roda sozinho em segundo plano e pode ser cancelado pelo ⋮ do livro.

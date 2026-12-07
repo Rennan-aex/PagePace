@@ -118,4 +118,20 @@ adb shell "cat /sdcard/Download/pagepace-k01-public.pdf | run-as com.pagepace.sa
 adb shell am instrument -w com.pagepace.sa3kotlin.test/com.pagepace.sa3kotlin.PdfGestureTest
 ```
 
-O teste deve imprimir `PASS pages=10` e `zoomChecks=15`. No Redmi usado na medição, a pasta `Redmi Note 13 → Download → 0-PagePace-K01` contém uma cópia pública para abrir pelo seletor. Arraste para a página seguinte e amplie rápido até 4×. A página deve acompanhar a pinça e manter a escala ao soltar. A seleção, o painel e a equivalência com a tela completa fazem parte de S-A3-K02 e S-A3-K03.
+O teste deve imprimir `PASS pages=10` e `zoomChecks=15`. No Redmi usado na medição, a pasta `Redmi Note 13 → Download → 0-PagePace-K01` contém uma cópia pública para abrir pelo seletor. Arraste para a página seguinte e amplie rápido até 4×. A página deve acompanhar a pinça e manter a escala ao soltar.
+
+## S-A3-K02 · Seleção no visualizador Kotlin (2026-12-07)
+
+No Redmi Note 13 com Android 15, o teste manteve o dedo sobre “Phobos” na primeira página do PDF público. A posição da palavra veio da busca textual do Android. A seleção devolveu página 1 e retângulos em pontos PDF. Os limites da seleção ficaram a até 2 pt dos limites da busca. O teste conferiu os pixels do destaque em 1×, com dois dedos ainda na tela em 4×, após soltar e após voltar a 1× e rolar. O texto e os retângulos permaneceram iguais. A ação Copiar do Android colocou o mesmo texto na área de transferência antes e depois do gesto.
+
+Em um PDF gerado no teste, a alça ampliou a seleção de “Alpha” para “Alpha Beta” e a cópia devolveu o trecho inteiro. O mesmo trecho, desenhado como imagem em outro PDF sem camada de texto, ficou sem seleção. A cobertura de seleção do protótipo começa no Android 15. O único aparelho usado nesta etapa foi o Redmi (A-043).
+
+Na repetição do teste de zoom com o PDF público, as 15 verificações passaram e a rolagem funcionou. As duas primeiras execuções tiveram uma pinça simulada acima do limite de 250 ms durante o carregamento inicial. Após aguardar a preparação das páginas iniciais, as pinças simuladas levaram 134–173 ms e o pior quadro durou 35,4 ms. Essa rodada mediu zoom sem seleção ativa.
+
+Depois dos comandos de instalação acima, rode no PowerShell:
+
+```powershell
+adb shell am instrument -w -e selection true com.pagepace.sa3kotlin.test/com.pagepace.sa3kotlin.PdfGestureTest
+```
+
+O teste deve imprimir `PASS selection word=Phobos`. Para conferir na tela, abra o PDF público, mantenha o dedo sobre “Phobos”, abra dois dedos mantendo a palavra à vista, solte e toque em **Copiar**. O azul deve continuar sobre a palavra e o conteúdo colado deve ser “Phobos”. Integração com painel e notas fica em S-A3-K03. A decisão de OCR em lote fica em M4.
