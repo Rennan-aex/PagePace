@@ -6,7 +6,7 @@
 **Critério de saída da fase:** relatórios S-A1 a S-A8 escritos; decisões M0-D1 (PC), M0-D2 (TTS) e M0-D3 (destino do PDF) tomadas; `M0-ARQ` fechado com ADRs, `ARCHITECTURE.md` atualizado e planos M1–M6 em `docs/app/phases/`.
 **Regra:** cada tarefa cabe em **uma sessão** no máximo. Método de medição e regras de corpus/licença: `docs/app/spikes/PROTOCOLO.md`.
 
-**Ordem de execução recomendada:** S-A1 → S-A2 → S-A3 → S-A6 → S-A5 → S-A4 → S-A7 → S-A8. As dependências de cada tarefa continuam valendo (esta é só a ordem que evita refazer medição); M0-D1, M0-D2 e M0-ARQ fecham depois dos spikes.
+**Ordem de execução recomendada:** S-A1 → S-A2 → S-A3 → S-A6 → S-A3-K01 → S-A3-K02 → S-A5 → S-A4 → S-A7 → S-A8. M0-D1, M0-D2 e M0-ARQ fecham depois dos spikes. S-A3-K03 depende do app-base e usa o protótipo validado no M0.
 
 ## Tarefas
 
@@ -35,19 +35,20 @@
 - **Onde fica o código:** `apps/spikes/s-a3-selecao/`; relatório em `docs/app/spikes/S-A3-selecao.md`.
 - **Aceite:** página, retângulos e texto corretos em **20 seleções de teste** (checklist do PO); a barra não compete com o menu do sistema; comportamento do zoom e da página cruzada registrado.
 
-### S-A3-K01 · Desenho e zoom do PDF em Kotlin · `doing`
+### S-A3-K01 · Desenho e zoom do PDF em Kotlin · `done`
 - **Depende de:** S-A3, A-036 e A-042. Segue a visualização de `ux/TELAS-leitor-pdf.md`.
 - **Objetivo:** protótipo Android isolado, sem WebView, para comparar com o S-A3.
 - **Passos:** abrir pelo seletor do Android; desenhar páginas visíveis e vizinhas fora da interface; limitar imagens e memória; rolar e aplicar pinça ancorada com teto de 4×; medir no Redmi.
 - **Aceite:** APK instala e abre PDF local; páginas proporcionais e rolagem contínua; pinça rápida iniciada em 1× e 2× estabiliza em 4× ao ultrapassar o limite; voltar a 1× funciona; registrar quadros, memória e tamanho do APK com método reproduzível.
 - **Fora de escopo:** seleção, painel, integração ao app e OCR. Testes de gesto no aparelho; S-A3 original disponível para comparação.
+- [x] Protótipo instalado, arquivo aberto pelo seletor, pinça e rolagem verificadas nos dois PDFs e métricas registradas no relatório S-A3.
 
 ### S-A3-K02 · Seleção no visualizador Kotlin · `todo`
 - **Depende de:** S-A3-K01. Medir a API de seleção do Android e definir a compatibilidade de versões.
 - **Aceite:** pressão longa, alças e Copiar; página, texto e retângulos na convenção do S-A3; no Redmi, destaque e texto permanecem corretos ao pinçar, soltar e rolar. Incluir PDF escaneado sem camada de texto.
 - **Fora de escopo:** integrar o painel ou mudar OCR.
 
-### S-A3-K03 · Integrar o visualizador de PDF ao app · `todo`
+### S-A3-K03 · Integrar o visualizador de PDF ao app · `todo` após M0
 - **Depende de:** S-A3-K02 e da arquitetura do app. Reusar painel, notas e ações existentes pela ponte de seleção; definir tratamento seguro de arquivos externos.
 - **Aceite:** comparar os mesmos PDFs e gestos no Redmi com S-A3; painel recebe a mesma seleção; modos de leitura e recursos fora do visualizador seguem pelo caminho atual.
 - **Fora de escopo:** decidir OCR em lote, reescrever outras telas ou alterar o esquema.

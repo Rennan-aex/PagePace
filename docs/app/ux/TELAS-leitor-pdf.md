@@ -3,7 +3,7 @@
 Visualizador Android em Kotlin (A-042), com PDF.js em Web Worker como referência do S-A3. Sem ornamento. Páginas ficam brancas em todos os temas (papel).
 
 ## 1. Visualização
-Rolagem vertical contínua, páginas centralizadas na largura (abre ajustado à largura; pinça e toque duplo dão zoom e 200%).
+Rolagem vertical contínua. Páginas centralizadas e ajustadas à largura na abertura. A pinça vai até 4× e o toque duplo alterna entre 1× e 2×.
 - **Barra de cima** (64 dp): voltar, campo da página atual (digitável, "12 / 340"), busca, ⋮. Some ao rolar para baixo; volta ao rolar para cima ou tocar. Sem botão de tela cheia no celular.
 - **Alça lateral** (8x56, a 12 dp da borda direita, para não brigar com o gesto de voltar do Android; excluir a faixa do gesto no Android): arrastar navega; ao rolar ou arrastar aparece o balão "12 / 340" ao lado (fica laranja enquanto arrasta, some em 1,5 s).
 - Só as páginas visíveis (e vizinhas) ficam renderizadas, com teto de resolução; versão em baixa primeiro, afinar depois; cancelar render de quem saiu da tela.
