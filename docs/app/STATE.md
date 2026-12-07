@@ -5,6 +5,7 @@
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **S-A4 iniciada (2026-12-07):** PR #50 mesclado (`99431e7`); `pnpm verify` local passou com acesso à rede local. Próximo: montar o spike Capacitor e rodar extração, cache e rolagem no Redmi. OCR em lote segue em M4.
 - **S-A5 concluída (2026-12-07):** escolha 1A registrada em A-031 e na OQ 18. SQLite para os dados da biblioteca e `Book` completo em cache local. No Redmi, busca <14 ms e filtro ≤8,2 ms. Relatório em `spikes/S-A5-armazenamento.md`. PR pela branch `codex/m0-sa5-storage`. Próxima tarefa S-A4. OCR em lote segue em M4.
 - **S-A3-K02 concluída (2026-12-07):** PR #48 mesclado. Seleção do PDF Kotlin no Android 15 ou superior (A-043). No Redmi, página 1 e texto “Phobos” fixos e destaque alinhado antes, durante e depois da pinça e após rolar. Copiar devolveu o mesmo texto. Alça ajustada e página de imagem sem seleção. Próximo: ler S-A5 em `phases/M0-spikes.md` e iniciar a comparação de armazenamento. OCR em lote segue em M4.
 - **S-A3-K01 concluída (2026-12-06, PR #48 squash `28945af`):** opção C (A-042). PDF público e escaneado (319 páginas) no Redmi: 15/15 verificações de zoom cada, pior quadro de 20,9/23,3 ms e memória ~179 MiB em repouso. Método em `spikes/S-A3-selecao.md`.
