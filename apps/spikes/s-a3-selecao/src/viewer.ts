@@ -45,6 +45,8 @@ type Slot = {
   text: { cancel(): void } | null;
   page: PDFPageProxy | null;
   textScale: number;
+  /** Largura da camada de texto no momento em que o texto foi construído. */
+  textBoxW: number;
   pagePts: { w: number; h: number } | null;
 };
 
@@ -485,6 +487,7 @@ export class Viewer {
         text: null,
         page: null,
         textScale: 0,
+        textBoxW: 0,
         pagePts: null,
       });
     }
@@ -504,6 +507,16 @@ export class Viewer {
       if (slot.level !== "none") {
         slot.canvas.style.width = `${this.slotWidth}px`;
         slot.canvas.style.height = `${this.slotHeight}px`;
+      }
+      // A camada de texto existente acompanha o zoom por transform, sem
+      // re-layout: a caixa dela fica congelada no tamanho em que o texto foi
+      // construído e o scale() leva tudo (posição e fonte) para a nova escala.
+      // Assim os nós vivem, a seleção sobrevive e não há o buraco de ~1 s em
+      // que não dá para selecionar nada. `textScale` é a escala efetiva, a
+      // mesma que a seleção usa para converter px em pontos PDF.
+      if (slot.tl.childElementCount > 0 && slot.textBoxW > 0) {
+        slot.tl.style.transform = `scale(${this.slotWidth / slot.textBoxW})`;
+        slot.textScale = this.targetScale;
       }
     }
   }
@@ -527,7 +540,7 @@ export class Viewer {
       this.pagesEl.style.transform = "";
       this.pagesEl.style.transformOrigin = "";
       if (e.type === "touchend" && k > 0 && Math.abs(k - 1) > 0.02) {
-        const target = Math.min(3, Math.max(1, Math.round(k * 100) / 100));
+        const target = Math.min(4, Math.max(1, Math.round(k * 100) / 100));
         this.pendingCommit = this.setZoom(target, anchor);
       } else {
         this.onChange?.();
@@ -662,8 +675,8 @@ export class Viewer {
       if (slot.index === 0 && level === "full" && this.firstPageAt === null) {
         this.firstPageAt = performance.now();
       }
-      if (level === "full" && this.textEnabled) {
-        await this.renderText(slot, page, this.targetScale);
+      if (level === "full" && this.textEnabled && !this.textUpToDate(slot)) {
+        await this.renderText(slot, page, this.targetScale, gen);
       }
     } catch (err) {
       if (!isCancel(err)) {
@@ -683,9 +696,34 @@ export class Viewer {
     }
   }
 
-  private async renderText(slot: Slot, page: PDFPageProxy, cssScale: number): Promise<void> {
+  /**
+   * Camada de texto pronta e na escala correta. Nesse caso não vale a pena
+   * re-renderizar: os spans são posicionados em % da caixa da página e a
+   * fonte sai de calc(var(--scale-factor) * ...), então a camada acompanha o
+   * zoom sozinha — e a seleção do usuário sobrevive à troca.
+   */
+  private textUpToDate(slot: Slot): boolean {
+    return (
+      slot.text === null &&
+      slot.tl.childElementCount > 0 &&
+      Math.abs(slot.textScale - this.targetScale) < 1e-6
+    );
+  }
+
+  private async renderText(
+    slot: Slot,
+    page: PDFPageProxy,
+    cssScale: number,
+    gen: number,
+  ): Promise<void> {
     slot.tl.replaceChildren();
     slot.pg.style.setProperty("--scale-factor", String(cssScale));
+    // congela a caixa da camada na escala desta construção: o zoom daqui em
+    // diante entra só no transform (ver relayout), sem re-layout dos spans.
+    slot.tl.style.width = `${this.slotWidth}px`;
+    slot.tl.style.height = `${this.slotHeight}px`;
+    slot.tl.style.transform = "";
+    slot.textBoxW = this.slotWidth;
     const vp = page.getViewport({ scale: cssScale });
     const v1 = page.getViewport({ scale: 1 });
     slot.pagePts = { w: v1.width, h: v1.height };
@@ -701,6 +739,10 @@ export class Viewer {
     slot.text = tl;
     const t0 = performance.now();
     await tl.render();
+    if (gen !== slot.gen) {
+      // cancelada no meio: o cancel() já descartou a camada parcial
+      return;
+    }
     if (slot.text === tl) {
       slot.text = null;
     }
@@ -730,20 +772,31 @@ export class Viewer {
         /* already finished */
       }
       slot.text = null;
+      // só a camada incompleta vai embora; uma camada pronta fica de pé e
+      // continua selecionável durante a troca de zoom.
+      this.clearText(slot);
     }
     slot.rendering = 0;
     slot.buf.width = 1;
     slot.buf.height = 1;
     slot.buf.style.width = "";
     slot.buf.style.height = "";
-    slot.tl.replaceChildren();
     slot.level = "none";
     slot.page = null;
+  }
+
+  private clearText(slot: Slot): void {
+    slot.tl.replaceChildren();
+    slot.tl.style.width = "";
+    slot.tl.style.height = "";
+    slot.tl.style.transform = "";
+    slot.textBoxW = 0;
     slot.textScale = 0;
   }
 
   private release(slot: Slot): void {
     this.cancel(slot);
+    this.clearText(slot);
     slot.canvas.width = 1;
     slot.canvas.height = 1;
     slot.canvas.style.width = "";
