@@ -61,12 +61,14 @@
 - **Onde fica o código:** `apps/spikes/s-a4-extrator/`; relatório em `docs/app/spikes/S-A4-extrator.md`.
 - **Aceite:** dentro dos orçamentos do extrator (**150 ms/página** e **300 MB**, ARCHITECTURE decisão 8 + ADR-092) **ou desvio registrado** com número e causa; **teste combinado** — PDF rolando (S-A2) **com a extração rodando ao fundo** — medido com o **pico somado dos processos** (PROTOCOLO §2), comparado aos mesmos 300 MB.
 
-### S-A5 · Armazenamento · `todo`
+### S-A5 · Armazenamento · `blocked`
 - **Depende de:** S-A1.
 - **Quem faz:** agente (bench) + PO (escolher entre as opções após o relatório).
 - **O que é:** **SQLite** (plugin Capacitor **mantido** e de **licença permitida** — ADR-006) contra **IndexedDB**, com dados realistas: **200 livros** (`Book` de 1 MB e de 5 MB), **5.000 anotações** e **300.000 caixas de OCR**; medir **escrita**, **leitura**, **busca no texto das notas** (com e sem **FTS5**, se o plugin tiver) e **filtro por tags**.
 - **Onde fica o código:** `apps/spikes/s-a5-banco/`; relatório em `docs/app/spikes/S-A5-armazenamento.md`.
 - **Aceite:** busca e filtro **abaixo de 100 ms** com 5.000 anotações; **o relatório diz se o plugin tem FTS5 e traz o tempo da busca textual nas notas com e sem FTS5**; escolha registrada com **licença**, **versão exata** e **estado de manutenção** do plugin (ou do caminho IndexedDB); atualiza A-031.
+
+- **Situação (2026-12-07):** comparação e relatório concluídos. SQLite passou no Redmi. A escolha do banco aguarda resposta à OQ 18.
 
 ### S-A6 · OCR no aparelho · `done`
 - **Depende de:** S-A1.
