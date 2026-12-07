@@ -70,3 +70,15 @@
 **Depois do fix (3 rodadas cada):** **0 quadros > 200 ms** em pinça 2×, pinça 3× e comando 4×, p95 **50–67 ms**, pior quadro **134 ms**, janela 1,4–1,6 s, PSS **389 MB** (< 500, A-036). `verify-selection.mjs` **47/47** — os **7 testes novos já falhavam antes** do fix (camada vazia, escala velha +80 ms, seleção morta, teto 3×); a sonda de sincronia passou nos 3 momentos (dentro da repintagem e em repouso). Conferência visual no aparelho: destaque exato sobre as 3 linhas em 2×, e a seleção **sobrevive** ao zoom 2→3× continuando sobre as mesmas palavras.
 
 **Re-verificação:** APK reinstalado no Redmi; `pnpm verify` verde. Decisões: **A-041** (`DECISIONS.md`), **OQ 17** (OCR/linguagem) e teto 4× em `ux/LACUNAS.md`. **Falta do PO:** a "Quarta rodada" do checklist (`tests/manual/sa3-selection-checklist.md`, passos 26–30).
+
+## Retorno do PO 4 (2026-12-06, testou na mão) — registrado, não commitado
+**O que o PO viu no celular** (APK da PR #45):
+- **Bug — o zoom volta sozinho:** ele pinça rápido até passar de 4× e, **ao soltar**, o zoom cai para **2× ou 3×** em vez de parar em **4×** (o valor mais próximo de onde os dedos estavam). Ou seja: o limite é respeitado durante o gesto, mas o valor final do `touchend` não é o que ficou na tela.
+- **Travamento continua:** a atualização do zoom ainda trava bastante ao pinçar rápido (o cenário medido em laboratório passou de 200 ms para 134 ms, mas em uso rápido ele ainda sente).
+- **Desalinhamento continua:** o destaque ainda sai do lugar depois do zoom.
+- **O que melhorou (confirmado):** a seleção **não some** mais ao dar nem ao tirar zoom.
+- **S-A6 encerrado:** a opção **"Sem restrições"** de bateria **aparece no HyperOS** (Ajustes → Aplicativos → PagePace → Bateria).
+
+**Encaminhamento pedido pelo PO:** pausar a correção. O próximo agente lê o estado atual (PR #43, #45, #46; medidores `measure-zoom.mjs` e `probe-text-sync.mjs`; 47 verificações), os problemas acima e os futuros (**OCR de 19.007 ms/página ≈ 110 min em 350 páginas** — S-A6/A-039/OQ 17) e **para para dar a sua opinião sobre manter o TypeScript ou mudar para Kotlin** (pergunta 3A). Só depois da resposta do PO ele resolve os bugs ou reescreve em Kotlin. **Nenhum código nesta etapa.**
+
+**⚠️ Esta seção e o `STATE.md` estão com mudanças locais NÃO commitadas** (o PO pediu para não commitar); alguém precisa commitar antes de qualquer troca de máquina.
