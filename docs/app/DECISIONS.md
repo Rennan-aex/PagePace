@@ -47,5 +47,14 @@
 
 > A-017 a A-032: formato curto (até 12 linhas cada), estado *accepted* (salvo indicação), data 2026-11; origem `docs/app/ux/ADRS-UX.md`. A-003 e A-012 trazem a marca de revogação em parte (A-017) e A-007 a do Bionic (A-032), sempre depois do texto original. A-033 (2026-12, linguagens do app) segue o mesmo formato. A-034 (2026-12, dependências do spike S-A1) é auditoria exigida pelo PROTOCOLO §5.3. A-035 (2026-12, dependências do spike S-A2) idem. A-036 (2026-12, teto de memória do leitor) fecha a OQ 15 com resposta do PO. A-037 (2026-12, Range como caminho único) fecha a OQ 16 com resposta do PO. A-038 (2026-12, dependências do spike S-A6) é auditoria exigida pelo PROTOCOLO §5.3. A-039 (2026-12, OCR no aparelho) é a proposta do S-A6, aguardando o PO. A-040 (2026-12, zoom do leitor sem piscar e com âncora na pinça) é a correção do S-A3. A-041 (2026-12, zoom até 4× e camada de texto por `transform`) é a 2ª correção do S-A3 e traz as respostas 1A, 2A e 3A do PO.
 
+### A-042 · Visualizador do PDF em Kotlin · aceita · 2026-12-06
+
+**Contexto:** após rodadas de correção no Redmi, a pinça rápida ainda trava, pode parar abaixo de 4× e deixa destaque e texto do painel fora de sincronia.
+**Alternativas:** A) manter o visualizador em TypeScript; B) reescrever o leitor inteiro; C) substituir somente o visualizador do PDF.
+**Decisão (PO, C):** acionar o plano de A-033 só para o PDF padrão no Android (revisa a implementação de A-017 e a condição de A-041). Isolar o protótipo e preservar o S-A3 em TypeScript para comparação.
+**Escopo:** Kotlin desenha o PDF e é responsável pelo zoom e pela futura seleção. Modos de leitura, painel, notas, biblioteca, extrator e contrato permanecem em TypeScript. A-039 continua proposta; OCR em lote fica para M4.
+**Primeira etapa:** usar o PdfRenderer do Android em vez de adicionar uma biblioteca de PDF. Reutilizar o AGP 9.4.1 e Gradle 9.8.2 já usados no S-A3; Kotlin embutido no AGP (stdlib Apache-2.0), somente para Android. Medir APK, memória e quadros no Redmi.
+**Limite:** a troca no app exige equivalência de seleção (página, texto e retângulos), pinça rápida validada e medição comparável. Definir compatibilidade da seleção e isolamento de PDFs não confiáveis antes da integração.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

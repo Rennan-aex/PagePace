@@ -1,6 +1,6 @@
 # TELAS — Leitor de PDF (leitura padrão) (arquivo frio)
 
-PDF.js em Web Worker (A-017). Sem ornamento. Páginas ficam brancas em todos os temas (papel).
+Visualizador Android em Kotlin (A-042), com PDF.js em Web Worker como referência do S-A3. Sem ornamento. Páginas ficam brancas em todos os temas (papel).
 
 ## 1. Visualização
 Rolagem vertical contínua, páginas centralizadas na largura (abre ajustado à largura; pinça e toque duplo dão zoom e 200%).
