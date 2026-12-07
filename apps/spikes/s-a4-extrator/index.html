@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="tarde">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PagePace S-A4</title>
+  </head>
+  <body>
+    <main id="app">
+      <header><button id="pick" class="btn" type="button">%ADD_PDF%</button></header>
+      <input id="file" type="file" accept="application/pdf" hidden />
+      <div class="scroller"><div class="pages"></div></div>
+      <pre class="status" aria-live="polite"></pre>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
