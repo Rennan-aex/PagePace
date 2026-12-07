@@ -118,6 +118,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-113 | ADR-003 revogada em parte: a leitura padrão do app exibe o PDF original | accepted |
 | ADR-114 | E-mail do git: conferência do id na abertura de sessão e remoção de co-autoria indevida | accepted |
 | ADR-115 | Portão de design ligado ao `verify` e ao CI | accepted |
+| ADR-116 | Estilos explícitos nas fontes de teste do Canvas | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -902,3 +903,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) ligar `scripts/check-design.mjs` no `verify` e no CI (escolhida) · B) deixar o script à mão, fora do `verify` · C) dependência externa de contraste (licença e peso novos).
 **Decisão:** **A** — `pnpm check:design` roda no `verify` e como passo "Design gate" no CI: 4 temas × 12 pares a 4,5:1, ornamento até 1,25:1 e nenhuma cor hex/rgb/hsl fora de `tokens.css`. O seletor é normalizado antes de comparar, porque o formatter do repo parte `:root, .t-tarde` em duas linhas (sem isso o tema Tarde escapava do portão) e o arquivo entrou formatado pelo Biome, só no estilo.
 **Consequências:** cor nova fora do token fica vermelha no CI; mexer em 4,5:1 ou 1,25:1 exige ADR nova; a varredura de cor solta começa quando `apps/reader/src` existir.
+
+### ADR-116 · Estilos explícitos nas fontes de teste do Canvas · accepted · 2026-12-07
+**Contexto:** o PR #28 atualizou o Canvas para 1.2.1. O teste N5 caiu para 0,20 de F1 ao desenhar a amostra com estilos implícitos (mínimo 0,70).
+**Alternativas:** fixar a versão anterior ou registrar cada variante da fonte com peso e estilo explícitos.
+**Decisão:** registrar as três variantes da Source Serif 4 com descritores no helper de testes. A mesma amostra volta a passar.
+**Consequências:** a verificação mantém o limite e o extrator mantém suas regras de reconhecimento.
