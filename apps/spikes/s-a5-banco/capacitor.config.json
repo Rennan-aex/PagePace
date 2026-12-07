@@ -1,0 +1,10 @@
+{
+  "appId": "com.pagepace.sa5",
+  "appName": "PagePace S-A5",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorSQLite": {
+      "androidIsEncryption": false
+    }
+  }
+}
