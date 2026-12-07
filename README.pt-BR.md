@@ -4,7 +4,7 @@
 
 ### PDF entra, texto fluido sai
 
-*O PagePace reconstrói um PDF como um documento estruturado e fluido — parágrafos, títulos, notas e estilos — e o lê como texto, em vez de mostrar a página do PDF.*
+*O PagePace reconstrói um PDF como um documento estruturado e fluido — parágrafos, títulos, notas e estilos. A leitura padrão mostra a página do PDF original; a leitura dinâmica lê esse texto extraído como fluido.*
 
 [**Read in English**](README.md)
 

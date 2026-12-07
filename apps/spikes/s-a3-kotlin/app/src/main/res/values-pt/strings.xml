@@ -1,0 +1,4 @@
+<resources>
+    <string name="pdf_page_error">Não foi possível mostrar esta página</string>
+    <string name="retry">Tentar de novo</string>
+</resources>

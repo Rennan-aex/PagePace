@@ -3,6 +3,8 @@
 Quando a spec não cobre algo, registre aqui (data, tela, dúvida, o que você assumiu) e siga com a opção mais conservadora dos tokens. O PO revisa esta lista.
 
 ## Já conhecidas (ainda sem desenho)
+
+- **2026-12-06 · PDF / protótipo Kotlin (S-A3-K01):** a tela isolada abre pelo seletor de arquivos do Android e exibe somente as páginas, sem barras do app. A abertura pela biblioteca, a seleção e o painel entram nas etapas seguintes da A-042. Em erro de abertura, usa o texto de erro e a ação de tentar de novo do catálogo.
 - Tela de correção do texto (leitura dinâmica), acessada pelo ⋮ do livro.
 - Estado de OCR dentro do leitor com cancelar e retomar; OCR só no carregador (ideia).
 - Mensagens de erro genéricas e de permissão do Android.
@@ -10,3 +12,7 @@ Quando a spec não cobre algo, registre aqui (data, tela, dúvida, o que você a
 - Seleção que atravessa a quebra de página.
 - Tags: combinar mais de um tipo de filtro além do descrito; cor por tag (decidido: sem cor).
 - Teclado do sistema (senha, título, nota, página): só verificar que nada fica escondido.
+- Ícones da barra de seleção (Destacar, Nota, Dinâmico): a spec pede ícone + legenda, mas nenhum ícone está definido — no S-A3 a barra ficou só com a legenda.
+- Seleção que termina atrás da barra de baixo: a spec diz que a barra não pode cobrir a seleção, mas não diz o que fazer quando isso acontece (rolar a página, encolher a barra, nada) — no S-A3 só se registra (`coveredByBar`). **Decidido em 2026-12-03 (2B):** não fazer nada; a pessoa rola com o dedo.
+- Ponto de onde o zoom parte na pinça: a spec diz só que a pinça dá zoom (`TELAS-leitor-pdf.md` §1), sem dizer de onde a página cresce. **Decidido em 2026-12-06:** a página fica **presa embaixo dos dedos** (o ponto da pinça não sai do lugar na tela) e o botão `zoom 2` usa o centro da tela — antes o zoom partia do topo-centro da página e a tela pulava. Se o PO preferir outro ponto (canto da página, centro fixo da tela), é trocar uma linha em `viewer.ts`.
+- Teto do zoom: a spec não diz o limite do zoom. O clamp da pinça valia 3×; **decidido em 2026-12-06 (1A):** o teto passa a **4×**, igual para a pinça e para o comando (o `zoom 2`/`zoom 1` dos botões não mudam). Vale para `phobos`, `rebus` e `n5`; se o PO quiser outro valor (2×, 6× ou por livro), é mudar uma constante em `viewer.ts`.
