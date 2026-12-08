@@ -146,5 +146,19 @@
 **Decisão** O PO escolheu 1A na pergunta 13. Guardar uma cópia na pasta permanente do PagePace para reabrir o PDF mesmo quando o original fica inacessível.
 **Consequências** Falta de espaço pode impedir a importação. Avisar e descartar a cópia parcial antes de registrar o livro. Limpar os dados ou desinstalar o app remove a cópia interna. Com 1B, perder o acesso à origem poderia interromper a leitura e exigir nova seleção. [Comparação e recuperação](spikes/M0-D3-pdf-destino.md)
 
+### A-057 · Arquitetura de implementação do app · aceita · 2026-12-08
+
+**Contexto** Os protótipos S-A1 a S-A8 mediram desempenho, integração e persistência no Redmi.
+**Alternativas avaliadas** Visualizador web ou nativo (A-042), SQLite ou IndexedDB (A-031), referência à origem ou cópia local (A-056).
+**Decisão** Capacitor no Android, TypeScript/HTML/CSS sem biblioteca de UI, visualizador Kotlin isolado e extração em worker por meio de `@pagepace/extractor`. A interface recebe o `Book` de `@pagepace/schema` e eventos de seleção. Usar SQLite para dados estruturados, cache local para `Book` e cópia permanente do PDF.
+**Consequências** Verificar compatibilidade e isolamento do leitor nativo, medir rolagem com extração em M3 (A-045) e manter as operações pesadas separadas se excederem o orçamento. [Arquitetura e evidências](ARCHITECTURE.md)
+
+### A-058 · Integrações por marco após o M0 · aceita · 2026-12-08
+
+**Contexto** Os protótipos e as decisões M0-D1 a M0-D3 definem caminhos de implementação e pontos de reavaliação.
+**Alternativas avaliadas** Programa instalado ou site no PC (A-053), voz padrão ou voz adicional (A-055), OCR em WASM ou alternativa nativa (A-039/A-041).
+**Decisão** M2 inclui pausa com contexto e trilha interativa. M4 mede lote antes de decidir o motor e o serviço em segundo plano. M5 entrega programa local para Windows, avaliando Tauri primeiro e Electron se preciso. M6 usa só a voz padrão do Android.
+**Consequências** As [fases](ROADMAP.md) registram tarefas e critérios separados. A pergunta 17 sobre OCR em lote continua aberta até os ensaios do M4.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

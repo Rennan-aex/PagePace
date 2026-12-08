@@ -119,19 +119,20 @@
 - **Aceite:** ADR com alternativas, custo de espaço e consequências; OPEN-QUESTIONS 13 respondida.
 - [x] **Resultado:** o PO escolheu 1A, guardar uma cópia no PagePace. Comparação em A-056 e no relatório. Pergunta 13 respondida.
 
-### M0-ARQ · Arquitetura final e planos M1–M6 · `todo`
+### M0-ARQ · Arquitetura final e planos M1–M6 · `done`
 - **Depende de:** S-A1 a S-A8, M0-D1, M0-D2, M0-D3.
 - **Quem faz:** agente + PO (revisão).
 - **O que é:** consolidar — **ADRs finais** do M0 em `docs/app/DECISIONS.md`; **`docs/app/ARCHITECTURE.md` atualizado** (camadas, linguagens e fronteiras, plano B, armazenamento escolhido); **planos de fase M1 a M6** em `docs/app/phases/` no formato de `docs/templates/PHASE.md`/`TASK.md`, com tarefas atômicas que **citam `DESIGN.md` e `TELAS-*.md`**.
 - **Onde fica:** os arquivos acima; ROADMAP.md só muda se a decisão mudar o marco.
 - **Aceite:** `pnpm verify` verde; todo relatório S-A* existe; nenhuma OPEN-QUESTIONS do M0 (1, 2, 3, 11, 12, 13) aberta; cada fase M1–M6 tem critério de saída mensurável.
+- [x] A-057/A-058, arquitetura, planos M1–M6 com critérios mensuráveis e README da raiz atualizados. Relatórios S-A1 a S-A8 presentes e perguntas do M0 fechadas.
 
 ## Checklist manual do PO ao fim da fase
 - [ ] Li os relatórios S-A1 a S-A8 e concordo com as decisões propostas.
 - [x] Os critérios do S-A2 (2 s / 450 MB / LIMITE 95% < 50 ms / META 95% < 34 ms / plano B 600 MB) estão confirmados — **confirmados pelo PO em 2026-12-02**.
 - [x] Escolhi o armazenamento (S-A5, A-031).
-- [ ] Escolhi a biblioteca de UI (S-A7).
-- [ ] A pasta privada de PDFs nunca apareceu no repositório (a IA confere com `pnpm check:no-pdf`).
+- [x] Escolhi a biblioteca de UI (S-A7, opção 1A: começar sem biblioteca).
+- [x] O repositório passou em `pnpm check:no-pdf`.
 
 ## Riscos
 - S-A2 reprova no Redmi → plano B da A-033 (só o visualizador nativo); o resto do plano segue.
