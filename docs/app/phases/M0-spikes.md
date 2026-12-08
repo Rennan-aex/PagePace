@@ -103,13 +103,13 @@
 - **Aceite:** ADR escrita com alternativas, critérios e consequências; OPEN-QUESTIONS 1 respondida.
 - [x] **Resultado (2026-12-08):** o PO escolheu 1B, programa local para Windows (A-053). Tauri é o primeiro candidato para avaliação no M5.
 
-### M0-D2 · Decisão de TTS · `wip`
+### M0-D2 · Decisão de TTS · `blocked`
 - **Depende de:** S-A8(f).
 - **Quem faz:** agente (propõe) + PO (decide).
 - **O que é:** decidir o motor de voz a partir do comparativo Web Speech × plugin de TTS do Android medido no S-A8(f) (padrão, timing por palavra, voz offline).
 - **Onde fica:** ADR em `docs/app/DECISIONS.md` + nota em `docs/app/spikes/M0-D2-tts.md`.
 - **Aceite:** ADR com a escolha e o porquê; OPEN-QUESTIONS 3 respondida.
-- **Resultado parcial (2026-12-08):** o PO escolheu 1B (A-054). Comparar a voz padrão com Kokoro no Redmi antes da escolha final do motor.
+- **Resultado parcial (2026-12-08):** o PO escolheu 1B (A-054). A rodada comparou a voz padrão do Android com Kokoro no Redmi e deixou os resultados para a escolha final.
 
 ### M0-D3 · Destino do PDF importado (copiar × referenciar) · `todo`
 - **Depende de:** S-A5 (custo de espaço do armazenamento), S-A8(e) (permissão persistente de leitura).

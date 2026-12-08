@@ -1,11 +1,11 @@
 # STATE: app
 
 - **Fase atual:** planejamento. **S-A6 (OCR no aparelho)** concluída em 2026-12-05 (PR #42), **2ª correção do zoom do S-A3** em 2026-12-06 (PR #45 squash `448454e`: zoom 4× + camada de texto por `transform`, ver Handoff) e a **1ª correção** no PR #43 (squash `c6bf694`); M0-T01 fechou o plano (PR #31).
-- **Tarefa atual:** M0-D2 (decisão da voz). O PO escolheu 1B em 2026-12-08: comparar a voz padrão do Android com uma alternativa local antes de escolher o motor. Kokoro é o candidato à comparação. Aceite: decisão final e justificativa em `DECISIONS.md`, nota em `spikes/M0-D2-tts.md` e pergunta 3 respondida.
+- **Tarefa atual:** M0-D2 (decisão da voz), aguardando a escolha do PO. A rodada pedida na opção 1B comparou a voz padrão com Kokoro no Redmi. Aceite: decisão final e justificativa em `DECISIONS.md`, nota em `spikes/M0-D2-tts.md` e pergunta 3 respondida.
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M0-D2 em andamento (2026-12-08):** PO escolheu 1B (A-054). Comparativo de documentação e roteiro no relatório. Redmi conectado por `adb devices`. Próximo: rodar voz padrão e Kokoro no aparelho. `pnpm verify` passou com acesso à rede local e `pnpm eval --ci` passou.
+- **M0-D2 em andamento (2026-12-08):** Android e Kokoro funcionaram sem rede. Mediana de início de 2,11 s no Android e 18,29 s no Kokoro após carregar o modelo. Rede restaurada. Após a resposta 2A ou 2B, conferir `git status --short --branch` e registrar a escolha. `pnpm verify` e `pnpm eval --ci` passaram.
 - **M0-D1 concluída (2026-12-08, PR #55, `0bb3286`):** PO escolheu o programa local para Windows (1B, A-053). Tauri é o primeiro candidato para o M5. Pausa com contexto e trilha interativa seguem no M2. Decisão sobre OCR em lote segue no M4.
 - **S-A8 concluída (2026-12-07, PR #54):** integração incorporada à main (`46386b0`). No Redmi, o PO confirmou Abrir com, Compartilhar, voz Web indisponível e voz padrão do Android audível. O gesto Voltar ainda capturou a alça. Em ~32 s, 2 imagens de OCR em segundo plano sem serviço e 4 com ele. Relatório `spikes/S-A8-integracao.md` e estimativas A-052. A-050 segue em M2 e a decisão sobre OCR em lote segue em M4.
 - **Adendo da S-A7 concluído (2026-12-07):** pausa configurável e trilha com palavra fixa no centro registradas para M2 (A-050). No Redmi passaram linha única, engrenagem, contagem de 1,5 s/0,5 s e tela acesa com limite temporário de 10 s (A-051). A 800 palavras/min, 0,0036% de desvio acumulado, p95 de 8,6 ms e pior quadro de 33,3 ms. Próxima tarefa S-A8.
@@ -22,6 +22,7 @@
 - `pnpm verify` verde (1406 testes) depois de todas as mudanças; em `packages/` nada foi criado (spikes só em `apps/spikes/`); nenhum PDF no git.
 
 ## Bloqueios / ações do humano (PO)
+- **M0-D2:** falta escolher entre usar a voz padrão do Android (2A, recomendada) ou manter a escolha aberta para investigar o desempenho do Kokoro (2B).
 - ~~**S-A6 — configurações de bateria (HyperOS):**~~ **ENCERRADA em 2026-12-06:** o PO confirmou que a opção **"Sem restrições"** aparece no HyperOS pelo caminho Ajustes → Aplicativos → PagePace → Bateria (as duas rodadas do spike foram feitas por `adb` e batem com a UI). Sem ação pendente.
 - **S-A3 Kotlin:** S-A3-K02 validada no Redmi. S-A3-K03 depende do app-base para integrar painel e notas. OCR em lote segue em M4.
 - **S-A3 — primeira e segunda rodada do checklist:** itens 9, 10, 11 (botões) e 13 (zoom esticado) já corrigidos e conferidos no PR #39; a terceira rodada (21–25) vale a pena se der tempo.
@@ -31,8 +32,8 @@
 ## Log
 
 - **2026-12-08 · M0-D2.** PO preferiu comparar um motor local antes da escolha (1B, A-054).
-  Kokoro é o candidato pelo suporte documentado a português do Brasil e pelos tempos por palavra.
-  Próximo: executar a rodada comparativa e levar os resultados ao PO.
+  Android e Kokoro testados em modo avião no Redmi. Resultados e recomendação no relatório.
+  Próximo passo é registrar a escolha do PO sobre o motor.
 
 - **2026-12-08 · M0-D1.** PO escolheu o programa local para Windows (1B).
   A escolha e os critérios para o M5 ficaram em A-053 e no relatório.
