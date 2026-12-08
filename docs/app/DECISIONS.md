@@ -76,5 +76,11 @@
 **Resultado** Phobos por etapas: 373,7 ms/página e 512,4 MB sozinho, 422,4 ms/página e 633,8 MB junto da rolagem. Rebus por etapas: 32,3 ms/página e 328,2 MB. O cache persistido de Phobos teve pico de 245 MB.
 **Consequências** Tratar a concorrência como pendente de nova medição na integração com o visualizador Kotlin da A-042. O resultado mede a combinação com PDF.js e mantém o teto de 300 MB. OCR em lote segue para M4.
 
+### A-046 · Comparativo de interface da S-A7 · aceita para o protótipo · 2026-12-07
+
+**Contexto** Medir o custo de montar a mesma interface no WebView do Android.
+**Decisão** Isolar no protótipo Preact 10.29.4 (1,56 MB), Solid 1.9.20 (1,08 MB) e Svelte 5.56.4 (2,87 MB), todos MIT e com tamanhos descompactados do registro npm. Preact e Solid têm saída para navegador. Svelte compila a interface para JavaScript de navegador. Vite 8.4.1 (MIT, 2,58 MB) segue A-034.
+**Consequências** Versões fixas e lockfile próprio. O pacote de teste Android reutiliza a casca Capacitor 9.0.0 (MIT, A-034). A montagem sem biblioteca serve de referência. A escolha da biblioteca do app fica com o PO após a medição.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

@@ -1,0 +1,20 @@
+{
+  "name": "s-a7-dinamico",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.0.0",
+    "preact": "10.29.4",
+    "solid-js": "1.9.20",
+    "svelte": "5.56.4",
+    "vite": "8.4.1"
+  }
+}

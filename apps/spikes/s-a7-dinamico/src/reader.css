@@ -1,0 +1,158 @@
+@import "../../../../docs/app/ux/tokens.css";
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: Inter, sans-serif;
+}
+
+.reader {
+  position: relative;
+  display: grid;
+  height: 100dvh;
+  align-items: center;
+  overflow: hidden;
+}
+
+.passage {
+  container-type: inline-size;
+}
+
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  font: 40px Arial, Helvetica, sans-serif;
+}
+
+#word {
+  max-width: 100cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.neighbors,
+.other-line {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.neighbors {
+  display: flex;
+  gap: var(--s2);
+  padding-inline: var(--s2);
+}
+
+.before {
+  justify-content: flex-end;
+}
+
+.neighbors span,
+.other-line {
+  opacity: 0.1;
+}
+
+.neighbors .near {
+  opacity: 0.3;
+}
+
+.other-line {
+  min-height: 1em;
+  text-align: center;
+}
+
+.toolbar {
+  position: absolute;
+  inset-inline: 0;
+  padding: var(--s2);
+  transition: transform 250ms ease-out;
+}
+
+.top {
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+}
+
+.bottom {
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+}
+
+.progress,
+.steps {
+  display: flex;
+  gap: var(--s1);
+  align-items: center;
+  max-width: 100%;
+}
+
+.progress {
+  width: 100%;
+}
+
+progress {
+  flex: 1;
+  height: 3px;
+  border: 0;
+  background: var(--line);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+progress::-webkit-progress-value {
+  background: var(--amber);
+}
+
+button {
+  min-width: 48px;
+  min-height: 48px;
+  border: 1.5px solid var(--ink);
+  border-radius: 26px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+#play {
+  min-height: 52px;
+  background: var(--hot);
+  color: var(--on-amber);
+}
+
+.countdown:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  width: 52px;
+  height: 52px;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--amber);
+  border-radius: 50%;
+}
+
+.reader:not([data-state="paused"]) .top {
+  transform: translateY(-100%);
+}
+
+.reader:not([data-state="paused"]) .bottom {
+  transform: translateY(100%);
+}
+
+.reader:not([data-state="paused"]) .neighbors,
+.reader:not([data-state="paused"]) .other-line,
+.reader[data-state="countdown"] #word {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar {
+    transition: none;
+  }
+}

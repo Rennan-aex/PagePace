@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Leitura dinâmica</title>
+  </head>
+  <body>
+    <main class="reader" data-state="paused">
+      <div class="toolbar top">
+        <button aria-label="Voltar ao PDF" type="button">←</button>
+        <button aria-label="Ajustes de leitura" type="button">⚙</button>
+      </div>
+      <div class="passage">
+        <div class="other-line" id="above"></div>
+        <div class="words">
+          <div class="neighbors before" id="before"></div>
+          <span id="word"></span>
+          <div class="neighbors after" id="after"></div>
+        </div>
+        <div class="other-line" id="below"></div>
+      </div>
+      <div id="countdown" class="countdown" hidden></div>
+      <div class="toolbar bottom">
+        <div id="progress-label"></div>
+        <div class="progress">
+          <button aria-label="Início do trecho" data-position="start" type="button">⏮</button>
+          <progress id="position" aria-labelledby="progress-label"></progress>
+          <button aria-label="Seguir para o próximo trecho" data-position="end" type="button">⏭</button>
+        </div>
+        <div class="steps">
+          <button aria-label="Voltar 5 palavras" data-step="-5" type="button">‹5</button>
+          <button aria-label="Voltar 1 palavra" data-step="-1" type="button">‹1</button>
+          <button aria-label="Reproduzir" id="play" type="button">▶</button>
+          <button aria-label="Avançar 1 palavra" data-step="1" type="button">1›</button>
+          <button aria-label="Avançar 5 palavras" data-step="5" type="button">5›</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
