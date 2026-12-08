@@ -24,7 +24,6 @@ body {
 .words {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  min-block-size: 1lh;
   align-items: baseline;
   font: 40px Arial, Helvetica, sans-serif;
 }
@@ -141,6 +140,15 @@ button {
   clip-path: polygon(10% 50%, 45% 15%, 52% 22%, 29% 45%, 90% 45%, 90% 55%, 29% 55%, 52% 78%, 45% 85%);
 }
 
+.settings-icon {
+  display: grid;
+  place-items: center;
+  width: var(--s6);
+  height: var(--s6);
+  font-size: var(--s6);
+  line-height: 1;
+}
+
 .countdown:not([hidden]) {
   position: absolute;
   inset: 0;
@@ -162,7 +170,6 @@ button {
 }
 
 .reader:not([data-state="paused"]) .neighbors,
-.reader:not([data-state="paused"]) .other-line,
 .reader[data-state="countdown"] #word {
   visibility: hidden;
 }
