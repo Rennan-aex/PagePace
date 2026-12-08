@@ -1,23 +1,13 @@
 <main class="reader" data-state="paused">
   <div class="toolbar top">
     <button aria-label="Voltar ao PDF" type="button"><span class="control-icon back-icon" aria-hidden="true"></span></button>
-    <button aria-label="Ajustes de leitura" type="button">⚙</button>
+    <button aria-label="Ajustes de leitura" type="button"><span class="settings-icon" aria-hidden="true">⚙</span></button>
   </div>
   <div class="passage">
-    <div class="words other-line">
-      <div class="neighbors before"><span>do</span><span>entardecer</span></div>
-      <span class="center-word near">atravessa</span>
-      <div class="neighbors after"><span>a</span><span>janela</span></div>
-    </div>
     <div class="words">
       <div class="neighbors before"><span>e</span><span class="near">colore</span></div>
       <span id="word" class="center-word">a</span>
       <div class="neighbors after"><span class="near">mesa.</span><span>No</span></div>
-    </div>
-    <div class="words other-line">
-      <div class="neighbors before"><span>quintal</span><span>silencioso,</span></div>
-      <span class="center-word near">uma</span>
-      <div class="neighbors after"><span>pequena</span><span>folha</span></div>
     </div>
   </div>
   <div class="toolbar bottom">

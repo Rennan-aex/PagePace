@@ -99,7 +99,18 @@
 **Contexto** O PO pediu palavras do mesmo tamanho com o esmaecimento partindo do centro, ícones alinhados nos botões e mais espaço abaixo dos controles.
 **Decisão** Usar 40 px em todas as palavras no tamanho padrão. As vizinhas imediatas nas quatro direções ficam a 30% de opacidade e as demais a 10%. Usar ícones centrados, botão de reprodução circular de 52 dp e margem inferior de 20 dp além da área reservada pelo Android (token `--s5`).
 **Limites do trecho** Mostrar apenas as palavras que pertencem ao trecho atual. No início e no fim, as posições vazias preservam a posição da palavra atual.
-**Consequências** A primeira contagem visível é de 3 a 1. Se for interrompida antes de começar a leitura, pode ser vista ao tentar de novo. As retomadas seguem com a espera de 1 s prevista na tela. A navegação pela trilha entra com os trechos reais do leitor.
+**Consequências** A primeira contagem visível é de 3 a 1. Se for interrompida antes de começar a leitura, pode ser vista ao tentar de novo. A-050 substitui as linhas verticais e A-051 atualiza os tempos da contagem.
+
+### A-050 · Pausa configurável com contexto da página · aceita · 2026-12-07
+
+**Contexto** O PO quer localizar a palavra no texto ao pausar. Frases, parágrafos e páginas podem começar em posições diferentes dentro do texto.
+**Decisão** O protótipo usa pausa simples, com vizinhas só na mesma linha. No M2, oferecer pausa simples e pausa com contexto. Na segunda, o texto mantém margens e quebras de linha, e se desloca para manter a palavra atual no mesmo ponto central ao pausar. Ao tocar ou arrastar a trilha, centralizar a palavra correspondente e exibir o texto ao redor dela.
+**Consequências** A divisão em trechos define as unidades de leitura. A diagramação da página determina o contexto. O padrão da configuração fica para M2.
+
+### A-051 · Contagem curta e tela acesa na leitura dinâmica · aceita · 2026-12-07
+
+**Decisão** Exibir 3, 2 e 1 por 0,5 s cada na primeira reprodução. Usar 0,5 s sem número ao retomar. Manter a tela acesa da contagem ao fim da leitura ativa e liberar ao pausar, terminar ou sair da tela. Ampliar a engrenagem de ajustes com o token `--s6`.
+**Consequências** O protótipo usa a API de tela acesa do WebView sem dependência nova. O sistema pode recusar o pedido em condições como bateria baixa. [Screen Wake Lock](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
 
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.
