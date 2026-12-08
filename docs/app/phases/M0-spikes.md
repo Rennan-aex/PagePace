@@ -94,12 +94,13 @@
 - **Onde fica o código:** `apps/spikes/s-a8-android/`; relatório em `docs/app/spikes/S-A8-integracao.md`.
 - **Aceite:** **lista objetiva** do que **exige Kotlin** (com **estimativa de linhas** por item, para a A-033) e do que **não exige**; itens (a)–(g) todos testados ou explicitamente marcados como não testados.
 
-### M0-D1 · Decisão do PC · `todo`
+### M0-D1 · Decisão do PC · `blocked`
 - **Depende de:** S-A4, S-A5, S-A6 (o que o app realmente usa: SQLite, arquivos, OCR).
 - **Quem faz:** agente (analisa e propõe com critérios) + PO (decide).
 - **O que é:** decidir **site (PWA) contra programa local** (por exemplo Tauri ou Electron) — **só a decisão e os critérios**, sem implementar.
 - **Onde fica:** entrada em `docs/app/DECISIONS.md` (nova ADR) + nota no relatório `docs/app/spikes/M0-D1-pc.md`.
 - **Aceite:** ADR escrita com alternativas, critérios e consequências; OPEN-QUESTIONS 1 respondida.
+- **Situação (2026-12-08):** comparação pronta. Falta o PO escolher o formato na pergunta 1. A proposta é começar com um programa para Windows e avaliar Tauri primeiro.
 
 ### M0-D2 · Decisão de TTS · `todo`
 - **Depende de:** S-A8(f).
