@@ -24,6 +24,7 @@ body {
 .words {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  min-block-size: 1lh;
   align-items: baseline;
   font: 40px Arial, Helvetica, sans-serif;
 }

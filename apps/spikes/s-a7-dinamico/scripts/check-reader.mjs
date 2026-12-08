@@ -37,6 +37,23 @@ const result = await evaluate(`(async () => {
     reader.querySelector(".steps").getBoundingClientRect().bottom;
   check(bottomMargin >= 20, "The bottom controls need a margin of at least 20 px");
 
+  const earlier = [...reader.querySelectorAll('[data-offset^="-"]')];
+  const later = [...reader.querySelectorAll("[data-offset]:not([data-offset^='-'])")];
+  const wordTop = word.getBoundingClientRect().top;
+  check(earlier.every((node) => !node.textContent) && later.every((node) => node.textContent),
+    "The first word must show only later context");
+  const advance = reader.querySelector('[data-step="5"]');
+  advance.click();
+  advance.click();
+  check([...earlier, ...later].every((node) => node.textContent),
+    "A word in the middle must show context on both sides");
+  reader.querySelector('[data-position="end"]').click();
+  check(earlier.every((node) => node.textContent) && later.every((node) => !node.textContent),
+    "The last word must show only earlier context");
+  check(Math.abs(word.getBoundingClientRect().top - wordTop) < 0.1,
+    "Missing context must not move the current word vertically");
+  reader.querySelector('[data-position="start"]').click();
+
   // Clicking the inner icon must start playback without the click pausing it again.
   playIcon.click();
   await wait(200);
@@ -61,6 +78,6 @@ const result = await evaluate(`(async () => {
   await wait(1000);
   check(state() === "reading", "The resumed session must lead to reading");
   word.click();
-  return { words: words.length, fontSize, bottomMargin, centeredIcons: 2, firstCountdown: [3, 2, 1], resumed: true };
+  return { words: words.length, fontSize, bottomMargin, centeredIcons: 2, checkedPassageEdges: true, firstCountdown: [3, 2, 1], resumed: true };
 })()`, 15_000);
 console.log(JSON.stringify(result, null, 2));

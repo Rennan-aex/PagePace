@@ -8,6 +8,8 @@ Regras de leitura em `DESIGN.md` §8. Sem ornamento. Fundo `--bg` (preto na Meia
 3. **Lendo**: só a palavra. Um toque em qualquer ponto pausa. As barras do Android reaparecem, e os controles e vizinhas voltam deslizando. Se a pessoa sair da tela, a leitura pausa e as barras do Android reaparecem.
 4. **Fim do trecho**: última palavra parada, barras de volta; ▶ vira "próximo trecho" (ícone de pular) e a legenda diz "Fim do trecho · toque em ▶ para seguir". Com a opção "Continuar", segue sozinho.
 5. **Fim do livro**: diálogo "Fim do livro", "Você chegou à última página de <título>.", botões empilhados: "← Voltar à biblioteca" (primário) e "Recomeçar" (contorno).
+
+No início do trecho, ficam vazias as posições antes da palavra atual, à esquerda e acima. No fim, ficam vazias as posições seguintes, à direita e abaixo. A palavra atual mantém o centro mesmo sem vizinhas.
 ## 2. Controles
 - ⏮ volta ao início do trecho atual; se já está na primeira palavra, vai ao início do trecho anterior. ⏭ vai ao próximo trecho.
 - ‹5 ‹1 1› 5› movem por palavra. Só contorno (sem preenchimento); só o ▶ tem gradiente e ruído.

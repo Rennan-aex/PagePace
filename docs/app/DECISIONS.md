@@ -98,6 +98,7 @@
 
 **Contexto** O PO pediu palavras do mesmo tamanho com o esmaecimento partindo do centro, ícones alinhados nos botões e mais espaço abaixo dos controles.
 **Decisão** Usar 40 px em todas as palavras no tamanho padrão. As vizinhas imediatas nas quatro direções ficam a 30% de opacidade e as demais a 10%. Usar ícones centrados, botão de reprodução circular de 52 dp e margem inferior de 20 dp além da área reservada pelo Android (token `--s5`).
+**Limites do trecho** Mostrar apenas as palavras que pertencem ao trecho atual. No início e no fim, as posições vazias preservam a posição da palavra atual.
 **Consequências** A primeira contagem visível é de 3 a 1. Se for interrompida antes de começar a leitura, pode ser vista ao tentar de novo. As retomadas seguem com a espera de 1 s prevista na tela. A navegação pela trilha entra com os trechos reais do leitor.
 
 ## A decidir

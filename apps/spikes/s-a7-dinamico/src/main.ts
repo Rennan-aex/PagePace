@@ -57,7 +57,8 @@ function paintPaused() {
   for (const button of buttons) button.inert = false;
   wordText.data = wordAt(index);
   for (const { element, offset } of contextWords) {
-    element.textContent = wordAt(index + offset);
+    const contextIndex = index + offset;
+    element.textContent = contextIndex >= 0 && contextIndex < demoSize ? wordAt(contextIndex) : "";
   }
   progress.textContent = `Trecho 1 de 1 · palavra ${index + 1} de ${demoSize}`;
   position.max = demoSize;

@@ -54,6 +54,7 @@ Português do Brasil é o padrão, inglês completo. Frases curtas, sem exclama�
 ## 8. Regras de leitura (valem sempre)
 - Palavra atual SEMPRE no centro horizontal; colunas laterais com largura igual, que nunca deslocam o centro (`minmax(0,1fr) auto minmax(0,1fr)`).
 - Na leitura dinâmica pausada, todas as palavras têm o mesmo tamanho. A mais próxima em cada direção, inclusive acima e abaixo, fica a 30% de opacidade. As demais ficam a 10% (A-049).
+- O contexto vem do trecho atual. No início não há palavras anteriores e no fim não há palavras posteriores. A ausência de contexto não muda a posição da palavra atual.
 - Ao iniciar a leitura, tudo some (barras, botões, vizinhas). Um toque pausa e tudo volta.
 - Durante a leitura dinâmica no Android, as barras de status e navegação ficam ocultas. Ao pausar ou sair do leitor, as barras reaparecem (A-048).
 - Leitura padrão = PDF original. Seleção de texto nativa do Android + nossa barra de baixo.
