@@ -220,3 +220,28 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `about.madeBy` | Feito por Rennan-aex | Made by Rennan-aex |
 | `licenses.title` | Licenças | Licenses |
 | `licenses.sub` | Código aberto usado no PagePace | Open-source code used in PagePace |
+
+## Diagnóstico de integração Android (S-A8)
+
+| Chave | Português | Inglês |
+|---|---|---|
+| `sa8.title` | PagePace S-A8 | PagePace S-A8 |
+| `sa8.reader` | Testar leitor | Test reader |
+| `sa8.exclusion` | Proteger a alça da borda | Protect edge handle |
+| `sa8.fullscreen` | Alternar tela cheia | Toggle full screen |
+| `sa8.back` | Voltar | Back |
+| `sa8.pick` | Selecionar PDF | Select PDF |
+| `sa8.check` | Conferir arquivos | Check files |
+| `sa8.library` | Importações de teste | Test imports |
+| `sa8.view` | Abrir com | Open with |
+| `sa8.send` | Compartilhar | Share |
+| `sa8.copy` | Cópia | Copy |
+| `sa8.reference` | Referência | Reference |
+| `sa8.ok` | Arquivo disponível | File available |
+| `sa8.error` | Não foi possível concluir o teste | Could not complete the test |
+| `sa8.webSpeech` | Ouvir pela Web | Speak through the web |
+| `sa8.androidSpeech` | Ouvir pelo Android | Speak through Android |
+| `sa8.sentence` | Cada palavra tem seu tempo. | Each word has its time. |
+| `sa8.ocrText` | A leitura começa com uma palavra. | Reading starts with one word. |
+| `sa8.ocr` | Testar OCR sem serviço | Test OCR without service |
+| `sa8.ocrService` | Testar OCR com serviço | Test OCR with service |

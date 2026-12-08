@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application' version '9.4.1'
+}
+
+android {
+    namespace 'com.pagepace.sa8'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'com.pagepace.sa8'
+        minSdk 33
+        targetSdk 37
+        versionCode 1
+        versionName '0.1.0'
+    }
+}
+
+def ux = rootProject.file('../../../docs/app/ux')
+def ocr = rootProject.file('../s-a6-ocr')
+def generated = layout.buildDirectory.dir('generated/probe-assets')
+def prepareProbeAssets = tasks.register('prepareProbeAssets') {
+    inputs.files(new File(ux, 'tokens.css'), new File(ux, 'TEXTOS.md'))
+    inputs.dir(new File(ocr, 'public/ocr'))
+    inputs.file(new File(ocr, 'node_modules/tesseract.js/dist/tesseract.min.js'))
+    outputs.dir(generated)
+    doLast {
+        def destination = generated.get().asFile
+        copy {
+            from new File(ux, 'tokens.css')
+            into destination
+        }
+        copy {
+            from new File(ocr, 'public/ocr')
+            from new File(ocr, 'node_modules/tesseract.js/dist/tesseract.min.js')
+            into new File(destination, 'ocr')
+        }
+        def labels = new File(ux, 'TEXTOS.md').readLines('UTF-8').findAll {
+            it.startsWith('| `sa8.')
+        }.collectEntries {
+            def columns = it.split(/\|/)
+            [(columns[1].trim().replace('`', '').substring(4)): [columns[2].trim(), columns[3].trim()]]
+        }
+        new File(destination, 'labels.js').setText("window.probeLabels = ${groovy.json.JsonOutput.toJson(labels)};", 'UTF-8')
+    }
+}
+
+android.sourceSets.main.assets.srcDir(generated.get().asFile)
+tasks.named('preBuild').configure {
+    dependsOn prepareProbeAssets
+}
