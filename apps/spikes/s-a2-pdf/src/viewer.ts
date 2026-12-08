@@ -64,6 +64,8 @@ export type OpenResult = {
 
 export type ScrollResult = {
   pages: number;
+  scrollStartedAt: number;
+  scrollEndedAt: number;
   elapsedMs: number;
   slotHeight: number;
   frames: FrameStats;
@@ -128,8 +130,8 @@ export class Viewer {
     scroller.addEventListener("touchend", (e) => this.onTouch(e), { passive: false });
   }
 
-  async open(mode: OpenMode, fileKey: FileKey, text: boolean): Promise<OpenResult> {
-    const path = DEVICE_DIR + FILES[fileKey];
+  async open(mode: OpenMode, source: FileKey | { url: string; name: string }, text: boolean): Promise<OpenResult> {
+    const file = typeof source === "string" ? FILES[source] : source.name;
     const t0 = performance.now();
     this.errors = [];
     this.textEnabled = text;
@@ -146,15 +148,16 @@ export class Viewer {
     let url: string | undefined;
 
     if (mode === "bridge") {
+      if (typeof source !== "string") throw new Error("The bridge requires a fixture path");
       const b0 = performance.now();
-      const res = await Filesystem.readFile({ path });
+      const res = await Filesystem.readFile({ path: DEVICE_DIR + file });
       bridgeMs = r2(performance.now() - b0);
       const d0 = performance.now();
       data = b64ToBytes(String(res.data));
       decodeMs = r2(performance.now() - d0);
       bytes = data.byteLength;
     } else {
-      url = Capacitor.convertFileSrc(path);
+      url = typeof source === "string" ? Capacitor.convertFileSrc(DEVICE_DIR + file) : source.url;
       const p0 = performance.now();
       const resp = await fetch(url, { headers: { Range: "bytes=0-1023" } });
       rangeStatus = resp.status;
@@ -193,7 +196,7 @@ export class Viewer {
 
     return {
       mode,
-      file: FILES[fileKey],
+      file,
       bytes,
       bridgeMs,
       decodeMs,
@@ -242,6 +245,8 @@ export class Viewer {
     const unique = new Set(this.renderTimes.map((s) => s.page));
     return {
       pages,
+      scrollStartedAt: performance.timeOrigin + t0,
+      scrollEndedAt: performance.timeOrigin + t0 + elapsed,
       elapsedMs: r2(elapsed),
       slotHeight: this.slotHeight,
       frames,

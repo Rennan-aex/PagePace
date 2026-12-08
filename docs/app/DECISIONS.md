@@ -69,5 +69,12 @@
 **Decisão** Usar IndexedDB sem biblioteca e `@capacitor-community/sqlite` 8.1.1 (MIT, 2,03 MB descompactado, versão de 2026-08-06) com SQLCipher Android 4.17.0 (licença do tipo BSD). O plugin liga o WebView ao banco nativo.
 **Consequências** Versões fixas e dependências isoladas no protótipo. Capacitor 9.0.0 e Vite 8.4.1 (MIT) seguem A-034. A escolha do banco do app fica em A-031.
 
+### A-045 · Medição concorrente do extrator no Android · aceita · 2026-12-07
+
+**Contexto** A S-A4 mede a extração completa no WebView, com orçamento de 150 ms/página e 300 MB de memória somada.
+**Decisão** Usar o seletor do Capacitor e um adaptador sem DOM do PDF.js no worker do spike. Reusar o visualizador do S-A2 com o arquivo escolhido e usar IndexedDB como armazenamento do cache de teste. As versões do S-A2 seguem A-034 e A-035.
+**Resultado** Phobos por etapas: 373,7 ms/página e 512,4 MB sozinho, 422,4 ms/página e 633,8 MB junto da rolagem. Rebus por etapas: 32,3 ms/página e 328,2 MB. O cache persistido de Phobos teve pico de 245 MB.
+**Consequências** Tratar a concorrência como pendente de nova medição na integração com o visualizador Kotlin da A-042. O resultado mede a combinação com PDF.js e mantém o teto de 300 MB. OCR em lote segue para M4.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.
