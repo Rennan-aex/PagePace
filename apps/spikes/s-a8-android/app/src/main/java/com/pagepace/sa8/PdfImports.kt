@@ -23,7 +23,8 @@ internal class PdfImports(context: Context, private val report: (String) -> Unit
         if (intent.type != "application/pdf") return
         val (kind, uri) = when (intent.action) {
             Intent.ACTION_VIEW -> "view" to intent.data
-            Intent.ACTION_SEND -> "send" to intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            Intent.ACTION_SEND -> "send" to (intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                ?: intent.clipData?.takeIf { it.itemCount == 1 }?.getItemAt(0)?.uri)
             else -> return
         }
         checkAndReport(kind) { copy(kind, uri) }

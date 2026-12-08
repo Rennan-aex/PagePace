@@ -13,6 +13,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.window.OnBackInvokedDispatcher
 import org.json.JSONObject
 
 private const val HOST = "appassets.androidplatform.net"
@@ -20,6 +22,7 @@ internal const val TAG = "PagePaceSA8"
 
 class ProbeActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var surface: FrameLayout
     private lateinit var imports: PdfImports
     private lateinit var voice: AndroidSpeech
     private var reading = false
@@ -36,6 +39,9 @@ class ProbeActivity : Activity() {
             settings.allowContentAccess = false
             addJavascriptInterface(Controls(), "AndroidProbe")
             webViewClient = Assets()
+        }
+        surface = FrameLayout(this).apply {
+            addView(web)
             setOnApplyWindowInsetsListener { view, insets ->
                 val areas = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 view.setPadding(areas.left, areas.top, areas.right, areas.bottom)
@@ -44,8 +50,8 @@ class ProbeActivity : Activity() {
                 insets
             }
         }
-        setContentView(web)
-        onBackInvokedDispatcher.registerOnBackInvokedCallback(0) {
+        setContentView(surface)
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
             Log.i(TAG, "back reading=$reading fullscreen=$fullscreen")
             when {
                 fullscreen -> updateFullscreen(false)
@@ -73,13 +79,16 @@ class ProbeActivity : Activity() {
 
     override fun onDestroy() {
         voice.close()
+        stopService(Intent(this, OcrService::class.java))
+        (web.parent as? FrameLayout)?.removeView(web)
+        web.destroy()
         super.onDestroy()
     }
 
     private fun setReader(enabled: Boolean) {
         reading = enabled
         if (!enabled) {
-            web.systemGestureExclusionRects = emptyList()
+            surface.systemGestureExclusionRects = emptyList()
             if (fullscreen) updateFullscreen(false)
         }
     }
@@ -99,7 +108,9 @@ class ProbeActivity : Activity() {
     private fun report(message: String) {
         Log.i(TAG, message)
         runOnUiThread {
-            if (!isDestroyed) web.evaluateJavascript("showReport(${JSONObject.quote(message)})", null)
+            if (::web.isInitialized && !isDestroyed) {
+                web.evaluateJavascript("showReport(${JSONObject.quote(message)})", null)
+            }
         }
     }
 
@@ -109,11 +120,12 @@ class ProbeActivity : Activity() {
 
         @JavascriptInterface
         fun exclude(top: Int, bottom: Int) = runOnUiThread {
-            web.systemGestureExclusionRects = if (reading && top >= 0) {
-                listOf(Rect(web.width - (48 * resources.displayMetrics.density).toInt(),
-                    top + web.paddingTop, web.width, (bottom + web.paddingTop).coerceAtMost(web.height)))
+            surface.systemGestureExclusionRects = if (reading && top in 0 until web.height && bottom > top) {
+                val touchWidth = (48 * resources.displayMetrics.density).toInt().coerceAtMost(web.width)
+                listOf(Rect(web.right - touchWidth, web.top + top,
+                    surface.width, web.top + bottom.coerceAtMost(web.height)))
             } else emptyList()
-            Log.i(TAG, "edge exclusion=${web.systemGestureExclusionRects}")
+            Log.i(TAG, "edge exclusion=${surface.systemGestureExclusionRects}")
         }
 
         @JavascriptInterface
