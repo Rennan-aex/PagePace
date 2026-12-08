@@ -1,3 +1,4 @@
+import { Capacitor, SystemBars } from "@capacitor/core";
 import "./reader.css";
 import { compareMounts } from "./compare-mounts";
 import { measureFramePeriod, measureReading, nextFrame, playReading } from "./timing";
@@ -31,7 +32,19 @@ let index = 0;
 let generation = 0;
 let firstPlay = true;
 let benchmarkRunning = false;
+let readingBarsHidden = false;
+let barsUpdate = Promise.resolve();
 const demoSize = sample.length * 50;
+
+function setReadingBars(hidden: boolean) {
+  if (Capacitor.getPlatform() === "android" && readingBarsHidden !== hidden) {
+    readingBarsHidden = hidden;
+    barsUpdate = barsUpdate
+      .then(() => (hidden ? SystemBars.hide() : SystemBars.show()))
+      .catch((error: unknown) => console.error("Could not update Android system bars", error));
+  }
+  return barsUpdate;
+}
 
 function wordAt(value: number) {
   return sample[((value % sample.length) + sample.length) % sample.length];
@@ -47,6 +60,7 @@ function context(target: HTMLElement, offsets: number[]) {
 }
 
 function paintPaused() {
+  void setReadingBars(false);
   reader.dataset.state = "paused";
   countdown.hidden = true;
   for (const button of buttons) button.inert = false;
@@ -73,6 +87,7 @@ async function demo() {
   countdown.hidden = !firstPlay;
   firstPlay = false;
   hideControls("countdown");
+  const barsHidden = setReadingBars(true);
   const framePeriod = measureFramePeriod(8);
   const isPlaying = () => generation === token;
   try {
@@ -82,8 +97,10 @@ async function demo() {
       countdown.textContent = String(seconds);
       countdown.setAttribute("aria-label", `Começa em ${seconds}`);
     }
-    hideControls("reading");
     countdown.hidden = true;
+    await barsHidden;
+    if (!isPlaying()) return;
+    hideControls("reading");
     await playReading(800, demoSize - initialIndex, await framePeriod, (offset) => {
       index = initialIndex + offset;
       wordText.data = wordAt(index);
@@ -114,11 +131,18 @@ function checkCentering() {
 }
 
 play.addEventListener("click", demo);
-reader.addEventListener("click", (event) => {
-  if (event.target === play || benchmarkRunning || reader.dataset.state === "paused") return;
+function pauseDemo() {
+  if (benchmarkRunning || reader.dataset.state === "paused") return;
   generation++;
   paintPaused();
+}
+reader.addEventListener("click", (event) => {
+  if (event.target !== play) pauseDemo();
 });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseDemo();
+});
+window.addEventListener("blur", pauseDemo);
 for (const control of buttons) {
   control.addEventListener("click", () => {
     if (control.dataset.step) {
@@ -141,15 +165,17 @@ const sa7 = {
     if (benchmarkRunning) throw new Error("Measurement already in progress");
     benchmarkRunning = true;
     generation++;
-    hideControls("reading");
     countdown.hidden = true;
     try {
+      await setReadingBars(true);
+      hideControls("reading");
       return await measureReading(rate, durationMs, (offset) => {
         wordText.data = wordAt(offset);
       });
     } finally {
       benchmarkRunning = false;
       paintPaused();
+      await setReadingBars(false);
     }
   },
 };

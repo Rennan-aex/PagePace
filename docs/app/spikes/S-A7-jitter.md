@@ -1,6 +1,6 @@
 # S-A7 · Regularidade do leitor dinâmico e biblioteca de interface
 
-Rodada de 2026-12-07 no Redmi (23129RA5FL), Android 15, WebView 158.0.8127.92 e tela útil de cerca de 393 × 838 pixels CSS. O leitor usa HTML, CSS e TypeScript sem biblioteca. O texto original de teste tem 43 palavras, com tamanhos variados, repetidas pela duração de cada rodada.
+Rodada de 2026-12-07 no Redmi (23129RA5FL), Android 15, WebView 158.0.8127.92. A área do protótipo era de cerca de 393 × 838 pixels CSS na primeira rodada e 393 × 872 após o adendo de tela cheia. O leitor usa HTML, CSS e TypeScript sem biblioteca de interface. O texto original de teste tem 43 palavras, com tamanhos variados, repetidas pela duração de cada rodada.
 
 ## Ritmo e quadros
 
@@ -19,13 +19,16 @@ Cada rodada roda por 120 s com o aparelho acordado, aplicativo em primeiro plano
 
 **Aceite a 800 palavras/min atingido.** Desvio acumulado de 0,0037% (< 1%), p95 de 8,60 ms (≤ 16,70 ms) e nenhum quadro acima de 50 ms.
 
+Com o modo de tela cheia, a repetição a 800 palavras/min exibiu 1.600 palavras em 120.004,3 ms (desvio de 0,0036%). O desvio médio foi 8,35 ms e o p95 ficou em 8,60 ms. A estimativa foi de 7 quadros perdidos e nenhum intervalo acima de 50 ms, com pior quadro de 33,40 ms.
+
 ### Aceite da tela
 
 - [x] Palavra atual no centro mesmo com vizinhas longas. Foram 43 palavras em cada largura de 320, 360 e 393 pixels CSS (129 verificações no Redmi). Desvio horizontal máximo de 0,003 pixel CSS.
 - [x] Durante a leitura, só a palavra fica visível. A sonda no Redmi confirmou a contagem, a palavra visível durante a leitura, as vizinhas escondidas e as barras fora da tela. A ação de pausar trouxe as vizinhas e barras de volta.
 - [x] Em **Remover animações**, o deslize vira corte seco e a contagem continua. A sonda ativou `prefers-reduced-motion` e confirmou transição de 0 s, contagem e início da leitura.
+- [x] No Android, a barra de status some na contagem e volta ao pausar ou retornar ao app. A sonda verificou a visibilidade no próprio sistema e confirmou que o leitor volta pausado depois de ir à tela inicial. O centro vertical da caixa da palavra ficou no mesmo ponto da tela física antes, durante e depois da leitura.
 
-O protótipo exercita pausa, contagem e leitura. Os botões de voltar e de ajustes compõem a tela parada. A biblioteca do usuário, ajustes por livro, navegação entre trechos reais e persistência entram na implementação do app. Para conferir no celular com a S-A7 aberta, toque em ▶, espere a contagem e veja se só a palavra permanece no centro. Toque na palavra para trazer os controles de volta. Com **Remover animações** ligado no Android, repita e observe se as barras somem sem deslizar.
+O protótipo exercita pausa, contagem e leitura. Os botões de voltar e de ajustes compõem a tela parada. A biblioteca do usuário, ajustes por livro, navegação entre trechos reais e persistência entram na implementação do app. Para conferir no celular com a S-A7 aberta, toque em ▶ e espere a contagem. A palavra deve ficar no centro e a hora e os ícones do Android devem sumir. Toque na palavra para trazer os controles e a barra de status de volta. Com **Remover animações** ligado no Android, repita e observe se os controles somem sem deslizar.
 
 ## Comparação de bibliotecas
 
@@ -35,14 +38,14 @@ O tamanho soma JavaScript e CSS minimizados de cada versão, em bytes. O valor c
 
 | Opção | JS + CSS / gzip (bytes) | Montagem mediana / p95 no Redmi | Versão |
 | --- | ---: | ---: | --- |
-| Nenhuma | 6.182 / 2.647 | 5,2 / 12,4 ms | HTML + DOM |
-| Preact | 16.368 / 6.867 | 5,8 / 11,7 ms | 10.29.4 |
-| Solid | 15.622 / 6.157 | 5,1 / 12,8 ms | 1.9.20 |
-| Svelte | 27.820 / 11.228 | 5,3 / 11,3 ms | 5.56.4 |
+| Nenhuma | 6.398 / 2.708 | 5,1 / 11,2 ms | HTML + DOM |
+| Preact | 16.584 / 6.928 | 5,8 / 12,4 ms | 10.29.4 |
+| Solid | 15.838 / 6.218 | 5,1 / 12,8 ms | 1.9.20 |
+| Svelte | 28.036 / 11.289 | 5,3 / 13,6 ms | 5.56.4 |
 
-Licenças e versões auditadas para o protótipo em A-046. [Preact](https://www.npmjs.com/package/preact/v/10.29.4), [Solid](https://www.npmjs.com/package/solid-js/v/1.9.20), [Svelte](https://www.npmjs.com/package/svelte/v/5.56.4).
+Os valores são da versão com o adendo de tela cheia. Licenças e versões auditadas para o protótipo em A-046. [Preact](https://www.npmjs.com/package/preact/v/10.29.4), [Solid](https://www.npmjs.com/package/solid-js/v/1.9.20), [Svelte](https://www.npmjs.com/package/svelte/v/5.56.4).
 
-A **proposta A-047** é começar sem biblioteca. A referência compactada tem 2.647 bytes e sua mediana de 5,2 ms ficou a 0,1 ms da menor. Solid é a alternativa se a biblioteca for escolhida agora, com o menor pacote entre as três candidatas (6.157 bytes compactados). A comparação usa uma tela parada em um aparelho. O custo de manter várias telas, interações e dados reativos ainda precisa ser observado na implementação. A escolha do app está aberta na pergunta 12.
+A **proposta A-047** é começar sem biblioteca. A referência compactada tem 2.708 bytes e empatou com Solid na menor mediana, 5,1 ms. Solid é a alternativa se a biblioteca for escolhida agora, com o menor pacote entre as três candidatas (6.218 bytes compactados). A comparação usa uma tela parada em um aparelho. O custo de manter várias telas, interações e dados reativos ainda precisa ser observado na implementação. A escolha do app está aberta na pergunta 12.
 
 ## Como repetir
 

@@ -84,9 +84,15 @@
 
 ### A-047 · Biblioteca de interface do app · proposta · 2026-12-07
 
-**Contexto** No Redmi, a S-A7 passou a 800 palavras/min. As quatro montagens da tela parada tiveram medianas de 5,1 a 5,8 ms e p95 de 11,3 a 12,8 ms.
-**Proposta** Começar sem biblioteca. O pacote compactado tem 2.647 bytes, com montagem mediana de 5,2 ms. Solid é a reserva caso o app precise de uma biblioteca, com 6.157 bytes e 5,1 ms na mesma tela.
+**Contexto** No Redmi, a S-A7 passou a 800 palavras/min. As quatro montagens da tela parada tiveram medianas de 5,1 a 5,8 ms e p95 de 11,2 a 13,6 ms.
+**Proposta** Começar sem biblioteca. O pacote compactado tem 2.708 bytes, com montagem mediana de 5,1 ms. Solid é a reserva caso o app precise de uma biblioteca, com 6.218 bytes e 5,1 ms na mesma tela.
 **Consequências** O teste cobre uma tela estática. A escolha do app depende da resposta à pergunta 12 em `OPEN-QUESTIONS.md`. Resultados e limites em `spikes/S-A7-jitter.md`.
+
+### A-048 · Tela cheia durante a leitura dinâmica no Android · aceita · 2026-12-07
+
+**Contexto** O PO pediu que só a palavra apareça durante a leitura.
+**Decisão** Usar `SystemBars`, disponível no Capacitor já instalado, para ocultar as barras do Android durante a contagem, antes da primeira palavra. A pausa e a saída da tela restauram as barras. Os controles respeitam as áreas reservadas nas bordas quando as barras estão visíveis.
+**Consequências** O protótipo preserva o centro com a tela inteira disponível. O Android ainda permite revelar as barras por gestos do sistema. [Capacitor](https://capacitorjs.com/docs/v8/apis/system-bars) · [Android](https://developer.android.com/develop/ui/views/layout/immersive).
 
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

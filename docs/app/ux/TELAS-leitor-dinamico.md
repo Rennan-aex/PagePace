@@ -4,8 +4,8 @@ Regras de leitura em `DESIGN.md` §8. Sem ornamento. Fundo `--bg` (preto na Meia
 
 ## 1. Estados
 1. **Parado** (ao abrir, pausado): topo com voltar (esquerda) e ajustes (engrenagem, direita); no centro a palavra atual (Arial, 40 px) com vizinhas: mais próxima 30%, as demais 10%, linhas de cima e de baixo 10%; embaixo "Trecho N de M · palavra X de Y", trilha de progresso com ⏮ e ⏭ nas pontas, e a fileira ‹5 ‹1 ▶ 1› 5›.
-2. **Contagem**: ao tocar ▶, as barras deslizam para fora (250 ms), todo o texto some (fade a 0%), e o número da contagem aparece NO CENTRO da tela (anel âmbar). Primeira vez da sessão: 3 s. Depois: 1 s sem número, só o tempo. Ao acabar, a palavra volta ao centro e a leitura começa.
-3. **Lendo**: só a palavra. Nenhum outro pixel. Um toque em qualquer ponto pausa; barras e vizinhas voltam deslizando.
+2. **Contagem**: ao tocar ▶, as barras deslizam para fora (250 ms), todo o texto some (fade a 0%), e o número da contagem aparece NO CENTRO da tela (anel âmbar). No Android, a barra de status (hora e notificações) e a barra de navegação somem durante a contagem. Primeira vez da sessão: 3 s. Depois: 1 s sem número, só o tempo. Ao acabar, a palavra volta ao centro e a leitura começa.
+3. **Lendo**: só a palavra. Um toque em qualquer ponto pausa. As barras do Android reaparecem, e os controles e vizinhas voltam deslizando. Se a pessoa sair da tela, a leitura pausa e as barras do Android reaparecem.
 4. **Fim do trecho**: última palavra parada, barras de volta; ▶ vira "próximo trecho" (ícone de pular) e a legenda diz "Fim do trecho · toque em ▶ para seguir". Com a opção "Continuar", segue sozinho.
 5. **Fim do livro**: diálogo "Fim do livro", "Você chegou à última página de <título>.", botões empilhados: "← Voltar à biblioteca" (primário) e "Recomeçar" (contorno).
 ## 2. Controles

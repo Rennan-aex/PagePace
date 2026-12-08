@@ -8,6 +8,8 @@ body {
 }
 
 .reader {
+  --reader-top-inset: env(safe-area-inset-top, 0px);
+  --reader-bottom-inset: env(safe-area-inset-bottom, 0px);
   position: relative;
   display: grid;
   height: 100dvh;
@@ -71,13 +73,13 @@ body {
 }
 
 .top {
-  top: 0;
+  top: var(--reader-top-inset);
   display: flex;
   justify-content: space-between;
 }
 
 .bottom {
-  bottom: 0;
+  bottom: var(--reader-bottom-inset);
   display: grid;
   justify-items: center;
 }
@@ -138,11 +140,11 @@ button {
 }
 
 .reader:not([data-state="paused"]) .top {
-  transform: translateY(-100%);
+  transform: translateY(calc(-100% - var(--reader-top-inset)));
 }
 
 .reader:not([data-state="paused"]) .bottom {
-  transform: translateY(100%);
+  transform: translateY(calc(100% + var(--reader-bottom-inset)));
 }
 
 .reader:not([data-state="paused"]) .neighbors,
