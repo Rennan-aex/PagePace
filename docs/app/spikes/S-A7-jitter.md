@@ -4,38 +4,45 @@ Rodada de 2026-12-07 no Redmi (23129RA5FL), Android 15, WebView 158.0.8127.92 e 
 
 ## Ritmo e quadros
 
-Cada rodada roda por 120 s com o aparelho acordado, aplicativo em primeiro plano e sem toque na tela. A troca da palavra e a calibração usam `requestAnimationFrame` (chamada do WebView antes de desenhar um quadro). A taxa de atualização é estimada pela mediana de 90 intervalos consecutivos antes de cada rodada. A cada palavra, o leitor mira o quadro mais próximo de um prazo calculado a partir do início. Esse cálculo evita que o atraso de uma palavra se some ao prazo das seguintes. O teste conta uma palavra por quadro, mesmo se houver um atraso excepcional.
+Cada rodada roda por 120 s com o aparelho acordado, aplicativo em primeiro plano e sem toque na tela. A troca da palavra e a calibração usam `requestAnimationFrame` (chamada do WebView antes de desenhar um quadro). A taxa de atualização é estimada pela mediana de 90 intervalos consecutivos antes de cada rodada. A cada palavra, o leitor mira o quadro mais próximo de um prazo calculado a partir do início. Esse cálculo evita que o atraso de uma palavra se some ao prazo das seguintes. O leitor troca no máximo uma palavra por quadro, mesmo após um atraso.
 
-- **Desvio acumulado:** diferença absoluta entre a duração medida (incluindo o último intervalo) e 120 s, em porcentagem. A 800 palavras/min, 1% vale 1.200 ms.
-- **Desvio por palavra:** diferença absoluta entre o intervalo de duas trocas e o ideal. O p95 é o valor que cobre 95% dos intervalos. A 800 palavras/min, o intervalo ideal é 75 ms. A 60 Hz, um quadro vale 1.000 ÷ 60 ≈ 16,7 ms, cerca de 22% de 75 ms.
-- **Quadros perdidos:** estimativa pela soma de `max(0, arredondar(intervalo / período medido) − 1)`. Cada intervalo acima de 50 ms é contado separadamente. A medida é da cadência do WebView antes do desenho. O compositor e o painel físico do aparelho exigiriam instrumentação própria.
+- O **desvio acumulado** é a diferença absoluta entre a duração medida (incluindo o último intervalo) e 120 s, em porcentagem. A 800 palavras/min, 1% vale 1.200 ms.
+- O **desvio por palavra** é a diferença absoluta entre o intervalo de duas trocas e o ideal. O p95 é o valor que cobre 95% dos intervalos. A 800 palavras/min, o intervalo ideal é 75 ms. A 60 Hz, um quadro vale 1.000 ÷ 60 ≈ 16,7 ms, cerca de 22% de 75 ms.
+- A estimativa de **quadros perdidos** soma `max(0, arredondar(intervalo / período medido) − 1)`. Cada intervalo acima de 50 ms é contado separadamente. A medida é da cadência do WebView antes do desenho. O compositor e o painel físico do aparelho exigiriam instrumentação própria.
 
 | Palavras/min (exibidas) | Duração / desvio acumulado | Desvio médio / p95 | Quadro medido · perdidos / > 50 ms · pior quadro |
 | --- | --- | --- | --- |
+| 300 (600) | 120.004,2 ms / 0,0035% | 0,93 / 0,60 ms | 16,70 ms · 5 / 0 · 33,50 ms |
+| 500 (1.000) | 120.004,2 ms / 0,0035% | 4,99 / 13,70 ms | 16,70 ms · 1 / 0 · 33,40 ms |
 | 800 (1.600) | 120.004,4 ms / 0,0037% | 8,35 / 8,60 ms | 16,70 ms · 3 / 0 · 33,40 ms |
+| 1.000 (2.000) | 120.004,3 ms / 0,0036% | 8,08 / 9,90 ms | 16,70 ms · 2 / 0 · 33,40 ms |
+
+**Aceite a 800 palavras/min atingido.** Desvio acumulado de 0,0037% (< 1%), p95 de 8,60 ms (≤ 16,70 ms) e nenhum quadro acima de 50 ms.
 
 ### Aceite da tela
 
 - [x] Palavra atual no centro mesmo com vizinhas longas. Foram 43 palavras em cada largura de 320, 360 e 393 pixels CSS (129 verificações no Redmi). Desvio horizontal máximo de 0,003 pixel CSS.
-- [x] Durante a leitura, só a palavra fica visível. A sonda em Chromium, com a tela em tamanho de celular, confirmou a palavra visível, as vizinhas escondidas e as barras fora da tela. Um toque trouxe as vizinhas de volta.
+- [x] Durante a leitura, só a palavra fica visível. A sonda no Redmi confirmou a contagem, a palavra visível durante a leitura, as vizinhas escondidas e as barras fora da tela. A ação de pausar trouxe as vizinhas e barras de volta.
 - [x] Em **Remover animações**, o deslize vira corte seco e a contagem continua. A sonda ativou `prefers-reduced-motion` e confirmou transição de 0 s, contagem e início da leitura.
 
 O protótipo exercita pausa, contagem e leitura. Os botões de voltar e de ajustes compõem a tela parada. A biblioteca do usuário, ajustes por livro, navegação entre trechos reais e persistência entram na implementação do app. Para conferir no celular com a S-A7 aberta, toque em ▶, espere a contagem e veja se só a palavra permanece no centro. Toque na palavra para trazer os controles de volta. Com **Remover animações** ligado no Android, repita e observe se as barras somem sem deslizar.
 
 ## Comparação de bibliotecas
 
-As quatro opções montam a mesma estrutura da tela parada: palavras, barras, botões e progresso. Um único arquivo fornece a marcação e o comparador verifica nomes, atributos, textos e filhos dos elementos. A referência usa clonagem de um template HTML. Preact monta elementos com `h` e `render`. Solid usa o template nativo e `render`. Svelte compila o componente e confirma a montagem com `flushSync`.
+As quatro opções montam a mesma estrutura da tela parada, com palavras, barras, botões e progresso. Um único arquivo fornece a marcação e o comparador verifica nomes, atributos, textos e filhos dos elementos. A referência usa clonagem de um template HTML. Preact monta elementos com `h` e `render`. Solid usa o template nativo e `render`. Svelte compila o componente e confirma a montagem com `flushSync`.
 
 O tamanho soma JavaScript e CSS minimizados de cada versão, em bytes. O valor compactado soma os mesmos arquivos com gzip. Cada opção monta 120 vezes em um quadro separado. As 20 primeiras aquecem o navegador e 100 entram na conta. A medição começa antes da chamada de montagem e termina após a consulta do tamanho da palavra, que força o cálculo de layout. Carga inicial, análise dos arquivos, pintura física, atualizações reativas e navegação ficam fora do cronômetro.
 
 | Opção | JS + CSS / gzip (bytes) | Montagem mediana / p95 no Redmi | Versão |
 | --- | ---: | ---: | --- |
-| Nenhuma | 6.182 / 2.647 | — | HTML + DOM |
-| Preact | 16.368 / 6.867 | — | 10.29.4 |
-| Solid | 15.622 / 6.157 | — | 1.9.20 |
-| Svelte | 27.820 / 11.228 | — | 5.56.4 |
+| Nenhuma | 6.182 / 2.647 | 5,2 / 12,4 ms | HTML + DOM |
+| Preact | 16.368 / 6.867 | 5,8 / 11,7 ms | 10.29.4 |
+| Solid | 15.622 / 6.157 | 5,1 / 12,8 ms | 1.9.20 |
+| Svelte | 27.820 / 11.228 | 5,3 / 11,3 ms | 5.56.4 |
 
 Licenças e versões auditadas para o protótipo em A-046. [Preact](https://www.npmjs.com/package/preact/v/10.29.4), [Solid](https://www.npmjs.com/package/solid-js/v/1.9.20), [Svelte](https://www.npmjs.com/package/svelte/v/5.56.4).
+
+A **proposta A-047** é começar sem biblioteca. A referência compactada tem 2.647 bytes e sua mediana de 5,2 ms ficou a 0,1 ms da menor. Solid é a alternativa se a biblioteca for escolhida agora, com o menor pacote entre as três candidatas (6.157 bytes compactados). A comparação usa uma tela parada em um aparelho. O custo de manter várias telas, interações e dados reativos ainda precisa ser observado na implementação. A escolha do app está aberta na pergunta 12.
 
 ## Como repetir
 

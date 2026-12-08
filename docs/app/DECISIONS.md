@@ -82,5 +82,11 @@
 **Decisão** Isolar no protótipo Preact 10.29.4 (1,56 MB), Solid 1.9.20 (1,08 MB) e Svelte 5.56.4 (2,87 MB), todos MIT e com tamanhos descompactados do registro npm. Preact e Solid têm saída para navegador. Svelte compila a interface para JavaScript de navegador. Vite 8.4.1 (MIT, 2,58 MB) segue A-034.
 **Consequências** Versões fixas e lockfile próprio. O pacote de teste Android reutiliza a casca Capacitor 9.0.0 (MIT, A-034). A montagem sem biblioteca serve de referência. A escolha da biblioteca do app fica com o PO após a medição.
 
+### A-047 · Biblioteca de interface do app · proposta · 2026-12-07
+
+**Contexto** No Redmi, a S-A7 passou a 800 palavras/min. As quatro montagens da tela parada tiveram medianas de 5,1 a 5,8 ms e p95 de 11,3 a 12,8 ms.
+**Proposta** Começar sem biblioteca. O pacote compactado tem 2.647 bytes, com montagem mediana de 5,2 ms. Solid é a reserva caso o app precise de uma biblioteca, com 6.157 bytes e 5,1 ms na mesma tela.
+**Consequências** O teste cobre uma tela estática. A escolha do app depende da resposta à pergunta 12 em `OPEN-QUESTIONS.md`. Resultados e limites em `spikes/S-A7-jitter.md`.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

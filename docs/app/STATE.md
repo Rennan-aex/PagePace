@@ -1,12 +1,12 @@
 # STATE: app
 
 - **Fase atual:** planejamento. **S-A6 (OCR no aparelho)** concluída em 2026-12-05 (PR #42), **2ª correção do zoom do S-A3** em 2026-12-06 (PR #45 squash `448454e`: zoom 4× + camada de texto por `transform`, ver Handoff) e a **1ª correção** no PR #43 (squash `c6bf694`); M0-T01 fechou o plano (PR #31).
-- **Próxima tarefa:** S-A7 (jitter do leitor dinâmico e biblioteca de UI, copiada do M0 em 2026-12-07). Depende de S-A1. Medir o layout em HTML, CSS e TypeScript a 300, 500, 800 e 1000 palavras/min por 2 min, o desvio médio e p95, quadros perdidos e centralização da palavra. Medir tamanho e montagem com nenhuma biblioteca, Preact, Solid e Svelte e propor a escolha. Aceite: a 800 palavras/min, desvio acumulado < 1%, p95 ≤ 1 quadro da taxa medida, nenhum quadro > 50 ms. Código em `apps/spikes/s-a7-dinamico/`, relatório em `spikes/S-A7-jitter.md` com tabela de até 4 colunas.
+- **Próxima tarefa:** S-A8 (integração Android, copiada do M0 em 2026-12-07). Depende de S-A2, S-A3 e S-A6. Agente testa e classifica, PO confere “Abrir com”, compartilhar e TTS no aparelho. Testar (a) exclusão da borda direita do gesto de voltar (CSS/JS ou plugin Kotlin com `setSystemGestureExclusionRects`), (b) botão voltar, (c) barra de status e tela cheia, (d) “Abrir com” e compartilhar PDF na biblioteca, (e) seletor com permissão persistente e PDF copiado × referenciado (pergunta 13, M0-D3), (f) eventos por palavra no TTS da Web × Android, (g) serviço de OCR em segundo plano. Código em `apps/spikes/s-a8-android/`; relatório em `spikes/S-A8-integracao.md`. Aceite: listar o que exige Kotlin com estimativa de linhas e o que dispensa Kotlin, e marcar cada item como testado ou não testado. A S-A8 ainda não foi iniciada.
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **S-A7 em medição (2026-12-07):** PR #51 pronto e mesclado (`5b6093e`); `pnpm verify` inicial e `pnpm eval --ci` passaram. No Redmi, 800 palavras/min passou (desvio acumulado 0,0037%, p95 8,6 ms, pior quadro 33,4 ms); centralização até 0,003 px em 129 verificações. Aguardar 300/500/1000 palavras/min e montagem no Redmi. Para repetir, com a S-A7 aberta: `node apps/spikes/s-a7-dinamico/scripts/measure.mjs`. OCR em lote segue em M4.
-- **S-A4 concluída (2026-12-07):** Redmi, dois PDFs públicos. Por etapas: Rebus 32,3 ms/página e 328,2 MB, Phobos 373,7 ms/página e 512,4 MB em WebView novo. Rolagem + extração: 633,8 MB (limite 300 MB), cache persistido 245 MB. Desvios em A-045 e `spikes/S-A4-extrator.md`. Próxima tarefa S-A7. OCR em lote segue em M4.
+- **S-A7 concluída (2026-12-07):** quatro ritmos e quatro montagens no Redmi. A 800 palavras/min, 0,0037% de desvio, p95 8,6 ms e pior quadro 33,4 ms. Centralização até 0,003 px. A-047 propõe começar sem biblioteca (2.647 bytes compactados, montagem mediana 5,2 ms), com escolha do PO na pergunta 12. Para repetir com a S-A7 aberta: `node apps/spikes/s-a7-dinamico/scripts/measure.mjs`.
+- **S-A4 concluída (2026-12-07, PR #51 mesclado, `5b6093e`):** Redmi, dois PDFs públicos. Por etapas: Rebus 32,3 ms/página e 328,2 MB, Phobos 373,7 ms/página e 512,4 MB em WebView novo. Rolagem + extração: 633,8 MB (limite 300 MB), cache persistido 245 MB. Desvios em A-045 e `spikes/S-A4-extrator.md`. OCR em lote segue em M4.
 - **S-A5 concluída (2026-12-07):** PR #50 mesclado (`99431e7`). Escolha 1A em A-031 e na OQ 18: SQLite para os dados da biblioteca e `Book` completo em cache local. No Redmi, busca <14 ms e filtro ≤8,2 ms. Relatório em `spikes/S-A5-armazenamento.md`.
 - **S-A3-K02 concluída (2026-12-07):** PR #48 mesclado. Seleção do PDF Kotlin no Android 15 ou superior (A-043). No Redmi, página 1 e texto “Phobos” fixos e destaque alinhado antes, durante e depois da pinça e após rolar. Copiar devolveu o mesmo texto. Alça ajustada e página de imagem sem seleção. Próximo: ler S-A5 em `phases/M0-spikes.md` e iniciar a comparação de armazenamento. OCR em lote segue em M4.
 - **S-A3-K01 concluída (2026-12-06, PR #48 squash `28945af`):** opção C (A-042). PDF público e escaneado (319 páginas) no Redmi: 15/15 verificações de zoom cada, pior quadro de 20,9/23,3 ms e memória ~179 MiB em repouso. Método em `spikes/S-A3-selecao.md`.
@@ -19,8 +19,18 @@
 - **Respostas do PO (2026-12-03):** checklist do S-A3 (16 ok + itens 9/10/11 e 13 com problema → corrigidos), **1C** (página cruzada), **2B** (seleção atrás da barra) e **3A** (teto 500 MB → A-036).
 
 ## Bloqueios / ações do humano (PO)
+- **Biblioteca de interface:** confirmar na pergunta 12 se o app começa sem biblioteca (proposta A-047) ou com Solid.
 - ~~**S-A6 — configurações de bateria (HyperOS):**~~ **ENCERRADA em 2026-12-06:** o PO confirmou que a opção **"Sem restrições"** aparece no HyperOS pelo caminho Ajustes → Aplicativos → PagePace → Bateria (as duas rodadas do spike foram feitas por `adb` e batem com a UI). Sem ação pendente.
 - **S-A3 Kotlin:** S-A3-K02 validada no Redmi. S-A3-K03 depende do app-base para integrar painel e notas. OCR em lote segue em M4.
 - **S-A3 — primeira e segunda rodada do checklist:** itens 9, 10, 11 (botões) e 13 (zoom esticado) já corrigidos e conferidos no PR #39; a terceira rodada (21–25) vale a pena se der tempo.
 - **OQ 15 (S-A2) respondida em 2026-12-03 (opção 3A: teto de 500 MB)** — registrada em `DECISIONS.md` A-036; sem bloqueio.
 - **OQ 16 (S-A2, Range) respondida em 2026-12-03 (opção A: só o Range como caminho único)** — registrada em `DECISIONS.md` A-037; sem bloqueio.
+
+## Log
+
+- **2026-12-07 · S-A7.** PR #51 mesclado e leitor testado no Redmi.
+  Quatro velocidades e quatro montagens registradas no relatório. Critérios da S-A7 cumpridos.
+  Próximo passo: confirmar a biblioteca na pergunta 12 antes da implementação do app.
+- **2026-12-07 · S-A4.** Extração medida sozinha e durante a rolagem no Redmi.
+  Resultados acima dos limites para Phobos registrados em A-045. S-A4 enviada no PR #51.
+  S-A7 ficou como próxima tarefa. A decisão sobre OCR em lote ficou para M4.
