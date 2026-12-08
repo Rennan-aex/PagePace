@@ -68,6 +68,8 @@
   --hot-1: #ffc400;
   --hot-2: #ff6a00;
   --hot: linear-gradient(135deg, var(--hot-1), var(--hot-2));
+  --brand-launch: #ff9a00;
+  --brand-paper: #fbfaf3;
   --on-amber: #1e2023; /* texto sobre âmbar/laranja */
   --danger-solid: #e5131d;
   --on-danger: #ffffff;

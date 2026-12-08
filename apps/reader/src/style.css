@@ -1,0 +1,81 @@
+:root {
+  font-family: var(--f-ui);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-inline-size: 32rem;
+  margin-inline: auto;
+  padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--s6))
+    calc(var(--safe-area-inset-right, env(safe-area-inset-right, 0px)) + var(--s6))
+    calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--s6))
+    calc(var(--safe-area-inset-left, env(safe-area-inset-left, 0px)) + var(--s6));
+}
+
+h1 {
+  font-family: var(--f-title);
+  margin: 0 0 var(--s6);
+}
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--s2) 0 0;
+  border: 0;
+}
+
+legend {
+  font-weight: 700;
+  padding: 0;
+}
+
+#themes {
+  display: grid;
+  gap: var(--s2);
+}
+
+label {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap);
+  gap: var(--s3);
+  padding-inline: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+label:has(:checked) {
+  border-color: var(--amber-ink);
+}
+
+input {
+  appearance: none;
+  flex: 0 0 auto;
+  margin: 0;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+input:checked::before {
+  content: "";
+  inline-size: var(--s3);
+  block-size: var(--s3);
+  border-radius: 50%;
+  background: var(--amber-ink);
+}
+
+input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: var(--s1);
+}

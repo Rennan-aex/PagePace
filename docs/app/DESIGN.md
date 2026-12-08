@@ -46,6 +46,8 @@ Constantes: `--amber #FFB000`; gradiente `--hot` (#FFC400 a #FF6A00, 135°); tex
 - **Reduzir efeitos** (Configurações, Aparência) remove ornamento, gradiente (vira âmbar chapado) e ruído. Mantém o blur dos diálogos e as prévias animadas.
 
 ## 6. Movimento
+Na abertura, o Android mostra sua tela de abertura. A primeira tela do app entra assim que estiver pronta, sem animação de abertura própria (A-060).
+
 Menus e barras: 250 ms, desaceleração. O painel de busca desce de trás do cabeçalho e a lista desliza junto (anima deslocamento, nunca altura). Leitor dinâmico: as barras deslizam para fora na contagem. Marquee: pausa 2 s, rola a cerca de 40 px/s, pausa 2 s, volta. Com "remover animações" do Android: sem marquee (reticências) e sem deslize. As prévias animadas ficam sempre.
 
 ## 7. Texto
