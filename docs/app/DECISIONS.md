@@ -162,3 +162,10 @@
 
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.
+
+### A-059 · Base Android oficial no workspace · aceita · 2026-12-08
+
+**Contexto** M1-T01 promove a casca Android testada no S-A1 a app do repositório.
+**Alternativas** Manter a instalação isolada do protótipo ou integrar o app ao workspace.
+**Decisão** Usar `apps/reader`, com Capacitor core, Android e CLI 9.0.0 (MIT, 368 KB / 436 KB / 1,0 MB) e Vite 8.4.1 (MIT, 2,5 MB), versões auditadas na A-034. O core roda no WebView, Android é nativo e CLI e Vite são ferramentas de build.
+**Consequências** TypeScript vem do workspace. O projeto nativo fica versionado e a saída do Vite é empacotada no APK. O app usa HTML, CSS e TypeScript (A-047).
