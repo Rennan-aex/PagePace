@@ -8,7 +8,7 @@
 ## Tarefas
 
 ### M1-T01 · Casca Android e temas
-- **Status:** `todo`
+- **Status:** `done`
 - **Requisitos:** A-023, A-030, A-034, A-047.
 - **Objetivo:** Instalar o app-base e abrir uma tela inicial.
 - **Entradas / dependências:** M0-ARQ, S-A1; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§5–6. Aplicar [DESIGN.md](../DESIGN.md).
@@ -16,6 +16,11 @@
 - **Aceite (verificável):** APK instala no Redmi, abre em modo avião e alterna quatro temas. `pnpm verify` verde.
 - **Fora de escopo:** Banco e seleção de PDFs.
 - **Testes:** Validação dos tokens em `pnpm check:design` e instalação fria manual.
+- **Checklist de aceite (Redmi, 2026-12-08):**
+  - [x] APK instalado e tela inicial aberta com o app fechado, em modo avião e com Wi-Fi desligado.
+  - [x] Dia, Tarde, Noite e Meia-noite selecionados. Fundo e marcador conferidos na tela para cada tema.
+  - [x] Meia-noite manteve o fundo preto puro ao fechar e reabrir.
+  - [x] `pnpm verify`, incluindo `pnpm check:design`, e `pnpm eval --ci` passaram.
 
 ### M1-T02 · Persistência da biblioteca
 - **Status:** `todo`

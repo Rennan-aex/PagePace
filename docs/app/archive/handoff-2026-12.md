@@ -57,3 +57,7 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-08 · M0-D2.** A opção 2B manteve só a voz do Android após a otimização do Kokoro (A-055).
   A decisão e os resultados ficaram no relatório. A pergunta 3 foi respondida.
   Próxima tarefa é decidir o destino do PDF importado (M0-D3).
+
+- **2026-12-08 · M0-D3.** PO escolheu guardar uma cópia local do PDF (1A).
+  A-056 e o relatório registram espaço, riscos de acesso e tratamento de falhas. Pergunta 13 respondida.
+  PR #57 integrado em `425eadc`. A etapa seguinte foi M0-ARQ.

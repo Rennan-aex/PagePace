@@ -1,0 +1,185 @@
+:root {
+  font-family: var(--f-ui);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-inline-size: 32rem;
+  margin-inline: auto;
+  padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--s6))
+    calc(var(--safe-area-inset-right, env(safe-area-inset-right, 0px)) + var(--s6))
+    calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--s6))
+    calc(var(--safe-area-inset-left, env(safe-area-inset-left, 0px)) + var(--s6));
+}
+
+h1 {
+  font-family: var(--f-title);
+  margin: 0 0 var(--s6);
+}
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--s2) 0 0;
+  border: 0;
+}
+
+legend {
+  font-weight: 700;
+  padding: 0;
+}
+
+#themes {
+  display: grid;
+  gap: var(--s2);
+}
+
+label {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap);
+  gap: var(--s3);
+  padding-inline: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+label:has(:checked) {
+  border-color: var(--amber-ink);
+}
+
+input {
+  appearance: none;
+  flex: 0 0 auto;
+  margin: 0;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+input:checked::before {
+  content: "";
+  inline-size: var(--s3);
+  block-size: var(--s3);
+  border-radius: 50%;
+  background: var(--amber-ink);
+}
+
+input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: var(--s1);
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s4);
+  background:
+    repeating-radial-gradient(
+      ellipse at 15% 120%,
+      transparent 0 var(--s5),
+      var(--brand-contour) var(--s5) var(--s6)
+    ),
+    var(--hot);
+  color: var(--on-amber);
+  pointer-events: none;
+  font: 700 2rem var(--f-title);
+  animation: open-app 250ms ease-out 250ms both;
+}
+
+.splash-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 108px;
+  block-size: 108px;
+  border-radius: var(--r-dlg);
+}
+
+.brand {
+  display: grid;
+  gap: 5px;
+}
+
+.brand div {
+  display: flex;
+  gap: 5px;
+}
+
+.brand i {
+  block-size: 14px;
+  inline-size: var(--left);
+  background: var(--brand-paper);
+  border-radius: var(--r-field);
+}
+
+.brand i + i {
+  inline-size: var(--right);
+}
+
+.brand div:nth-child(1) {
+  --left: 30px;
+  --right: 55px;
+  opacity: 0.4;
+}
+
+.brand div:nth-child(2) {
+  --left: 52px;
+  --right: 33px;
+  opacity: 0.6;
+}
+
+.brand div:nth-child(3) {
+  --left: 90px;
+}
+
+.brand div:nth-child(4) {
+  --left: 26px;
+  --right: 59px;
+  opacity: 0.6;
+}
+
+.brand div:nth-child(5) {
+  --left: 43px;
+  --right: 42px;
+  opacity: 0.4;
+}
+
+@keyframes open-app {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .splash {
+    background: var(--brand-black);
+    color: var(--brand-paper);
+  }
+
+  .splash-mark {
+    background: var(--hot);
+  }
+
+  .brand {
+    scale: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    display: none;
+  }
+}

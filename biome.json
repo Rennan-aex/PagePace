@@ -8,6 +8,8 @@
       "!**/.opencode",
       "!**/corpus",
       "!**/apps/spikes",
+      "!!**/apps/reader/dist",
+      "!!**/apps/reader/android",
       "!**/*.md",
       "!**/packages/extractor/spikes"
     ]

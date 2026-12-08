@@ -5,6 +5,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | chave | pt-BR | en |
 |---|---|---|
 | **Navegação e geral** | | |
+| `app.name` | PagePace | PagePace |
 | `nav.home` | Início | Home |
 | `nav.notes` | Notas | Notes |
 | `nav.settings` | Configurações | Settings |
