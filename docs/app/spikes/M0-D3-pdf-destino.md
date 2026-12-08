@@ -1,6 +1,6 @@
 # M0-D3 · Destino do PDF importado
 
-**2026-12-08 · Proposta para a pergunta 13.** A escolha do padrão depende da resposta do PO.
+**2026-12-08 · Pergunta 13 respondida.** O PO escolheu 1A, guardar uma cópia no PagePace (A-056).
 
 ## Espaço
 
@@ -24,8 +24,8 @@ O PagePace guardaria o endereço do arquivo e uma permissão de leitura que, qua
 
 Se perder acesso, a proposta é manter a entrada, as anotações e a posição e pedir que o usuário selecione o mesmo PDF novamente. Se o arquivo foi apagado, é preciso recuperá-lo ou encontrar uma cópia. O vínculo economiza o espaço da duplicação, mas a abertura ainda pode exigir espaço para dados extraídos ou temporários.
 
-## Recomendação
+## Decisão
 
-**A, guardar uma cópia.** Ela permite retomar a leitura das páginas originais mesmo quando o arquivo de origem some ou perde a permissão. **B** é a opção se economizar espaço em acervos grandes for mais importante que abrir sempre sem depender do original. O caso de 10 GB extras é uma estimativa, e os fluxos de falha e recuperação ficam para validação após a escolha.
+**1A, guardar uma cópia.** Ela permite retomar a leitura das páginas originais mesmo quando o arquivo de origem some ou perde a permissão. Os 10 GB extras são uma estimativa para o acervo do exemplo. Na implementação, validar a abertura depois de mover ou apagar o original e conferir que falta de espaço e gravação interrompida deixam a biblioteca sem uma entrada incompleta.
 
 A pausa com contexto e a trilha interativa seguem no M2. A decisão sobre reconhecimento de texto em várias páginas (OCR em lote) segue no M4.

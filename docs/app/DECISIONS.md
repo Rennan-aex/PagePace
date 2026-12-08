@@ -139,12 +139,12 @@
 **Decisão** Usar só a voz padrão do Android, via `TextToSpeech`. O Kokoro mais rápido na rodada levou cerca de 7 s para gerar cerca de 2 s de áudio, após carregar o motor. Isso prejudica o início e a continuidade da leitura.
 **Consequências** Usar os intervalos de `onRangeStart` quando o motor os informar, inclusive grupos de palavras. Quando faltarem, reproduzir sem destaque sincronizado. O teste sem rede vale para a voz local instalada no Redmi. [Medições e limites](spikes/M0-D2-tts.md)
 
-## A decidir
-Ver `OPEN-QUESTIONS.md`.
-
-### A-056 · Destino do PDF importado · proposta · 2026-12-08
+### A-056 · Cópia local do PDF importado · aceita · 2026-12-08
 
 **Contexto** M0-D3 decide como reabrir o PDF original. S-A5 separou os dados da biblioteca do conteúdo extraído. S-A8(e) estimou a integração da permissão persistente.
 **Alternativas** 1A guarda uma cópia, com 10 GB extras para 1.000 PDFs de 10 MB. 1B mantém o vínculo com 0 GB extras em cópias permanentes. Ambas usam espaço para os dados do livro.
-**Proposta** 1A, para reabrir o PDF mesmo quando o original fica inacessível. Aguardando a escolha do PO na pergunta 13.
-**Consequências** Em 1A, falta de espaço pode impedir a importação e desinstalar remove a cópia interna. Em 1B, mover ou apagar o original, perder a permissão ou ficar sem acesso à origem pode interromper a leitura e exigir nova seleção. [Comparação e recuperação](spikes/M0-D3-pdf-destino.md)
+**Decisão** O PO escolheu 1A na pergunta 13. Guardar uma cópia na pasta permanente do PagePace para reabrir o PDF mesmo quando o original fica inacessível.
+**Consequências** Falta de espaço pode impedir a importação. Avisar e descartar a cópia parcial antes de registrar o livro. Limpar os dados ou desinstalar o app remove a cópia interna. Com 1B, perder o acesso à origem poderia interromper a leitura e exigir nova seleção. [Comparação e recuperação](spikes/M0-D3-pdf-destino.md)
+
+## A decidir
+Ver `OPEN-QUESTIONS.md`.

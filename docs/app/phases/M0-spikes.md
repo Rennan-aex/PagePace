@@ -111,13 +111,13 @@
 - **Aceite:** ADR com a escolha e o porquê; OPEN-QUESTIONS 3 respondida.
 - [x] **Resultado (2026-12-08):** voz padrão do Android (A-055) pela condição da opção 2B. As variantes testadas do Kokoro reduziram o custo, mas ainda ficaram abaixo da velocidade de reprodução no Redmi. Pergunta 3 respondida.
 
-### M0-D3 · Destino do PDF importado (copiar × referenciar) · `blocked`
+### M0-D3 · Destino do PDF importado (copiar × referenciar) · `done`
 - **Depende de:** S-A5 (custo de espaço do armazenamento), S-A8(e) (permissão persistente de leitura).
 - **Quem faz:** agente (propõe com números) + PO (decide).
 - **O que é:** decidir **copiar o PDF para o armazenamento do app ou só referenciar o arquivo de origem**, com o **custo de espaço para bibliotecas grandes** (uma biblioteca de 1.000 livros de 10 MB: 10 GB copiando × 0 GB referenciando) e as consequências de cada caminho (arquivo que some do original, permissão que o Android pode revogar, espaço livre no aparelho).
 - **Onde fica:** entrada em `docs/app/DECISIONS.md` (nova ADR) + nota em `docs/app/spikes/M0-D3-pdf-destino.md`.
 - **Aceite:** ADR com alternativas, custo de espaço e consequências; OPEN-QUESTIONS 13 respondida.
-- **Estado:** comparação em A-056 e no relatório. Falta a escolha do PO na pergunta 13.
+- [x] **Resultado:** o PO escolheu 1A, guardar uma cópia no PagePace. Comparação em A-056 e no relatório. Pergunta 13 respondida.
 
 ### M0-ARQ · Arquitetura final e planos M1–M6 · `todo`
 - **Depende de:** S-A1 a S-A8, M0-D1, M0-D2, M0-D3.

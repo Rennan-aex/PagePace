@@ -1,12 +1,11 @@
 # STATE: app
 
 - **Fase atual:** planejamento. **S-A6 (OCR no aparelho)** concluída em 2026-12-05 (PR #42), **2ª correção do zoom do S-A3** em 2026-12-06 (PR #45 squash `448454e`: zoom 4× + camada de texto por `transform`, ver Handoff) e a **1ª correção** no PR #43 (squash `c6bf694`); M0-T01 fechou o plano (PR #31).
-- **Próxima tarefa (copiada em 2026-12-08):** M0-D3 (destino do PDF importado). Depende de S-A5 e S-A8(e). O agente propõe com números e o PO decide se importa uma cópia para o app ou só referencia a origem. Comparar espaço para bibliotecas grandes (1.000 livros de 10 MB usam mais 10 GB com cópia), arquivo movido ou removido, permissão revogada e falta de espaço. Aceite: ADR com alternativas, custo e consequências, nota em `spikes/M0-D3-pdf-destino.md` e pergunta 13 respondida.
-- **Estado da M0-D3:** `blocked` pela escolha do PO entre copiar e manter o vínculo (pergunta 13).
+- **Próxima tarefa (copiada em 2026-12-08):** M0-ARQ (arquitetura final e planos M1–M6). Agente consolida com revisão do PO. Depende de S-A1 a S-A8 e M0-D1 a M0-D3. Consolidar as decisões do M0 em `DECISIONS.md`, atualizar `ARCHITECTURE.md` (camadas, linguagens, fronteiras, plano B, armazenamento) e planejar M1–M6 em `phases/` com os modelos `docs/templates/PHASE.md` e `TASK.md`, citando `DESIGN.md` e `TELAS-*.md` nas tarefas. Alterar o ROADMAP só se uma decisão mudar um marco. Aceite: `pnpm verify` verde, todos os relatórios S-A*, perguntas do M0 (1, 2, 3, 11, 12, 13) fechadas e critérios de saída mensuráveis para M1–M6.
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M0-D3 (2026-12-08):** comparação e recomendação registradas na proposta A-056 e no relatório. Após a resposta, registrar a escolha na pergunta 13 e em A-056, marcar a tarefa como concluída e rodar `pnpm verify`.
+- **M0-D3 concluída (2026-12-08):** PO escolheu 1A, guardar uma cópia local do PDF (A-056). Pergunta 13 respondida. Próxima sessão: ler M0-ARQ em `phases/M0-spikes.md`.
 - **M0-D2 concluída (2026-12-08, PR #56):** só a voz padrão do Android (A-055). O Kokoro quantizado mais rápido levou cerca de 7 s para gerar cerca de 2 s de áudio. Pergunta 3 respondida.
 - **M0-D1 concluída (2026-12-08, PR #55, `0bb3286`):** PO escolheu o programa local para Windows (1B, A-053). Tauri é o primeiro candidato para o M5. Pausa com contexto e trilha interativa seguem no M2. Decisão sobre OCR em lote segue no M4.
 - **S-A8 concluída (2026-12-07, PR #54):** integração incorporada à main (`46386b0`). No Redmi, o PO confirmou Abrir com, Compartilhar, voz Web indisponível e voz padrão do Android audível. O gesto Voltar ainda capturou a alça. Em ~32 s, 2 imagens de OCR em segundo plano sem serviço e 4 com ele. Relatório `spikes/S-A8-integracao.md` e estimativas A-052. A-050 segue em M2 e a decisão sobre OCR em lote segue em M4.
@@ -20,10 +19,9 @@
 - **S-A3 1ª correção (2026-12-06, PR #43 squash `c6bf694`):** âncora da pinça no ponto sob os dedos, canvas pintado em camada oculta (0 quadros em branco em 242 amostras), `cancel()` único que não apaga a imagem e `updateWindow` fora do gesto. Verificado: âncora 1,52×, deslocamento texto×canvas ≤ 0,03 pt, commit mediana 16,7 ms / 0 quadros > 200 ms, 32/32 verificações. Decisão **A-040**; lacuna da âncora em `ux/LACUNAS.md`. Detalhes no PR #43 e em `spikes/S-A3-selecao.md`.
 - **OQ 16 respondida (2026-12-03, opção A — só o Range):** registrada em `OPEN-QUESTIONS.md` item 16 e `DECISIONS.md` **A-037**; commitada e mesclada em 2026-12-05 (PR #41 squash `5572adb`).
 - `phases/M0-spikes.md`: ordem recomendada no topo (S-A1 → S-A2 → S-A3 → S-A6 → S-A5 → S-A4 → S-A7 → S-A8); os critérios de cada spike e as mudanças do M0-T01 estão no próprio arquivo.
-- `OPEN-QUESTIONS.md`: **item 17 aberto para OCR em lote (2A); escolha C do visualizador registrada na A-042**; **item 15 respondido (3A → A-036)**; **item 9 respondido (1C)**; **item 16 respondido (A → A-037)**; itens 11, 13 e 14 como estavam. `ux/LACUNAS.md`: 4 entradas do S-A3 (ícones da barra; seleção atrás da barra — esta **decidida 2B**; âncora da pinça — **decidida 2026-12-06**; **teto do zoom — decidido 4× (1A)**).
+- `OPEN-QUESTIONS.md`: **item 17 aberto para OCR em lote (2A); escolha C do visualizador registrada na A-042**; **item 15 respondido (3A → A-036)**; **item 9 respondido (1C)**; **item 16 respondido (A → A-037)**. `ux/LACUNAS.md`: 4 entradas do S-A3 (ícones da barra; seleção atrás da barra — esta **decidida 2B**; âncora da pinça — **decidida 2026-12-06**; **teto do zoom — decidido 4× (1A)**).
 
 ## Bloqueios / ações do humano (PO)
-- **M0-D3:** responda 1A para guardar uma cópia do PDF ou 1B para manter o vínculo com o original. A escolha fecha a pergunta 13.
 - ~~**S-A6 — configurações de bateria (HyperOS):**~~ **ENCERRADA em 2026-12-06:** o PO confirmou que a opção **"Sem restrições"** aparece no HyperOS pelo caminho Ajustes → Aplicativos → PagePace → Bateria (as duas rodadas do spike foram feitas por `adb` e batem com a UI). Sem ação pendente.
 - **S-A3 Kotlin:** S-A3-K02 validada no Redmi. S-A3-K03 depende do app-base para integrar painel e notas. OCR em lote segue em M4.
 - **S-A3 — primeira e segunda rodada do checklist:** itens 9, 10, 11 (botões) e 13 (zoom esticado) já corrigidos e conferidos no PR #39; a terceira rodada (21–25) vale a pena se der tempo.
@@ -32,9 +30,9 @@
 
 ## Log
 
-- **2026-12-08 · M0-D3.** Comparação de espaço e riscos registrada no relatório e em A-056.
-  Recomendação de cópia na pergunta 13. `pnpm verify` e `pnpm eval --ci` passaram.
-  Próximo: registrar a resposta e concluir M0-D3.
+- **2026-12-08 · M0-D3.** PO escolheu guardar uma cópia local do PDF (1A).
+  A-056 e o relatório registram espaço, riscos de acesso e tratamento de falhas. Pergunta 13 respondida.
+  Próxima tarefa M0-ARQ. Pausa com contexto e trilha interativa no M2. OCR em lote segue para decisão no M4.
 
 - **2026-12-08 · M0-D2.** A opção 2B manteve só a voz do Android após a otimização do Kokoro (A-055).
   A decisão e os resultados ficaram no relatório. A pergunta 3 foi respondida.
