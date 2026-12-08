@@ -87,12 +87,13 @@
 - **Aceite:** **desvio acumulado menor que 1%** em 2 minutos a **800 ppm**; **p95 do desvio por palavra de no máximo 1 quadro** da taxa de atualização medida (o relatório explica a conta: **a 60 Hz um quadro vale 16,7 ms ≈ 22% dos 75 ms** do intervalo de uma palavra a 800 ppm); **nenhum quadro acima de 50 ms**; tabela (máx. 4 colunas) de bundle/montagem das 4 candidatas e escolha proposta.
 - **[x] Resultado (2026-12-07):** no Redmi, a 800 palavras/min, 0,0037% de desvio acumulado, p95 de 8,6 ms para quadros de 16,7 ms e pior quadro de 33,4 ms. As quatro velocidades e montagens estão no relatório. O PO escolheu começar sem biblioteca (1A, A-047).
 
-### S-A8 · Integração Android · `todo`
+### S-A8 · Integração Android · `done`
 - **Depende de:** S-A2, S-A3, S-A6 (cada item usa o que aquele spike deixou pronto).
 - **Quem faz:** agente (testa e classifica) + PO (testes manuais de "Abrir com", compartilhar e TTS no aparelho).
 - **O que é:** (a) **excluir a borda direita do gesto de voltar** para a alça do PDF (CSS/JS; se não der, plugin Kotlin mínimo com `setSystemGestureExclusionRects`); (b) **botão voltar**; (c) **barra de status e tela cheia**; (d) **"Abrir com"** e **compartilhar PDF** importando para a biblioteca; (e) **seletor de arquivos com permissão persistente**, testando também as duas formas de ter o arquivo — **copiar para o armazenamento do app ou só referenciar o original** (custo de espaço para bibliotecas grandes; OPEN-QUESTIONS 13, decisão registrada na **M0-D3**); (f) **TTS: eventos por palavra** (Web Speech API **contra** plugin de TTS do Android); (g) **serviço em segundo plano para o OCR**.
 - **Onde fica o código:** `apps/spikes/s-a8-android/`; relatório em `docs/app/spikes/S-A8-integracao.md`.
 - **Aceite:** **lista objetiva** do que **exige Kotlin** (com **estimativa de linhas** por item, para a A-033) e do que **não exige**; itens (a)–(g) todos testados ou explicitamente marcados como não testados.
+- [x] Relatório com os sete itens, as estimativas para A-033 e os resultados dos testes manuais no Redmi em [S-A8 — Integração no Android](../spikes/S-A8-integracao.md).
 
 ### M0-D1 · Decisão do PC · `todo`
 - **Depende de:** S-A4, S-A5, S-A6 (o que o app realmente usa: SQLite, arquivos, OCR).

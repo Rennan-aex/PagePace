@@ -112,5 +112,11 @@
 **Decisão** Exibir 3, 2 e 1 por 0,5 s cada na primeira reprodução. Usar 0,5 s sem número ao retomar. Manter a tela acesa da contagem ao fim da leitura ativa e liberar ao pausar, terminar ou sair da tela. Ampliar a engrenagem de ajustes com o token `--s6`.
 **Consequências** O protótipo usa a API de tela acesa do WebView sem dependência nova. O sistema pode recusar o pedido em condições como bateria baixa. [Screen Wake Lock](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
 
+### A-052 · Pontes Android medidas na S-A8 · provisória · 2026-12-07
+
+**Contexto** A-033 prevê Kotlin pontual e A-042 já atribui o visualizador padrão ao Android nativo.
+**Decisão** Classificar voltar e barras como integração pelos recursos do Capacitor. Reservar pontes Android para a exclusão da borda quando necessária, os PDFs recebidos, a permissão persistente e, conforme o marco responsável, os eventos de voz e o serviço de OCR.
+**Limites** O comparativo curto usa um Redmi. Motor de voz em M0-D2, cópia ou referência em M0-D3, pausa com contexto e trilha interativa no M2, OCR em lote no M4. Estado dos testes e estimativas em [S-A8](spikes/S-A8-integracao.md).
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

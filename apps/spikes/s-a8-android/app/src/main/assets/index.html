@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="probe.css" />
+    <title></title>
+  </head>
+  <body class="t-dia">
+    <main id="home">
+      <h1 data-label="title"></h1>
+      <button id="reader" data-label="reader"></button>
+      <button id="pick" data-label="pick"></button>
+      <button id="check" data-label="check"></button>
+      <button id="webSpeech" data-label="webSpeech"></button>
+      <button id="androidSpeech" data-label="androidSpeech"></button>
+      <button id="ocr" data-label="ocr"></button>
+      <button id="ocrService" data-label="ocrService"></button>
+      <h2 data-label="library"></h2>
+      <ul id="imports" aria-live="polite"></ul>
+      <pre id="reports" aria-live="polite"></pre>
+    </main>
+    <section id="reading" hidden>
+      <button id="back" data-label="back"></button>
+      <label><input id="exclusion" type="checkbox" /> <span data-label="exclusion"></span></label>
+      <button id="fullscreen" data-label="fullscreen"></button>
+      <div id="handle" aria-hidden="true"><div></div></div>
+    </section>
+    <script src="labels.js"></script>
+    <script src="ocr/tesseract.min.js"></script>
+    <script src="probe.js"></script>
+  </body>
+</html>
