@@ -20,6 +20,7 @@
 - **Respostas do PO (2026-12-03):** checklist do S-A3 (16 ok + itens 9/10/11 e 13 com problema → corrigidos), **1C** (página cruzada), **2B** (seleção atrás da barra) e **3A** (teto 500 MB → A-036).
 
 ## Bloqueios / ações do humano (PO)
+- **PR #53:** pronto para revisão. A consulta ao `verify` do GitHub atingiu o tempo limite da conexão. Na próxima sessão, conferir o resultado antes de mesclar. Os testes locais passaram.
 - ~~**S-A6 — configurações de bateria (HyperOS):**~~ **ENCERRADA em 2026-12-06:** o PO confirmou que a opção **"Sem restrições"** aparece no HyperOS pelo caminho Ajustes → Aplicativos → PagePace → Bateria (as duas rodadas do spike foram feitas por `adb` e batem com a UI). Sem ação pendente.
 - **S-A3 Kotlin:** S-A3-K02 validada no Redmi. S-A3-K03 depende do app-base para integrar painel e notas. OCR em lote segue em M4.
 - **S-A3 — primeira e segunda rodada do checklist:** itens 9, 10, 11 (botões) e 13 (zoom esticado) já corrigidos e conferidos no PR #39; a terceira rodada (21–25) vale a pena se der tempo.
