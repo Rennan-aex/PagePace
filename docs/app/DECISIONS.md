@@ -76,5 +76,30 @@
 **Resultado** Phobos por etapas: 373,7 ms/página e 512,4 MB sozinho, 422,4 ms/página e 633,8 MB junto da rolagem. Rebus por etapas: 32,3 ms/página e 328,2 MB. O cache persistido de Phobos teve pico de 245 MB.
 **Consequências** Tratar a concorrência como pendente de nova medição na integração com o visualizador Kotlin da A-042. O resultado mede a combinação com PDF.js e mantém o teto de 300 MB. OCR em lote segue para M4.
 
+### A-046 · Comparativo de interface da S-A7 · aceita para o protótipo · 2026-12-07
+
+**Contexto** Medir o custo de montar a mesma interface no WebView do Android.
+**Decisão** Isolar no protótipo Preact 10.29.4 (1,56 MB), Solid 1.9.20 (1,08 MB) e Svelte 5.56.4 (2,87 MB), todos MIT e com tamanhos descompactados do registro npm. Preact e Solid têm saída para navegador. Svelte compila a interface para JavaScript de navegador. Vite 8.4.1 (MIT, 2,58 MB) segue A-034.
+**Consequências** Versões fixas e lockfile próprio. O pacote de teste Android reutiliza a casca Capacitor 9.0.0 (MIT, A-034). A montagem sem biblioteca serve de referência. A escolha da biblioteca do app fica com o PO após a medição.
+
+### A-047 · Biblioteca de interface do app · aceita · 2026-12-07
+
+**Contexto** No Redmi, a S-A7 passou a 800 palavras/min. Na rodada que embasou a escolha, as quatro montagens da tela parada tiveram medianas de 5,1 a 5,8 ms e p95 de 11,2 a 13,6 ms.
+**Decisão** O PO escolheu 1A na pergunta 12. O app começa com HTML, CSS e TypeScript sem biblioteca de interface. A referência empatou com Solid na mediana da montagem e teve o menor pacote compactado.
+**Consequências** Preact, Solid e Svelte ficam só no comparativo do protótipo. O teste cobre uma tela estática. Resultados e limites em `spikes/S-A7-jitter.md`.
+
+### A-048 · Tela cheia durante a leitura dinâmica no Android · aceita · 2026-12-07
+
+**Contexto** O PO pediu que só a palavra apareça durante a leitura.
+**Decisão** Usar `SystemBars`, disponível no Capacitor já instalado, para ocultar as barras do Android durante a contagem, antes da primeira palavra. A pausa e a saída da tela restauram as barras. Os controles respeitam as áreas reservadas nas bordas quando as barras estão visíveis.
+**Consequências** O protótipo preserva o centro com a tela inteira disponível. O Android ainda permite revelar as barras por gestos do sistema. [Capacitor](https://capacitorjs.com/docs/v8/apis/system-bars) · [Android](https://developer.android.com/develop/ui/views/layout/immersive).
+
+### A-049 · Contexto e controles do leitor dinâmico pausado · aceita · 2026-12-07
+
+**Contexto** O PO pediu palavras do mesmo tamanho com o esmaecimento partindo do centro, ícones alinhados nos botões e mais espaço abaixo dos controles.
+**Decisão** Usar 40 px em todas as palavras no tamanho padrão. As vizinhas imediatas nas quatro direções ficam a 30% de opacidade e as demais a 10%. Usar ícones centrados, botão de reprodução circular de 52 dp e margem inferior de 20 dp além da área reservada pelo Android (token `--s5`).
+**Limites do trecho** Mostrar apenas as palavras que pertencem ao trecho atual. No início e no fim, as posições vazias preservam a posição da palavra atual.
+**Consequências** A primeira contagem visível é de 3 a 1. Se for interrompida antes de começar a leitura, pode ser vista ao tentar de novo. As retomadas seguem com a espera de 1 s prevista na tela. A navegação pela trilha entra com os trechos reais do leitor.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.
