@@ -1,11 +1,12 @@
 # STATE: app
 
 - **Fase atual:** planejamento. **S-A6 (OCR no aparelho)** concluída em 2026-12-05 (PR #42), **2ª correção do zoom do S-A3** em 2026-12-06 (PR #45 squash `448454e`: zoom 4× + camada de texto por `transform`, ver Handoff) e a **1ª correção** no PR #43 (squash `c6bf694`); M0-T01 fechou o plano (PR #31).
-- **Próxima tarefa:** M0-D2 (decisão da voz, copiada do M0 em 2026-12-08). Depende de S-A8(f). O agente propõe e o PO decide o motor de voz a partir do comparativo entre Web Speech e o plugin de voz do Android (motor padrão, sincronia por palavra e voz sem internet). Aceite: decisão e justificativa em `DECISIONS.md`, nota em `spikes/M0-D2-tts.md` e pergunta 3 respondida.
+- **Tarefa atual:** M0-D2 (decisão da voz). O PO escolheu 1B em 2026-12-08: comparar a voz padrão do Android com uma alternativa local antes de escolher o motor. Kokoro é o candidato à comparação. Aceite: decisão final e justificativa em `DECISIONS.md`, nota em `spikes/M0-D2-tts.md` e pergunta 3 respondida.
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M0-D1 concluída (2026-12-08):** PO escolheu o programa local para Windows (1B, A-053). Tauri é o primeiro candidato para o M5. Pausa com contexto e trilha interativa seguem no M2. Decisão sobre OCR em lote segue no M4. Próxima tarefa: M0-D2.
+- **Sessão iniciada em M0-D2 (2026-12-08):** PO escolheu 1B. Próximo: conferir o Android conectado com `adb devices` e preparar comparação local com Kokoro. `pnpm verify` passou com acesso à rede local.
+- **M0-D1 concluída (2026-12-08, PR #55, `0bb3286`):** PO escolheu o programa local para Windows (1B, A-053). Tauri é o primeiro candidato para o M5. Pausa com contexto e trilha interativa seguem no M2. Decisão sobre OCR em lote segue no M4.
 - **S-A8 concluída (2026-12-07, PR #54):** integração incorporada à main (`46386b0`). No Redmi, o PO confirmou Abrir com, Compartilhar, voz Web indisponível e voz padrão do Android audível. O gesto Voltar ainda capturou a alça. Em ~32 s, 2 imagens de OCR em segundo plano sem serviço e 4 com ele. Relatório `spikes/S-A8-integracao.md` e estimativas A-052. A-050 segue em M2 e a decisão sobre OCR em lote segue em M4.
 - **Adendo da S-A7 concluído (2026-12-07):** pausa configurável e trilha com palavra fixa no centro registradas para M2 (A-050). No Redmi passaram linha única, engrenagem, contagem de 1,5 s/0,5 s e tela acesa com limite temporário de 10 s (A-051). A 800 palavras/min, 0,0036% de desvio acumulado, p95 de 8,6 ms e pior quadro de 33,3 ms. Próxima tarefa S-A8.
 - **S-A7 concluída (2026-12-07, PR #52):** PO escolheu começar sem biblioteca (1A, A-047). A-049 validada no Redmi, incluindo os limites do trecho. A rodada final a 800 palavras/min passou (0,0036% de desvio, p95 de 8,6 ms, pior quadro de 33,5 ms), com quatro montagens. A trilha interativa entra no M2. Próxima tarefa S-A8. OCR em lote segue em M4.
@@ -19,7 +20,6 @@
 - `phases/M0-spikes.md`: ordem recomendada no topo (S-A1 → S-A2 → S-A3 → S-A6 → S-A5 → S-A4 → S-A7 → S-A8); os critérios de cada spike e as mudanças do M0-T01 estão no próprio arquivo.
 - `OPEN-QUESTIONS.md`: **item 17 aberto para OCR em lote (2A); escolha C do visualizador registrada na A-042**; **item 15 respondido (3A → A-036)**; **item 9 respondido (1C)**; **item 16 respondido (A → A-037)**; itens 11, 13 e 14 como estavam. `ux/LACUNAS.md`: 4 entradas do S-A3 (ícones da barra; seleção atrás da barra — esta **decidida 2B**; âncora da pinça — **decidida 2026-12-06**; **teto do zoom — decidido 4× (1A)**).
 - `pnpm verify` verde (1406 testes) depois de todas as mudanças; em `packages/` nada foi criado (spikes só em `apps/spikes/`); nenhum PDF no git.
-- **Respostas do PO (2026-12-03):** checklist do S-A3 (16 ok + itens 9/10/11 e 13 com problema → corrigidos), **1C** (página cruzada), **2B** (seleção atrás da barra) e **3A** (teto 500 MB → A-036).
 
 ## Bloqueios / ações do humano (PO)
 - ~~**S-A6 — configurações de bateria (HyperOS):**~~ **ENCERRADA em 2026-12-06:** o PO confirmou que a opção **"Sem restrições"** aparece no HyperOS pelo caminho Ajustes → Aplicativos → PagePace → Bateria (as duas rodadas do spike foram feitas por `adb` e batem com a UI). Sem ação pendente.
