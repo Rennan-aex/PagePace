@@ -141,3 +141,10 @@
 
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.
+
+### A-056 · Destino do PDF importado · proposta · 2026-12-08
+
+**Contexto** M0-D3 decide como reabrir o PDF original. S-A5 separou os dados da biblioteca do conteúdo extraído. S-A8(e) estimou a integração da permissão persistente.
+**Alternativas** 1A guarda uma cópia, com 10 GB extras para 1.000 PDFs de 10 MB. 1B mantém o vínculo com 0 GB extras em cópias permanentes. Ambas usam espaço para os dados do livro.
+**Proposta** 1A, para reabrir o PDF mesmo quando o original fica inacessível. Aguardando a escolha do PO na pergunta 13.
+**Consequências** Em 1A, falta de espaço pode impedir a importação e desinstalar remove a cópia interna. Em 1B, mover ou apagar o original, perder a permissão ou ficar sem acesso à origem pode interromper a leitura e exigir nova seleção. [Comparação e recuperação](spikes/M0-D3-pdf-destino.md)
