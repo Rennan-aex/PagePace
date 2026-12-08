@@ -51,7 +51,7 @@ PDFs are made for print, not for deep reading. On a phone they are worse: zoom, 
 | **Repeated headers** — running heads, footers and page numbers repeat inside the text flow | Repeated regions are removed from the flow, and side regions stay out of the body |
 
 > [!NOTE]
-> **Status:** the extractor (`packages/extractor`, phases E0–E10) and the segmenter (`packages/segmenter`, phase SEG) are complete and tested. The reading app (`apps/reader`) has **not started** — it is planned as milestones M0–M6. Today PagePace is a library and a CLI.
+> **Estado atual.** O PagePace já extrai o conteúdo estruturado de PDFs e segmenta frases e palavras em português e inglês. A biblioteca e a ferramenta de linha de comando estão disponíveis. O M0 concluiu os protótipos e o plano do leitor. A implementação do app começa no M1.
 
 > [!IMPORTANT]
 > **No copyrighted PDF in this repository.** Public test PDFs are downloaded by a script, never committed; the only committed PDFs are the two CC BY 4.0 SciELO articles in `corpus/vendored/`. Copyrighted books live **outside** the repository, in the folder named by `CORPUS_PRIVATE_DIR`. Never attach a copyrighted PDF or its text to a commit, issue or pull request.
@@ -201,7 +201,7 @@ PagePace/
 │   ├── segmenter/          deterministic sentences and words, pt and en
 │   ├── eval/               corpus runner, metrics and the baseline gate
 │   └── cli/                pagepace extract · inspect · explain-page · eval
-├── 📱 apps/                the reading app — planned, not started
+├── 📱 apps/spikes/         protótipos do leitor e das integrações do Android
 ├── 📚 corpus/              manifest, goldens, sentences, vendored CC BY PDFs
 ├── 📖 docs/                planning, phases, ADRs and the workflow
 ├── 🧪 tests/manual/        visual checklists a human runs at milestone ends
@@ -214,21 +214,29 @@ PagePace/
 
 ## 🗺️ Roadmap
 
-- [x] **Extractor** — phases E0–E10 closed: seven layers, typed blocks, inline styles, cross-page joins, footnotes, confidence and flags
-- [x] **Segmenter** — phase SEG closed: deterministic sentences and words for Portuguese and English
-- [ ] **M0 · Spikes and architecture** — decide desktop target (site vs. local), storage and TTS; write the phase plans for M1–M6
-- [ ] **M1 · App shell** — TypeScript + Capacitor project, library, add a PDF → extract (streaming) → save the `Book`; themes
-- [ ] **M2 · Dynamic reading (phone)** — preparation screen, word by word with ORP and proportional pace, sentence/paragraph/page chunks, controls, pause, save position
-- [ ] **M3 · Normal reading + annotations** — paginator, subpages, highlight/underline/annotation, autosave, focus ruler, correction screen
-- [ ] **M4 · Desktop** — two-page layout, bottom context while reading, shortcuts, annotation hover
-- [ ] **M5 · TTS** — TTS adapter, word highlighting, speed; evaluate a local voice
-- [ ] **M6 · Extras** — OCR, pacer-fade, optional Bionic, Markdown export of annotations, sync
+- [x] **Extrator e segmentador.** Extração em sete etapas, texto com estrutura e estilos, frases e palavras em português e inglês.
+- [x] **M0 · Protótipos e arquitetura.** Experimentos no Android, decisões de armazenamento, PDF, Windows e voz, e planos de M1 a M6.
+- [ ] **M1 · Base do Android.** Biblioteca, temas, cópia local do PDF, extração por etapas e cache do livro.
+- [ ] **M2 · Leitura dinâmica.** Palavra por palavra com ritmo ajustável, trechos por frase, parágrafo ou página, pausa com contexto, trilha interativa e retomada.
+- [ ] **M3 · PDF original e anotações.** Visualizador nativo, zoom e seleção no Android compatível, destaques, notas e correções do texto extraído.
+- [ ] **M4 · Reconhecimento de texto em imagens (OCR).** Progresso, cancelamento e seleção em PDF escaneado. A decisão sobre OCR em lote será tomada após as medições do M4.
+- [ ] **M5 · Windows.** Programa instalado com arquivos e banco locais, atalhos e controles de leitura para computador.
+- [ ] **M6 · Voz e extras.** Voz padrão do Android com destaque quando houver informação de tempo, pacer-fade, avaliação do Bionic, exportação Markdown e definição da sincronização.
 
-The app milestones are defined in [docs/app/ROADMAP.md](docs/app/ROADMAP.md); each one will be broken into phases and atomic tasks during M0.
+Cada fase do app tem tarefas e critérios de saída no [roadmap do app](docs/app/ROADMAP.md).
 
 ---
 
 ## 🛠️ How it is built
+
+| Situação | Tecnologias e uso |
+|---|---|
+| **Em uso no extrator** | TypeScript, Node.js e pnpm. PDF.js lê o PDF para a extração. Tesseract.js oferece OCR opcional pela linha de comando. Vitest e Biome apoiam testes e verificações de código. |
+| **Em uso nos protótipos do M0** | Vite e Capacitor para executar a interface no Android. Os testes no Redmi incluíram o visualizador em Kotlin, SQLite para a biblioteca, Tesseract.js em WebAssembly e a voz padrão do Android. |
+| **Definidas para o app** | HTML, CSS e TypeScript sem biblioteca de interface, com Vite e Capacitor no Android. SQLite para metadados, notas e posições, com o conteúdo estruturado e o PDF em arquivos locais. Kotlin para o visualizador nativo e as integrações Android necessárias. |
+| **A validar na fase correspondente** | M4 compara as opções de OCR em lote. M5 avalia Tauri primeiro, com Electron como alternativa. M6 integra a voz padrão do Android por `TextToSpeech`. |
+
+As fronteiras entre o extrator, a interface e as integrações estão na [arquitetura do app](docs/app/ARCHITECTURE.md).
 
 | Pillar | In practice | Where |
 |---|---|---|

@@ -21,7 +21,7 @@
 - **Status:** `todo`
 - **Requisitos:** A-018, A-042, A-043, A-052.
 - **Objetivo:** Expor a seleção do componente Kotlin ao painel TypeScript.
-- **Entradas / dependências:** M3-T01, S-A3-K03; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §§2–3. Aplicar [DESIGN.md](../DESIGN.md).
+- **Entradas / dependências:** M3-T01 e protótipo S-A3-K02. Continua a integração prevista em S-A3-K03. [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §§2–3. Aplicar [DESIGN.md](../DESIGN.md).
 - **Passos sugeridos:** Traduzir coordenadas e eventos · ligar painel e gesto de voltar · conferir seleção e cópia.
 - **Aceite (verificável):** No Android 15, texto copiado e caixas correspondem ao destaque antes/depois de zoom e rolagem. Matriz registra comportamento visível em Android 8–14.
 - **Fora de escopo:** Persistir notas e OCR.

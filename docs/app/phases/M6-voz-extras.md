@@ -27,17 +27,27 @@
 - **Fora de escopo:** Estimativas de tempo para motores sem intervalos.
 - **Testes:** Testes de intervalo, ausência de evento e cancelamento. Conferir visualmente com uma voz compatível.
 
-### M6-T03 · Pacer-fade e prova de Bionic
+### M6-T03 · Pacer-fade
 - **Status:** `todo`
-- **Requisitos:** A-032; pergunta 7.
-- **Objetivo:** Adicionar pacer-fade e validar convivência de Bionic e letra de foco.
+- **Requisitos:** A-032; marco M6.
+- **Objetivo:** Adicionar pacer-fade como modo de exibição da leitura dinâmica.
 - **Entradas / dependências:** M2-T04; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §§1, 3–4 e [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §3. Aplicar [DESIGN.md](../DESIGN.md).
-- **Passos sugeridos:** Implementar pacer-fade · ensaiar Bionic com e sem foco · registrar resultado e incluir opção se aprovada.
-- **Aceite (verificável):** Pacer-fade preserva palavra, ritmo e posição. Comparação com o ORP documentada e decisão sobre Bionic registrada.
-- **Fora de escopo:** Bionic no leitor PDF.
+- **Passos sugeridos:** Definir o comportamento visual da transição · ligar o modo ao relógio existente · verificar redução de animações.
+- **Aceite (verificável):** Pacer-fade preserva palavra, ritmo e posição ao trocar de modo. Reduzir animações usa transição sem fade.
+- **Fora de escopo:** Bionic e voz.
 - **Testes:** Testes de troca de modo e ritmo. Checklist visual no celular com palavras curtas e longas.
 
-### M6-T04 · Exportar notas para Markdown
+### M6-T04 · Avaliar Bionic e letra de foco
+- **Status:** `todo`
+- **Requisitos:** A-032; pergunta 7.
+- **Objetivo:** Validar se Bionic pode ser oferecido no pacer sem prejudicar a letra de foco.
+- **Entradas / dependências:** M6-T03; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §§3–4. Aplicar [DESIGN.md](../DESIGN.md).
+- **Passos sugeridos:** Montar variações com e sem letra de foco · comparar em trechos com palavras curtas e longas · registrar resultado e incluir opção se aprovada.
+- **Aceite (verificável):** Comparação com o ORP documentada e decisão sobre Bionic registrada. Se aprovado, a opção preserva a posição da letra de foco.
+- **Fora de escopo:** Bionic no leitor PDF.
+- **Testes:** Conferência no celular com a letra de foco ligada e desligada. Teste de posicionamento se a opção entrar.
+
+### M6-T05 · Exportar notas para Markdown
 - **Status:** `todo`
 - **Requisitos:** A-019, A-031.
 - **Objetivo:** Gerar um arquivo de notas portátil a partir da biblioteca local.
@@ -47,11 +57,11 @@
 - **Fora de escopo:** Envio automático, conta ou nuvem.
 - **Testes:** Teste com caracteres especiais e notas vazias. Abrir a exportação gerada no dispositivo.
 
-### M6-T05 · Definir sincronização
+### M6-T06 · Definir sincronização
 - **Status:** `todo`
 - **Requisitos:** A-031, A-053; marco M6.
 - **Objetivo:** Escolher com o PO o escopo da sincronização.
-- **Entradas / dependências:** M5-T04 e M6-T04; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§3–4. Aplicar [DESIGN.md](../DESIGN.md).
+- **Entradas / dependências:** M5-T04 e M6-T05; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§3–4. Aplicar [DESIGN.md](../DESIGN.md).
 - **Passos sugeridos:** Listar dados candidatos e limites · desenhar casos de conflito, remoção e perda de rede · registrar decisão e quebrar eventual implementação em tarefas.
 - **Aceite (verificável):** Decisão explícita identifica dados, forma de transportar, resolução de conflito e o que a pessoa pode escolher. Se aprovada, plano inclui teste offline e restauração entre dois dispositivos.
 - **Fora de escopo:** Implementar conta, servidor ou copiar arquivos antes da decisão.
