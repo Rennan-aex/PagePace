@@ -28,15 +28,14 @@ body {
   font: 40px Arial, Helvetica, sans-serif;
 }
 
-#word {
+.center-word {
   max-width: 100cqw;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.neighbors,
-.other-line {
+.neighbors {
   overflow: hidden;
   white-space: nowrap;
 }
@@ -51,18 +50,12 @@ body {
   justify-content: flex-end;
 }
 
-.neighbors span,
-.other-line {
+.neighbors span {
   opacity: 0.1;
 }
 
-.neighbors .near {
+.passage .near {
   opacity: 0.3;
-}
-
-.other-line {
-  min-height: 1em;
-  text-align: center;
 }
 
 .toolbar {
@@ -80,6 +73,7 @@ body {
 
 .bottom {
   bottom: var(--reader-bottom-inset);
+  padding-block-end: var(--s5);
   display: grid;
   justify-items: center;
 }
@@ -112,8 +106,12 @@ progress::-webkit-progress-value {
 }
 
 button {
-  min-width: 48px;
-  min-height: 48px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   border: 1.5px solid var(--ink);
   border-radius: 26px;
   background: var(--bg);
@@ -122,9 +120,24 @@ button {
 }
 
 #play {
-  min-height: 52px;
+  width: 52px;
+  height: 52px;
   background: var(--hot);
   color: var(--on-amber);
+}
+
+.control-icon {
+  width: var(--s5);
+  height: var(--s5);
+  background: currentColor;
+}
+
+.play-icon {
+  clip-path: polygon(30% 10%, 90% 50%, 30% 90%);
+}
+
+.back-icon {
+  clip-path: polygon(10% 50%, 45% 15%, 52% 22%, 29% 45%, 90% 45%, 90% 55%, 29% 55%, 52% 78%, 45% 85%);
 }
 
 .countdown:not([hidden]) {

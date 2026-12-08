@@ -94,5 +94,11 @@
 **Decisão** Usar `SystemBars`, disponível no Capacitor já instalado, para ocultar as barras do Android durante a contagem, antes da primeira palavra. A pausa e a saída da tela restauram as barras. Os controles respeitam as áreas reservadas nas bordas quando as barras estão visíveis.
 **Consequências** O protótipo preserva o centro com a tela inteira disponível. O Android ainda permite revelar as barras por gestos do sistema. [Capacitor](https://capacitorjs.com/docs/v8/apis/system-bars) · [Android](https://developer.android.com/develop/ui/views/layout/immersive).
 
+### A-049 · Contexto e controles do leitor dinâmico pausado · aceita · 2026-12-07
+
+**Contexto** O PO pediu palavras do mesmo tamanho com o esmaecimento partindo do centro, ícones alinhados nos botões e mais espaço abaixo dos controles.
+**Decisão** Usar 40 px em todas as palavras no tamanho padrão. As vizinhas imediatas nas quatro direções ficam a 30% de opacidade e as demais a 10%. Usar ícones centrados, botão de reprodução circular de 52 dp e margem inferior de 20 dp além da área reservada pelo Android (token `--s5`).
+**Consequências** A primeira contagem visível é de 3 a 1. Se for interrompida antes de começar a leitura, pode ser vista ao tentar de novo. As retomadas seguem com a espera de 1 s prevista na tela. A navegação pela trilha entra com os trechos reais do leitor.
+
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

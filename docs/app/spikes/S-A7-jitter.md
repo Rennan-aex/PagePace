@@ -27,8 +27,10 @@ Com o modo de tela cheia, a repetição a 800 palavras/min exibiu 1.600 palavras
 - [x] Durante a leitura, só a palavra fica visível. A sonda no Redmi confirmou a contagem, a palavra visível durante a leitura, as vizinhas escondidas e as barras fora da tela. A ação de pausar trouxe as vizinhas e barras de volta.
 - [x] Em **Remover animações**, o deslize vira corte seco e a contagem continua. A sonda ativou `prefers-reduced-motion` e confirmou transição de 0 s, contagem e início da leitura.
 - [x] No Android, a barra de status some na contagem e volta ao pausar ou retornar ao app. A sonda verificou a visibilidade no próprio sistema e confirmou que o leitor volta pausado depois de ir à tela inicial. O centro vertical da caixa da palavra ficou no mesmo ponto da tela física antes, durante e depois da leitura.
+- [x] Na revisão visual, as 15 palavras pausadas têm o mesmo tamanho de letra. As quatro vizinhas imediatas ficaram a 30% de opacidade e as outras dez a 10%. Os dois ícones ficaram no centro dos botões circulares, com 20 px livres abaixo dos controles no Redmi.
+- [x] O primeiro toque em ▶ mostra 3, 2 e 1. O teste interrompeu a primeira contagem e confirmou os três números ao tentar de novo. Após uma leitura iniciada, a retomada espera 1 s sem algarismo.
 
-O protótipo exercita pausa, contagem e leitura. Os botões de voltar e de ajustes compõem a tela parada. A biblioteca do usuário, ajustes por livro, navegação entre trechos reais e persistência entram na implementação do app. Para conferir no celular com a S-A7 aberta, toque em ▶ e espere a contagem. A palavra deve ficar no centro e a hora e os ícones do Android devem sumir. Toque na palavra para trazer os controles e a barra de status de volta. Com **Remover animações** ligado no Android, repita e observe se os controles somem sem deslizar.
+O protótipo exercita pausa, contagem e leitura. Os botões de voltar e de ajustes compõem a tela parada. A trilha só indica o progresso neste exemplo de um trecho. Tocar e arrastar na trilha para mudar de trecho entra no leitor integrado a um livro (M2). Para conferir no celular, abra uma sessão nova da S-A7 e veja se as palavras têm o mesmo tamanho, os ícones estão centrados e sobra espaço abaixo dos botões. Ao tocar em ▶, confira a contagem 3, 2, 1 e a tela com só a palavra. Toque na palavra para trazer de volta os controles e a barra de status. Com **Remover animações** ligado no Android, repita e observe se os controles somem sem deslizar.
 
 ## Comparação de bibliotecas
 
@@ -45,7 +47,7 @@ O tamanho soma JavaScript e CSS minimizados de cada versão, em bytes. O valor c
 
 Os valores são da versão com o adendo de tela cheia. Licenças e versões auditadas para o protótipo em A-046. [Preact](https://www.npmjs.com/package/preact/v/10.29.4), [Solid](https://www.npmjs.com/package/solid-js/v/1.9.20), [Svelte](https://www.npmjs.com/package/svelte/v/5.56.4).
 
-A **proposta A-047** é começar sem biblioteca. A referência compactada tem 2.708 bytes e empatou com Solid na menor mediana, 5,1 ms. Solid é a alternativa se a biblioteca for escolhida agora, com o menor pacote entre as três candidatas (6.218 bytes compactados). A comparação usa uma tela parada em um aparelho. O custo de manter várias telas, interações e dados reativos ainda precisa ser observado na implementação. A escolha do app está aberta na pergunta 12.
+O PO escolheu começar **sem biblioteca de interface** (1A, A-047). No comparativo usado para a decisão, a referência empatou com Solid na menor mediana e teve o menor pacote compactado. A comparação usa uma tela parada em um aparelho.
 
 ## Como repetir
 
@@ -62,7 +64,8 @@ Push-Location android
 Pop-Location
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.pagepace.sa7/.MainActivity
+node scripts/check-reader.mjs
 node scripts/measure.mjs
 ```
 
-Use `cap add android` só na primeira vez. Aguarde a tela do leitor antes de rodar a medição. Cada linha do script registra o ambiente, a centralização, uma rodada de dois minutos ou a comparação de montagem. O leitor pode ser conferido no navegador do computador com `pnpm preview` e o endereço que aparece no terminal.
+Use `cap add android` só na primeira vez. Execute `check-reader.mjs` logo após abrir uma sessão nova do protótipo, antes de tocar em ▶. Aguarde a tela do leitor antes de rodar a medição. Cada linha de `measure.mjs` registra o ambiente, a centralização, uma rodada de dois minutos ou a comparação de montagem. O leitor pode ser conferido no navegador do computador com `pnpm preview` e o endereço que aparece no terminal.

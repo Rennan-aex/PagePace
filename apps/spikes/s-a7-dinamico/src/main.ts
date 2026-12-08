@@ -17,10 +17,10 @@ function byId<T extends HTMLElement = HTMLElement>(id: string) {
 
 const reader = document.querySelector<HTMLElement>(".reader")!;
 const word = byId("word");
-const before = byId("before");
-const after = byId("after");
-const above = byId("above");
-const below = byId("below");
+const contextWords = [...reader.querySelectorAll<HTMLElement>("[data-offset]")].map((element) => ({
+  element,
+  offset: Number(element.dataset.offset),
+}));
 const countdown = byId("countdown");
 const position = byId<HTMLProgressElement>("position");
 const progress = byId("progress-label");
@@ -50,25 +50,15 @@ function wordAt(value: number) {
   return sample[((value % sample.length) + sample.length) % sample.length];
 }
 
-function context(target: HTMLElement, offsets: number[]) {
-  target.replaceChildren(...offsets.map((offset) => {
-    const span = document.createElement("span");
-    span.classList.toggle("near", Math.abs(offset) === 1);
-    span.textContent = wordAt(index + offset);
-    return span;
-  }));
-}
-
 function paintPaused() {
   void setReadingBars(false);
   reader.dataset.state = "paused";
   countdown.hidden = true;
   for (const button of buttons) button.inert = false;
   wordText.data = wordAt(index);
-  context(before, [-2, -1]);
-  context(after, [1, 2]);
-  above.textContent = [-7, -6, -5, -4, -3].map((offset) => wordAt(index + offset)).join(" ");
-  below.textContent = [3, 4, 5, 6, 7].map((offset) => wordAt(index + offset)).join(" ");
+  for (const { element, offset } of contextWords) {
+    element.textContent = wordAt(index + offset);
+  }
   progress.textContent = `Trecho 1 de 1 · palavra ${index + 1} de ${demoSize}`;
   position.max = demoSize;
   position.value = index + 1;
@@ -85,7 +75,6 @@ async function demo() {
   const deadline = performance.now() + delay;
   const initialIndex = index;
   countdown.hidden = !firstPlay;
-  firstPlay = false;
   hideControls("countdown");
   const barsHidden = setReadingBars(true);
   const framePeriod = measureFramePeriod(8);
@@ -93,13 +82,18 @@ async function demo() {
   try {
     for (let now = performance.now(); now < deadline; now = await nextFrame()) {
       if (!isPlaying()) return;
-      const seconds = Math.ceil((deadline - now) / 1000);
-      countdown.textContent = String(seconds);
-      countdown.setAttribute("aria-label", `Começa em ${seconds}`);
+      if (firstPlay) {
+        const seconds = String(Math.ceil((deadline - now) / 1000));
+        if (countdown.textContent !== seconds) {
+          countdown.textContent = seconds;
+          countdown.setAttribute("aria-label", `Começa em ${seconds}`);
+        }
+      }
     }
     countdown.hidden = true;
     await barsHidden;
     if (!isPlaying()) return;
+    firstPlay = false;
     hideControls("reading");
     await playReading(800, demoSize - initialIndex, await framePeriod, (offset) => {
       index = initialIndex + offset;
@@ -137,7 +131,7 @@ function pauseDemo() {
   paintPaused();
 }
 reader.addEventListener("click", (event) => {
-  if (event.target !== play) pauseDemo();
+  if (event.target instanceof Node && !play.contains(event.target)) pauseDemo();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseDemo();

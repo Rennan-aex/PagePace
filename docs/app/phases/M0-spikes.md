@@ -85,7 +85,7 @@
 - **O que é:** o layout de `docs/app/ux/TELAS-leitor-dinamico.md` em **HTML, CSS e TypeScript puros**; palavra por palavra a **300, 500, 800 e 1000 ppm por 2 minutos**; medir o **desvio do temporizador** (média e p95), **quadros perdidos** e se a **palavra atual fica no centro** (DESIGN §8). Medir também **bundle** e **tempo de montagem** com cada candidata de biblioteca de UI — **nenhuma, Preact, Solid, Svelte** — e **propor a escolha** (A-033 deixou em aberto; decisão por medição).
 - **Onde fica o código:** `apps/spikes/s-a7-dinamico/`; relatório em `docs/app/spikes/S-A7-jitter.md`.
 - **Aceite:** **desvio acumulado menor que 1%** em 2 minutos a **800 ppm**; **p95 do desvio por palavra de no máximo 1 quadro** da taxa de atualização medida (o relatório explica a conta: **a 60 Hz um quadro vale 16,7 ms ≈ 22% dos 75 ms** do intervalo de uma palavra a 800 ppm); **nenhum quadro acima de 50 ms**; tabela (máx. 4 colunas) de bundle/montagem das 4 candidatas e escolha proposta.
-- **[x] Resultado (2026-12-07):** no Redmi, a 800 palavras/min, 0,0037% de desvio acumulado, p95 de 8,6 ms para quadros de 16,7 ms e pior quadro de 33,4 ms. As quatro velocidades e montagens estão no relatório. Proposta sem biblioteca (A-047), com escolha do PO na pergunta 12.
+- **[x] Resultado (2026-12-07):** no Redmi, a 800 palavras/min, 0,0037% de desvio acumulado, p95 de 8,6 ms para quadros de 16,7 ms e pior quadro de 33,4 ms. As quatro velocidades e montagens estão no relatório. O PO escolheu começar sem biblioteca (1A, A-047).
 
 ### S-A8 · Integração Android · `todo`
 - **Depende de:** S-A2, S-A3, S-A6 (cada item usa o que aquele spike deixou pronto).
