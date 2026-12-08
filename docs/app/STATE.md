@@ -1,11 +1,11 @@
 # STATE: app
 
 - **Fase atual:** planejamento. **S-A6 (OCR no aparelho)** concluída em 2026-12-05 (PR #42), **2ª correção do zoom do S-A3** em 2026-12-06 (PR #45 squash `448454e`: zoom 4× + camada de texto por `transform`, ver Handoff) e a **1ª correção** no PR #43 (squash `c6bf694`); M0-T01 fechou o plano (PR #31).
-- **Tarefa atual:** M0-D2 (decisão da voz). O PO escolheu 2B e autorizou manter as duas vozes se a espera e o uso de memória do Kokoro forem razoáveis. Se a otimização ficar aquém, adotar só a voz padrão do Android. Aceite: decisão final e justificativa em `DECISIONS.md`, nota em `spikes/M0-D2-tts.md` e pergunta 3 respondida.
+- **Próxima tarefa (copiada em 2026-12-08):** M0-D3 (destino do PDF importado). Depende de S-A5 e S-A8(e). O agente propõe com números e o PO decide se importa uma cópia para o app ou só referencia a origem. Comparar espaço para bibliotecas grandes (1.000 livros de 10 MB usam mais 10 GB com cópia), arquivo movido ou removido, permissão revogada e falta de espaço. Aceite: ADR com alternativas, custo e consequências, nota em `spikes/M0-D3-pdf-destino.md` e pergunta 13 respondida.
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M0-D2 retomada (2026-12-08):** opção 2B recebida. Android e Kokoro funcionaram sem rede na rodada anterior (2,11 s e 18,29 s, respectivamente). `pnpm verify` e `pnpm eval --ci` passaram. Próximo passo é medir o Kokoro com trechos menores, reprodução em blocos e motor reutilizado.
+- **M0-D2 concluída (2026-12-08):** só a voz padrão do Android (A-055). O Kokoro quantizado melhorou, mas ainda levou cerca de 7 s para gerar cerca de 2 s de áudio. Pergunta 3 respondida. `pnpm verify` e `pnpm eval --ci` passaram. Próximo passo é ler M0-D3 em `phases/M0-spikes.md`.
 - **M0-D1 concluída (2026-12-08, PR #55, `0bb3286`):** PO escolheu o programa local para Windows (1B, A-053). Tauri é o primeiro candidato para o M5. Pausa com contexto e trilha interativa seguem no M2. Decisão sobre OCR em lote segue no M4.
 - **S-A8 concluída (2026-12-07, PR #54):** integração incorporada à main (`46386b0`). No Redmi, o PO confirmou Abrir com, Compartilhar, voz Web indisponível e voz padrão do Android audível. O gesto Voltar ainda capturou a alça. Em ~32 s, 2 imagens de OCR em segundo plano sem serviço e 4 com ele. Relatório `spikes/S-A8-integracao.md` e estimativas A-052. A-050 segue em M2 e a decisão sobre OCR em lote segue em M4.
 - **Adendo da S-A7 concluído (2026-12-07):** pausa configurável e trilha com palavra fixa no centro registradas para M2 (A-050). No Redmi passaram linha única, engrenagem, contagem de 1,5 s/0,5 s e tela acesa com limite temporário de 10 s (A-051). A 800 palavras/min, 0,0036% de desvio acumulado, p95 de 8,6 ms e pior quadro de 33,3 ms. Próxima tarefa S-A8.
@@ -30,9 +30,9 @@
 
 ## Log
 
-- **2026-12-08 · M0-D2.** PO preferiu comparar um motor local antes da escolha (1B, A-054).
-  Android e Kokoro testados em modo avião no Redmi. Resultados e recomendação no relatório.
-  Próximo passo é registrar a escolha do PO sobre o motor.
+- **2026-12-08 · M0-D2.** A opção 2B manteve só a voz do Android após a otimização do Kokoro (A-055).
+  A decisão e os resultados ficaram no relatório. A pergunta 3 foi respondida.
+  Próxima tarefa é decidir o destino do PDF importado (M0-D3).
 
 - **2026-12-08 · M0-D1.** PO escolheu o programa local para Windows (1B).
   A escolha e os critérios para o M5 ficaram em A-053 e no relatório.

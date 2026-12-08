@@ -25,7 +25,33 @@ O Android informou o início pelo evento `onStart`. O Kokoro foi medido pelo ava
 
 Na variante gráfica, a primeira inicialização caiu no OpenGL e falhou. Liberar `libOpenCL.so` como biblioteca opcional da sonda permitiu inicializar em 15,45 s e iniciar a leitura da frase curta após mais 20,90 s, com 5/5 intervalos e pelo menos 414 MiB de memória amostrada. Essa tentativa foi feita com a rede ligada.
 
-As medições favorecem começar com a voz do Android. Ela funcionou sem rede, começou a falar mais cedo e dispensa incluir o modelo de voz no app. O destaque deve usar os intervalos enviados pelo motor, inclusive quando agrupam palavras. O Kokoro gerou voz localmente e exigiu mais espera, memória e armazenamento nesta rodada. A escolha do motor segue com o PO.
+As primeiras medições favoreceram a voz do Android. Ela funcionou sem rede, começou a falar mais cedo e dispensa incluir o modelo de voz no app. O destaque deve usar os intervalos enviados pelo motor, inclusive quando agrupam palavras.
+
+## Reteste de desempenho (opção 2B)
+
+O PO autorizou oferecer as duas vozes se o Kokoro chegar a um tempo de resposta e consumo de memória razoáveis no Redmi. Caso contrário, o app usa só a voz padrão do Android. A comparação usa a resposta da voz padrão como referência e verifica se a geração consegue repor o áudio na velocidade em que ele toca. Os picos abaixo são de memória proporcional (PSS) amostrada, com a sonda isolada do leitor.
+
+No MediaPipe 1.3.0, os ensaios em modo avião mantiveram o motor carregado entre frases, pediram blocos incrementais (`openStream`) e selecionaram `targetBucket=64` para reduzir o lote de sons processado. A frase curta produziu um bloco de 2,05 s nas duas variantes. A primeira coluna de tempo exclui o carregamento do modelo e termina quando o primeiro bloco fica disponível, antes de tocar.
+
+| Configuração | Tempo até o primeiro áudio disponível, frase curta | Inicialização | Maior PSS amostrado |
+|---|---:|---:|---:|
+| MediaPipe · placa gráfica · em blocos | 18,63–18,70 s (2 rodadas) | 15,48 s | 418 MiB |
+| MediaPipe · processador · em blocos | 17,95–18,55 s (3 rodadas, mediana 18,26 s) | 2,39 s | 971 MiB |
+
+Em ambos os casos, cada frase curta manteve os cinco intervalos por palavra. As rodadas completas ficaram com a frase curta dentro da janela de 65 s por configuração. A geração levou mais de oito vezes a duração do áudio, mesmo depois de carregar o motor. [Opções do MediaPipe no Android](https://developers.google.com/edge/mediapipe/solutions/audio/text_to_speech/index#android_1)
+
+O modelo ONNX quantizado ocupa 92,4 MB em disco. Foi testado com ONNX Runtime Android 1.23.0, voz `pf_dora`, em modo avião. A sonda alimentou a rede com os sons anotados para as frases e cronometrou a síntese isolada. Ela mede o custo do modelo, sem a conversão de texto em sons em produção, o mapeamento de durações para palavras ou a reprodução. [Modelo e variantes ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped) · [ONNX Runtime no celular](https://onnxruntime.ai/docs/tutorials/mobile/)
+
+| Configuração ONNX | Síntese da frase curta, após carregar | Maior PSS amostrado |
+|---|---:|---:|
+| Processador, 4 threads, reserva de memória desativada | 6,90–7,67 s (3 rodadas) | 359 MiB |
+| Processador, 4 threads, reserva de memória ativada | 6,80–6,85 s (3 rodadas) | 309 MiB |
+| Processador, XNNPACK com 4 threads | 12,90–12,97 s (3 rodadas) | 291 MiB |
+| Processador, 8 threads | 7,94–8,03 s (3 rodadas) | 395 MiB |
+
+As duas primeiras configurações ONNX produziram 2,03 s de áudio para a frase curta. O vocabulário ignorou duas vogais nasais pré-compostas nessa entrada. Nas duas últimas, passar as vogais e a marca nasal separadamente manteve todos os sons da entrada, com 2,20 s de áudio e 34 durações por token. A variante de 8 threads levou 18,25 s para gerar os 5,28 s de áudio do trecho longo. As duas últimas configurações rodaram com limitação térmica severa (nível Android 3), que persistiu após dois minutos de espera. As medições descrevem o Redmi nessas condições de uso. [Níveis térmicos do Android](https://source.android.com/docs/core/power/thermal-mitigation)
+
+**Decisão A-055.** Usar só a voz padrão do Android. Mesmo no teste que reduziu a espera para cerca de 7 s, o Kokoro entregou cerca de 2 s de áudio. Manter o motor carregado e antecipar o primeiro trecho atrasaria menos o início, mas o áudio continuaria acabando antes de o trecho seguinte ficar pronto. A voz padrão iniciou em cerca de 2 s, funcionou em modo avião e entregou os intervalos de destaque. A comparação usou sondas temporárias, sem dependências novas no app.
 
 ## Roteiro para repetir
 

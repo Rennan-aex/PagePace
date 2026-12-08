@@ -15,7 +15,7 @@
 | A-010 | Temas: sistema, claro, escuro, midnight |
 | A-011 | Aba de anotações com navegação ao trecho; exportação em Markdown |
 | A-012 | PC com 2 páginas reconstruídas (configurável para 1); celular com subpáginas e indicador página/subpágina — **revogada em parte por A-017** (a leitura padrão exibe o PDF original) |
-| A-013 | TTS padrão do dispositivo como hipótese inicial. A-054 adia a escolha no Android até comparar com Kokoro. |
+| A-013 | TTS padrão do dispositivo. A-055 confirma a voz padrão no Android após comparar com Kokoro. |
 | A-014 | Anotações/marcações salvas imediatamente |
 | A-015 | Modo dinâmico pula não textual e notas; acessíveis no modo normal |
 | A-016 | Dois estados na biblioteca (ADR-018/019 do extrator, 2026-10-04): **"sem texto: aguardando OCR"** (não abre) × **"texto de OCR embutido: leitura com aviso"** (abre, com aviso de que o texto pode ter erros) — o estado de espera mudou em **A-020** (o OCR começa sozinho na importação e dá para ler as páginas prontas) |
@@ -131,6 +131,13 @@
 **Alternativas** 1A, começar com a voz padrão. 1B, comparar com um motor local e decidir depois dos testes.
 **Decisão** O PO escolheu 1B. Comparar com Kokoro via MediaPipe, que documenta português do Brasil, tempos por palavra e licença Apache 2.0. A versão mantida do Piper usa GPL.
 **Consequências** A escolha do motor segue aberta. Medir voz sem rede, sincronia, tempo até o primeiro áudio, memória e armazenamento antes da decisão. [Comparação e roteiro](spikes/M0-D2-tts.md)
+
+### A-055 · Voz padrão do Android · aceita · 2026-12-08
+
+**Contexto** O PO autorizou duas vozes se o Kokoro alcançasse tempo de resposta e memória razoáveis no Redmi. Em modo avião, a voz padrão iniciou em mediana de 2,11 s.
+**Alternativas** Manter só a voz padrão ou oferecer Kokoro como opção local. Geração em blocos, motor já carregado e modelo ONNX quantizado foram avaliados.
+**Decisão** Usar só a voz padrão do Android, via `TextToSpeech`. O Kokoro mais rápido na rodada levou cerca de 7 s para gerar cerca de 2 s de áudio, após carregar o motor. Isso prejudica o início e a continuidade da leitura.
+**Consequências** Usar os intervalos de `onRangeStart` quando o motor os informar, inclusive grupos de palavras. Quando faltarem, reproduzir sem destaque sincronizado. O teste sem rede vale para a voz local instalada no Redmi. [Medições e limites](spikes/M0-D2-tts.md)
 
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

@@ -2,7 +2,7 @@
 
 1. **PC: site instalável ou programa local? Respondida em 2026-12-08, opção 1B (A-053).** O PO escolheu um programa instalado no Windows, com biblioteca local. Tauri será o primeiro candidato avaliado no M5. [Comparação e critérios](spikes/M0-D1-pc.md)
 2. **Armazenamento:** respondida em 2026-12-07 pela opção 1A da pergunta 18 (A-031).
-3. **Voz do app.** Qual motor o PagePace deve usar no Android após a comparação pedida na opção 1B (A-054)? 2A) Usar a voz padrão com os intervalos que o Android informa, inclusive quando agrupam palavras. 2B) Manter a escolha aberta e testar formas de reduzir a espera e a memória do Kokoro. As duas vozes funcionaram em modo avião no Redmi. A recomendação é 2A porque a voz padrão começou mais cedo, usou menos memória e dispensa empacotar um modelo de voz. [Resultados e roteiro](spikes/M0-D2-tts.md)
+3. **Voz do app. Respondida em 2026-12-08 (A-055).** Usar só a voz padrão do Android. O PO aprovou testar o Kokoro (2B) e manter as duas vozes se a otimização fosse suficiente. No Redmi, o Kokoro ainda gerou mais devagar que a reprodução. Usar os intervalos enviados pelo Android para o destaque, inclusive quando agrupam palavras. A voz local testada funcionou sem internet. [Medições e roteiro](spikes/M0-D2-tts.md)
 4. **Parâmetros de ritmo:** pesos por tamanho de palavra/pontuação e valores padrão. Precisa de testes de uso.
 5. **Paginação "Páginas" da leitura dinâmica:** quando uma página termina no meio de uma frase, parar ali ou na próxima frase completa? (Decidido que a página é a do PagePace; falta definir esse corte.)
 6. **Licença do projeto** e disponibilidade do nome PagePace.
