@@ -48,7 +48,6 @@ document.title = text("app.name");
 const title = document.createElement("h1");
 title.textContent = document.title;
 element("main").prepend(title);
-element("#splash-title").textContent = document.title;
 element("#palette-title").textContent = text("pal.title");
 
 const savedTheme = localStorage.getItem(preferenceKey);
@@ -69,6 +68,3 @@ for (const theme of themes) {
   selector.append(label);
 }
 applyTheme(selectedTheme);
-
-const splash = element(".splash");
-splash.addEventListener("animationend", () => splash.remove(), { once: true });

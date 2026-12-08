@@ -20,4 +20,4 @@ Sobre: ícone do app, "PagePace", "Versão x.y.z", "Um leitor de PDF para leitur
 ## 5. Ícone (A-030)
 Grade 108: 5 linhas, altura 14, espaço 5 (entre linhas e entre barras), margem 9. Larguras (esq/dir): 30/55, 52/33, 90, 26/59, 43/42; opacidade 40, 60, 100, 60, 40; creme `--page` sobre o gradiente com ruído. Adaptativo: bloco a 55%, centrado. Versão de uma cor (Android 13): as mesmas barras com a opacidade (se o Android ignorar a transparência, variar a largura).
 ## 6. Abertura
-Sistema (Android 12+): fundo #FF9A00 chapado e ícone no círculo, sem texto. Nossa (modo claro): gradiente, curvas de nível em creme suaves, bloco de barras (sem o quadrado) e "PagePace" escuro. Nossa (modo escuro do aparelho): preto, ícone em quadrado e nome em creme. Segue o modo do aparelho, não a paleta do app. Com Reduzir efeitos: cor chapada, sem curvas.
+Sistema (Android 12+): fundo chapado `--brand-launch` e ícone no círculo, sem texto. Na transição, pode aparecer brevemente a cor de fundo do sistema. A primeira tela do app entra assim que estiver pronta (A-060).

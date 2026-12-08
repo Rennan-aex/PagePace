@@ -18,6 +18,7 @@
 - **Testes:** Validação dos tokens em `pnpm check:design` e instalação fria manual.
 - **Checklist de aceite (Redmi, 2026-12-08):**
   - [x] APK instalado e tela inicial aberta com o app fechado, em modo avião e com Wi-Fi desligado.
+  - [x] Apenas a abertura do Android foi observada antes da tela inicial, conforme A-060.
   - [x] Dia, Tarde, Noite e Meia-noite selecionados. Fundo e marcador conferidos na tela para cada tema.
   - [x] Meia-noite manteve o fundo preto puro ao fechar e reabrir.
   - [x] `pnpm verify`, incluindo `pnpm check:design`, e `pnpm eval --ci` passaram.

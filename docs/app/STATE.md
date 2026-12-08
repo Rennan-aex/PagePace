@@ -12,6 +12,7 @@
   - Plano: [M1-app-base.md](phases/M1-app-base.md).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **Correção M1-T01:** retirada a segunda tela de abertura no PR #59 (A-060). Atualização instalada no Redmi, abertura única confirmada a frio em modo avião e quatro temas conferidos novamente.
 - **M1-T01 concluída:** APK de depuração instalado no Redmi. Abertura a frio em modo avião e quatro temas validados. Meia-noite preservada ao reabrir. `pnpm verify` e `pnpm eval --ci` verdes.
 - **M0-ARQ:** PR #58 confirmado na main em `a29b6f6`.
 - **Próximo:** conferir a integração de M1-T01 e seguir o protocolo de início para M1-T02. Para empacotar a interface Android, rode `pnpm --filter @pagepace/reader android:sync`.
@@ -25,7 +26,7 @@
 ## Log
 
 - **2026-12-08 · M1-T01.** Base em `apps/reader` com Vite, Capacitor, catálogo e tokens (A-059).
-  Abertura em modo avião, quatro temas e preferência persistida no Redmi.
+  Abertura do Android sem segunda tela (A-060), quatro temas e preferência persistida no Redmi, em modo avião.
   Verificação local e avaliação sem regressão. Próxima tarefa M1-T02.
 
 - **2026-12-08 · M0-ARQ.** Arquitetura A-057/A-058, fases M1–M6 e README concluídos.
