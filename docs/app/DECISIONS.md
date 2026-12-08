@@ -4,7 +4,7 @@
 | # | Decisão |
 |---|---|
 | A-001 | Nome: **PagePace** (verificar disponibilidade em Play Store/domínio/marca antes do lançamento) |
-| A-002 | Stack: TypeScript, PWA + Capacitor (Android); núcleo independente de UI |
+| A-002 | Stack: TypeScript e Capacitor no Android, com núcleo independente de UI. A-053 define o formato para PC. |
 | A-003 | Reflow em todas as telas; PDF nunca exibido (exceto "ver original" na correção) — **revogada em parte por A-017** (a leitura padrão exibe o PDF) |
 | A-004 | Leitura dinâmica: trechos frase/parágrafo/página; padrão parágrafo; 400 ppm; pausa ao fim do trecho |
 | A-005 | Fim de parágrafo vem da estrutura; fim de frase do segmentador; "página" é a do PagePace |
@@ -111,6 +111,19 @@
 
 **Decisão** Exibir 3, 2 e 1 por 0,5 s cada na primeira reprodução. Usar 0,5 s sem número ao retomar. Manter a tela acesa da contagem ao fim da leitura ativa e liberar ao pausar, terminar ou sair da tela. Ampliar a engrenagem de ajustes com o token `--s6`.
 **Consequências** O protótipo usa a API de tela acesa do WebView sem dependência nova. O sistema pode recusar o pedido em condições como bateria baixa. [Screen Wake Lock](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
+
+### A-052 · Pontes Android medidas na S-A8 · provisória · 2026-12-07
+
+**Contexto** A-033 prevê Kotlin pontual e A-042 já atribui o visualizador padrão ao Android nativo.
+**Decisão** Classificar voltar e barras como integração pelos recursos do Capacitor. Reservar pontes Android para a exclusão da borda quando necessária, os PDFs recebidos, a permissão persistente e, conforme o marco responsável, os eventos de voz e o serviço de OCR.
+**Limites** O comparativo curto usa um Redmi. Motor de voz em M0-D2, cópia ou referência em M0-D3, pausa com contexto e trilha interativa no M2, OCR em lote no M4. Estado dos testes e estimativas em [S-A8](spikes/S-A8-integracao.md).
+
+### A-053 · Programa local para PC · aceita · 2026-12-08
+
+**Contexto** A biblioteca usa SQLite e cache local (A-031). As medições de arquivos, extração e OCR vieram do Android (S-A4 a S-A6).
+**Alternativas** 1A, site instalável com acesso por link e armazenamento gerido pelo navegador. 1B, programa que guarda banco e arquivos na pasta de dados do app, com instalador e atualizações próprios.
+**Decisão** O PO escolheu 1B. Começar pelo Windows e manter a biblioteca local. Avaliar Tauri primeiro no M5, com Electron como alternativa se houver limitação do motor web ou da integração local.
+**Consequências** Reaproveitar interface e núcleo TypeScript e adaptar banco e arquivos à plataforma. No M5, medir busca, leitura e importação concorrentes, e testar uso sem internet, recuperação dos dados e atualização. Reavaliar o site instalável se acesso por link se tornar prioritário. [Critérios e comparação](spikes/M0-D1-pc.md)
 
 ## A decidir
 Ver `OPEN-QUESTIONS.md`.

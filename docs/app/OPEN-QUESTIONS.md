@@ -1,6 +1,6 @@
 # Perguntas em aberto (app)
 
-1. **Como você prefere usar o PagePace no PC?** **A)** Abrir por um link, com instalação opcional pelo navegador (PWA). A biblioteca é local e segue as regras de armazenamento do navegador. **B)** Instalar um programa no Windows. O programa pode guardar o banco e os arquivos na pasta de dados do app, mas passa a exigir instalador e manutenção de atualizações. **Recomendação: B**, porque permite seguir a escolha de SQLite para a biblioteca (A-031) e dá mais controle sobre onde ficam livros e anotações. Avaliar Tauri primeiro no M5. Critérios em [M0-D1](spikes/M0-D1-pc.md). **Aguardando resposta do PO.**
+1. **PC: site instalável ou programa local? Respondida em 2026-12-08, opção 1B (A-053).** O PO escolheu um programa instalado no Windows, com biblioteca local. Tauri será o primeiro candidato avaliado no M5. [Comparação e critérios](spikes/M0-D1-pc.md)
 2. **Armazenamento:** respondida em 2026-12-07 pela opção 1A da pergunta 18 (A-031).
 3. **TTS:** motor padrão basta? Vale Piper/Kokoro? Como obter timing por palavra? (evidência em S-A8f; decisão em M0-D2)
 4. **Parâmetros de ritmo:** pesos por tamanho de palavra/pontuação e valores padrão. Precisa de testes de uso.

@@ -1,6 +1,6 @@
 # M0-D1 — Versão para PC
 
-**Proposta de 2026-12-08, aguardando escolha na pergunta 1.** Começar no Windows com um programa local. Avaliar Tauri primeiro no M5, com Electron como alternativa se o motor web do Windows ou a integração local impedir o cumprimento dos critérios. A interface e o núcleo TypeScript podem ser reaproveitados. O acesso aos arquivos e ao banco fica em adaptadores da plataforma.
+**Decisão de 2026-12-08 (opção 1B, A-053).** O PO escolheu começar no Windows com um programa local. Avaliar Tauri primeiro no M5, com Electron como alternativa se o motor web do Windows ou a integração local impedir o cumprimento dos critérios. A interface e o núcleo TypeScript podem ser reaproveitados. O acesso aos arquivos e ao banco fica em adaptadores da plataforma.
 
 ## Evidências do Android
 
@@ -22,4 +22,4 @@
 3. **Desempenho.** Usar a carga de 5.000 notas do S-A5 e verificar busca e filtro em até 100 ms. Nos PDFs públicos de teste, medir tempo até a primeira página, pico de memória durante extração com rolagem e fluidez. Identificar o PC e a versão do motor web ao registrar resultados.
 4. **Distribuição.** Para o programa, testar a instalação no Windows com e sem WebView2 disponível e a abertura após a atualização. Se Tauri falhar por limitação do motor web ou da integração, repetir o caso no Electron e registrar o custo de distribuição antes de decidir. Se o acesso por link se tornar prioritário, reconsiderar a PWA pelos mesmos critérios de dados e desempenho.
 
-A pausa com contexto e a trilha interativa ficam no M2 (A-050). O formato do PC só será registrado como decisão após a resposta à pergunta 1.
+A pausa com contexto e a trilha interativa ficam no M2 (A-050). A decisão sobre OCR em lote fica no M4 (A-041).

@@ -25,3 +25,7 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-07 · S-A4.** Extração medida sozinha e durante a rolagem no Redmi.
   Resultados acima dos limites para Phobos registrados em A-045. S-A4 enviada no PR #51.
   S-A7 ficou como próxima tarefa. A decisão sobre OCR em lote ficou para M4.
+
+- **2026-12-07 · S-A7.** PR #51 mesclado e leitor testado no Redmi.
+  Quatro velocidades e quatro montagens registradas no relatório. Critérios da S-A7 cumpridos.
+  Biblioteca confirmada (1A). Adendo validou pausa simples, contagem curta e tela acesa. Contexto e trilha ficam no M2.
