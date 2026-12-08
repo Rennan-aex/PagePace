@@ -5,7 +5,7 @@
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **S-A7 em revisão (2026-12-07, PR #52):** PO escolheu começar sem biblioteca (1A, A-047). A-049 implementada. No Redmi passaram o contexto no início, no meio e no fim do trecho, tamanho e esmaecimento das palavras, ícones, margem e contagem. Falta concluir a rodada de 800 palavras/min e as quatro montagens. Para repetir com o protótipo aberto: `node apps/spikes/s-a7-dinamico/scripts/measure.mjs 800`. A trilha interativa entra no M2.
+- **S-A7 concluída (2026-12-07, PR #52):** PO escolheu começar sem biblioteca (1A, A-047). A-049 validada no Redmi, incluindo os limites do trecho. A rodada final a 800 palavras/min passou (0,0036% de desvio, p95 de 8,6 ms, pior quadro de 33,5 ms), com quatro montagens. A trilha interativa entra no M2. Próxima tarefa S-A8. OCR em lote segue em M4.
 - **S-A4 concluída (2026-12-07, PR #51 mesclado, `5b6093e`):** Redmi, dois PDFs públicos. Por etapas: Rebus 32,3 ms/página e 328,2 MB, Phobos 373,7 ms/página e 512,4 MB em WebView novo. Rolagem + extração: 633,8 MB (limite 300 MB), cache persistido 245 MB. Desvios em A-045 e `spikes/S-A4-extrator.md`. OCR em lote segue em M4.
 - **S-A5 concluída (2026-12-07):** PR #50 mesclado (`99431e7`). Escolha 1A em A-031 e na OQ 18: SQLite para os dados da biblioteca e `Book` completo em cache local. No Redmi, busca <14 ms e filtro ≤8,2 ms. Relatório em `spikes/S-A5-armazenamento.md`.
 - **S-A3-K02 concluída (2026-12-07):** PR #48 mesclado. Seleção do PDF Kotlin no Android 15 ou superior (A-043). No Redmi, página 1 e texto “Phobos” fixos e destaque alinhado antes, durante e depois da pinça e após rolar. Copiar devolveu o mesmo texto. Alça ajustada e página de imagem sem seleção. Próximo: ler S-A5 em `phases/M0-spikes.md` e iniciar a comparação de armazenamento. OCR em lote segue em M4.
@@ -29,7 +29,7 @@
 
 - **2026-12-07 · S-A7.** PR #51 mesclado e leitor testado no Redmi.
   Quatro velocidades e quatro montagens registradas no relatório. Critérios da S-A7 cumpridos.
-  Biblioteca confirmada (1A). Ajustes visuais em revisão no PR #52.
+  Biblioteca confirmada (1A). Ajustes visuais, contagem e limites do trecho verificados no PR #52.
 - **2026-12-07 · S-A4.** Extração medida sozinha e durante a rolagem no Redmi.
   Resultados acima dos limites para Phobos registrados em A-045. S-A4 enviada no PR #51.
   S-A7 ficou como próxima tarefa. A decisão sobre OCR em lote ficou para M4.

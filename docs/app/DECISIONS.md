@@ -84,7 +84,7 @@
 
 ### A-047 · Biblioteca de interface do app · aceita · 2026-12-07
 
-**Contexto** No Redmi, a S-A7 passou a 800 palavras/min. As quatro montagens da tela parada tiveram medianas de 5,1 a 5,8 ms e p95 de 11,2 a 13,6 ms.
+**Contexto** No Redmi, a S-A7 passou a 800 palavras/min. Na rodada que embasou a escolha, as quatro montagens da tela parada tiveram medianas de 5,1 a 5,8 ms e p95 de 11,2 a 13,6 ms.
 **Decisão** O PO escolheu 1A na pergunta 12. O app começa com HTML, CSS e TypeScript sem biblioteca de interface. A referência empatou com Solid na mediana da montagem e teve o menor pacote compactado.
 **Consequências** Preact, Solid e Svelte ficam só no comparativo do protótipo. O teste cobre uma tela estática. Resultados e limites em `spikes/S-A7-jitter.md`.
 

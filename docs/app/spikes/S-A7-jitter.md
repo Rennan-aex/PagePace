@@ -21,6 +21,8 @@ Cada rodada roda por 120 s com o aparelho acordado, aplicativo em primeiro plano
 
 Com o modo de tela cheia, a repetição a 800 palavras/min exibiu 1.600 palavras em 120.004,3 ms (desvio de 0,0036%). O desvio médio foi 8,35 ms e o p95 ficou em 8,60 ms. A estimativa foi de 7 quadros perdidos e nenhum intervalo acima de 50 ms, com pior quadro de 33,40 ms.
 
+Após a revisão visual e a correção das extremidades do trecho, a repetição exibiu as mesmas 1.600 palavras em 120.004,3 ms. O desvio médio foi 8,35 ms, o p95 ficou em 8,60 ms e o pior quadro foi de 33,50 ms. A estimativa foi de 4 quadros perdidos, com zero intervalos acima de 50 ms.
+
 ### Aceite da tela
 
 - [x] Palavra atual no centro mesmo com vizinhas longas. Foram 43 palavras em cada largura de 320, 360 e 393 pixels CSS (129 verificações no Redmi). Desvio horizontal máximo de 0,003 pixel CSS.
@@ -41,12 +43,12 @@ O tamanho soma JavaScript e CSS minimizados de cada versão, em bytes. O valor c
 
 | Opção | JS + CSS / gzip (bytes) | Montagem mediana / p95 no Redmi | Versão |
 | --- | ---: | ---: | --- |
-| Nenhuma | 6.398 / 2.708 | 5,1 / 11,2 ms | HTML + DOM |
-| Preact | 16.584 / 6.928 | 5,8 / 12,4 ms | 10.29.4 |
-| Solid | 15.838 / 6.218 | 5,1 / 12,8 ms | 1.9.20 |
-| Svelte | 28.036 / 11.289 | 5,3 / 13,6 ms | 5.56.4 |
+| Nenhuma | 7.181 / 2.895 | 5,8 / 6,5 ms | HTML + DOM |
+| Preact | 17.333 / 7.113 | 6,8 / 7,4 ms | 10.29.4 |
+| Solid | 16.621 / 6.401 | 5,8 / 7,1 ms | 1.9.20 |
+| Svelte | 28.771 / 11.472 | 6,0 / 6,4 ms | 5.56.4 |
 
-Os valores são da versão com o adendo de tela cheia. Licenças e versões auditadas para o protótipo em A-046. [Preact](https://www.npmjs.com/package/preact/v/10.29.4), [Solid](https://www.npmjs.com/package/solid-js/v/1.9.20), [Svelte](https://www.npmjs.com/package/svelte/v/5.56.4).
+Os valores incluem a revisão da tela pausada. Licenças e versões auditadas para o protótipo em A-046. [Preact](https://www.npmjs.com/package/preact/v/10.29.4), [Solid](https://www.npmjs.com/package/solid-js/v/1.9.20), [Svelte](https://www.npmjs.com/package/svelte/v/5.56.4).
 
 O PO escolheu começar **sem biblioteca de interface** (1A, A-047). No comparativo usado para a decisão, a referência empatou com Solid na menor mediana e teve o menor pacote compactado. A comparação usa uma tela parada em um aparelho.
 
