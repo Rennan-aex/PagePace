@@ -34,7 +34,9 @@ let firstPlay = true;
 let benchmarkRunning = false;
 let readingBarsHidden = false;
 let barsUpdate = Promise.resolve();
+let readingWakeLock: WakeLockSentinel | undefined;
 const demoSize = sample.length * 50;
+const countdownStepMs = 500;
 
 function setReadingBars(hidden: boolean) {
   if (Capacitor.getPlatform() === "android" && readingBarsHidden !== hidden) {
@@ -50,8 +52,24 @@ function wordAt(value: number) {
   return sample[((value % sample.length) + sample.length) % sample.length];
 }
 
+async function keepScreenOn(isPlaying: () => boolean) {
+  if (!navigator.wakeLock) return;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (isPlaying() && !document.hidden && reader.dataset.state !== "paused") {
+      readingWakeLock = lock;
+    } else {
+      await lock.release();
+    }
+  } catch (error) {
+    console.warn("Could not keep the screen awake", error);
+  }
+}
+
 function paintPaused() {
   void setReadingBars(false);
+  void readingWakeLock?.release();
+  readingWakeLock = undefined;
   reader.dataset.state = "paused";
   countdown.hidden = true;
   for (const button of buttons) button.inert = false;
@@ -72,24 +90,27 @@ function hideControls(state: "countdown" | "reading") {
 
 async function demo() {
   const token = ++generation;
-  const delay = firstPlay ? 3000 : 1000;
+  const isPlaying = () => generation === token;
+  const numberedCountdown = firstPlay;
+  const delay = countdownStepMs * (numberedCountdown ? 3 : 1);
   const deadline = performance.now() + delay;
   const initialIndex = index;
-  countdown.hidden = !firstPlay;
+  countdown.hidden = !numberedCountdown;
   hideControls("countdown");
+  void keepScreenOn(isPlaying);
   const barsHidden = setReadingBars(true);
   const framePeriod = measureFramePeriod(8);
-  const isPlaying = () => generation === token;
   try {
-    for (let now = performance.now(); now < deadline; now = await nextFrame()) {
+    for (let now = performance.now(); now < deadline; now = performance.now()) {
       if (!isPlaying()) return;
-      if (firstPlay) {
-        const seconds = String(Math.ceil((deadline - now) / 1000));
+      if (numberedCountdown) {
+        const seconds = String(Math.ceil((deadline - now) / countdownStepMs));
         if (countdown.textContent !== seconds) {
           countdown.textContent = seconds;
           countdown.setAttribute("aria-label", `Começa em ${seconds}`);
         }
       }
+      await nextFrame();
     }
     countdown.hidden = true;
     await barsHidden;

@@ -19,13 +19,18 @@ const result = await evaluate(`(async () => {
   check(!document.hidden && state() === "paused", "Open a new session of the S-A7 app");
   const words = [...reader.querySelectorAll(".words span")];
   const fontSize = getComputedStyle(word).fontSize;
-  check(words.length === 15 && words.every((node) => getComputedStyle(node).fontSize === fontSize),
-    "Context and current word must use the same font size");
-  check(words.filter((node) => getComputedStyle(node).opacity === "0.3").length === 4 &&
-    words.filter((node) => getComputedStyle(node).opacity === "0.1").length === 10,
-    "Expected four nearer words and ten farther words");
+  check(reader.querySelectorAll(".words").length === 1 && words.length === 5 &&
+    words.every((node) => getComputedStyle(node).fontSize === fontSize),
+    "Expected just one row with one font size");
+  check(words.filter((node) => getComputedStyle(node).opacity === "0.3").length === 2 &&
+    words.filter((node) => getComputedStyle(node).opacity === "0.1").length === 2,
+    "Expected two nearer words and two farther words");
 
-  for (const icon of reader.querySelectorAll(".control-icon")) {
+  const icons = [...reader.querySelectorAll(".control-icon, .settings-icon")];
+  const gearWidth = reader.querySelector(".settings-icon").getBoundingClientRect().width;
+  check(gearWidth >= reader.querySelector(".back-icon").getBoundingClientRect().width,
+    "The settings icon must be large enough");
+  for (const icon of icons) {
     const bounds = icon.getBoundingClientRect();
     const button = icon.parentElement.getBoundingClientRect();
     check(button.width === button.height, "The button must be circular");
@@ -56,28 +61,55 @@ const result = await evaluate(`(async () => {
 
   // Clicking the inner icon must start playback without the click pausing it again.
   playIcon.click();
-  await wait(200);
+  await wait(120);
   checkCountdown("3");
   countdown.click();
   check(state() === "paused", "Tapping during the countdown must pause");
 
-  playIcon.click();
-  await wait(200);
-  checkCountdown("3");
-  await wait(1000);
-  checkCountdown("2");
-  await wait(1000);
-  checkCountdown("1");
-  await wait(1000);
-  check(state() === "reading" && countdown.hidden, "The first countdown must lead to reading");
-  word.click();
+  async function observeCountdown() {
+    const started = performance.now();
+    const numbers = [];
+    playIcon.click();
+    while (state() === "countdown" && performance.now() - started < 2500) {
+      if (!countdown.hidden && countdown.textContent !== numbers.at(-1)) {
+        numbers.push(countdown.textContent);
+      }
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    check(state() === "reading" && countdown.hidden, "The countdown must lead to reading");
+    return { numbers, durationMs: Math.round(performance.now() - started) };
+  }
 
-  playIcon.click();
-  await wait(200);
-  check(state() === "countdown" && countdown.hidden, "A resumed session must count down without numbers");
-  await wait(1000);
-  check(state() === "reading", "The resumed session must lead to reading");
-  word.click();
-  return { words: words.length, fontSize, bottomMargin, centeredIcons: 2, checkedPassageEdges: true, firstCountdown: [3, 2, 1], resumed: true };
+  const wakeLock = navigator.wakeLock;
+  check(wakeLock, "Screen wake lock must be available in the Android WebView");
+  const request = wakeLock.request;
+  const locks = [];
+  wakeLock.request = async function (type) {
+    const lock = await request.call(this, type);
+    locks.push(lock);
+    return lock;
+  };
+  try {
+    const first = await observeCountdown();
+    check(first.numbers.join("") === "321" && first.durationMs >= 1450 && first.durationMs <= 1750,
+      "Expected a 1.5-second numbered countdown, got " + JSON.stringify(first));
+    check(locks.length === 1 && !locks[0].released, "Reading must keep the screen awake");
+    word.click();
+    await wait(100);
+    check(locks[0].released, "Pause must release the screen wake lock");
+
+    const resumed = await observeCountdown();
+    check(resumed.numbers.length === 0 && resumed.durationMs >= 450 && resumed.durationMs <= 700,
+      "Expected a half-second countdown without numbers on resume, got " + JSON.stringify(resumed));
+    check(locks.length === 2 && !locks[1].released, "Resuming must reacquire the screen wake lock");
+    word.click();
+    await wait(100);
+    check(locks[1].released, "Pausing again must release the screen wake lock");
+    return { words: words.length, fontSize, bottomMargin, centeredIcons: icons.length,
+      checkedPassageEdges: true, first, resumed, screenLockReleased: true };
+  } finally {
+    wakeLock.request = request;
+    if (state() !== "paused") word.click();
+  }
 })()`, 15_000);
 console.log(JSON.stringify(result, null, 2));

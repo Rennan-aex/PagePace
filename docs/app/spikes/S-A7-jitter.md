@@ -23,17 +23,20 @@ Com o modo de tela cheia, a repetição a 800 palavras/min exibiu 1.600 palavras
 
 Após a revisão visual e a correção das extremidades do trecho, a repetição exibiu as mesmas 1.600 palavras em 120.004,3 ms. O desvio médio foi 8,35 ms, o p95 ficou em 8,60 ms e o pior quadro foi de 33,50 ms. A estimativa foi de 4 quadros perdidos, com zero intervalos acima de 50 ms.
 
+Após o adendo de pausa simples, contagem curta e tela acesa, a repetição exibiu 1.600 palavras em 120.004,3 ms. O desvio médio foi 8,35 ms, o p95 ficou em 8,60 ms e o pior quadro foi de 33,30 ms. A estimativa foi de 2 quadros perdidos, com zero intervalos acima de 50 ms.
+
 ### Aceite da tela
 
 - [x] Palavra atual no centro mesmo com vizinhas longas. Foram 43 palavras em cada largura de 320, 360 e 393 pixels CSS (129 verificações no Redmi). Desvio horizontal máximo de 0,003 pixel CSS.
 - [x] Durante a leitura, só a palavra fica visível. A sonda no Redmi confirmou a contagem, a palavra visível durante a leitura, as vizinhas escondidas e as barras fora da tela. A ação de pausar trouxe as vizinhas e barras de volta.
 - [x] Em **Remover animações**, o deslize vira corte seco e a contagem continua. A sonda ativou `prefers-reduced-motion` e confirmou transição de 0 s, contagem e início da leitura.
 - [x] No Android, a barra de status some na contagem e volta ao pausar ou retornar ao app. A sonda verificou a visibilidade no próprio sistema e confirmou que o leitor volta pausado depois de ir à tela inicial. O centro vertical da caixa da palavra ficou no mesmo ponto da tela física antes, durante e depois da leitura.
-- [x] Na revisão visual, as 15 palavras pausadas têm o mesmo tamanho de letra. As quatro vizinhas imediatas ficaram a 30% de opacidade e as outras dez a 10%. Os dois ícones ficaram no centro dos botões circulares, com 20 px livres abaixo dos controles no Redmi.
+- [x] Na versão final, a pausa simples ficou com uma linha. As duas vizinhas imediatas ficaram a 30% de opacidade e as duas mais distantes a 10%, com o mesmo tamanho de letra da palavra atual. Os três ícones ficaram centralizados, com 20 px livres abaixo dos controles no Redmi.
 - [x] A primeira palavra tem contexto apenas depois dela, e a última tem contexto apenas antes dela. O teste também confirmou contexto dos dois lados no meio do trecho e a mesma altura da palavra atual nas extremidades.
-- [x] O primeiro toque em ▶ mostra 3, 2 e 1. O teste interrompeu a primeira contagem e confirmou os três números ao tentar de novo. Após uma leitura iniciada, a retomada espera 1 s sem algarismo.
+- [x] O primeiro toque em ▶ mostrou 3, 2 e 1 em 1.511 ms na sonda final. O teste interrompeu a primeira contagem e confirmou os três números ao tentar de novo. A retomada ficou em 516 ms sem algarismo.
+- [x] A tela continuou acesa e o leitor ativo após 14 s sem toque, com o tempo de tela temporariamente em 10 s. O Android identificou a janela da S-A7 como responsável por manter a tela acesa. A pausa liberou a proteção e o ajuste do aparelho foi restaurado.
 
-O protótipo exercita pausa, contagem e leitura. Os botões de voltar e de ajustes compõem a tela parada. A trilha só indica o progresso neste exemplo de um trecho. Tocar e arrastar na trilha para mudar de trecho entra no leitor integrado a um livro (M2). Para conferir no celular, abra uma sessão nova da S-A7 e veja se as palavras têm o mesmo tamanho, os ícones estão centrados e sobra espaço abaixo dos botões. Use ⏮ e ⏭ para conferir que o lado anterior fica vazio no início e o lado seguinte no fim. Volte ao início e toque em ▶ para conferir a contagem 3, 2, 1 e a tela com só a palavra. Toque na palavra para trazer de volta os controles e a barra de status. Com **Remover animações** ligado no Android, repita e observe se os controles somem sem deslizar.
+O protótipo exercita pausa, contagem e leitura. Os botões de voltar e de ajustes compõem a tela parada. A trilha só indica o progresso neste exemplo. A trilha interativa e a escolha entre pausa simples e pausa com contexto da página entram no M2 (A-050). Para conferir no celular, abra uma sessão nova da S-A7, veja a linha única na pausa e compare a engrenagem com a seta de voltar. Toque em ▶ para conferir a contagem curta e a tela com só a palavra. Toque na palavra para trazer de volta os controles e a barra de status. Com **Remover animações** ligado no Android, repita e observe se os controles somem sem deslizar.
 
 ## Comparação de bibliotecas
 
@@ -43,12 +46,12 @@ O tamanho soma JavaScript e CSS minimizados de cada versão, em bytes. O valor c
 
 | Opção | JS + CSS / gzip (bytes) | Montagem mediana / p95 no Redmi | Versão |
 | --- | ---: | ---: | --- |
-| Nenhuma | 7.181 / 2.895 | 5,8 / 6,5 ms | HTML + DOM |
-| Preact | 17.333 / 7.113 | 6,8 / 7,4 ms | 10.29.4 |
-| Solid | 16.621 / 6.401 | 5,8 / 7,1 ms | 1.9.20 |
-| Svelte | 28.771 / 11.472 | 6,0 / 6,4 ms | 5.56.4 |
+| Nenhuma | 6.768 / 2.828 | 4,8 / 5,7 ms | HTML + DOM |
+| Preact | 16.955 / 7.047 | 5,6 / 11,3 ms | 10.29.4 |
+| Solid | 16.208 / 6.333 | 4,8 / 11,2 ms | 1.9.20 |
+| Svelte | 28.414 / 11.396 | 5,1 / 9,1 ms | 5.56.4 |
 
-Os valores incluem a revisão da tela pausada. Licenças e versões auditadas para o protótipo em A-046. [Preact](https://www.npmjs.com/package/preact/v/10.29.4), [Solid](https://www.npmjs.com/package/solid-js/v/1.9.20), [Svelte](https://www.npmjs.com/package/svelte/v/5.56.4).
+Os valores são do adendo com uma única linha na pausa. Licenças e versões auditadas para o protótipo em A-046. [Preact](https://www.npmjs.com/package/preact/v/10.29.4), [Solid](https://www.npmjs.com/package/solid-js/v/1.9.20), [Svelte](https://www.npmjs.com/package/svelte/v/5.56.4).
 
 O PO escolheu começar **sem biblioteca de interface** (1A, A-047). No comparativo usado para a decisão, a referência empatou com Solid na menor mediana e teve o menor pacote compactado. A comparação usa uma tela parada em um aparelho.
 
