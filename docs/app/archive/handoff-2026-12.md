@@ -33,3 +33,7 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-07 · S-A8.** PR #54 mesclado. Medições Android e estimativas registradas em A-052 e no relatório da sonda.
   PO confirmou os testes manuais de Abrir com, Compartilhar e voz no Redmi.
   Próxima tarefa M0-D1. A decisão sobre OCR em lote segue em M4.
+
+- **2026-12-08 · M0-D1.** PO escolheu o programa local para Windows (1B).
+  A escolha e os critérios para o M5 ficaram em A-053 e no relatório.
+  Próximo: M0-D2, comparar e decidir o motor de voz.
