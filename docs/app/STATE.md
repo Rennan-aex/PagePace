@@ -1,11 +1,12 @@
 # STATE: app
 
 - **Fase atual:** planejamento. **S-A6 (OCR no aparelho)** concluída em 2026-12-05 (PR #42), **2ª correção do zoom do S-A3** em 2026-12-06 (PR #45 squash `448454e`: zoom 4× + camada de texto por `transform`, ver Handoff) e a **1ª correção** no PR #43 (squash `c6bf694`); M0-T01 fechou o plano (PR #31).
-- **Próxima tarefa:** M0-D1 (decisão do PC, copiada do M0 em 2026-12-07). Depende de S-A4, S-A5 e S-A6 (extração, SQLite, arquivos e OCR). Agente analisa e propõe com critérios; PO decide entre site (PWA) e programa local (por exemplo Tauri ou Electron). Só decisão e critérios. Aceite: ADR em `DECISIONS.md` com alternativas, critérios e consequências, nota em `spikes/M0-D1-pc.md` e OPEN-QUESTIONS 1 respondida.
+- **Próxima tarefa:** M0-D2 (decisão da voz, copiada do M0 em 2026-12-08). Depende de S-A8(f). O agente propõe e o PO decide o motor de voz a partir do comparativo entre Web Speech e o plugin de voz do Android (motor padrão, sincronia por palavra e voz sem internet). Aceite: decisão e justificativa em `DECISIONS.md`, nota em `spikes/M0-D2-tts.md` e pergunta 3 respondida.
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **S-A8 concluída (2026-12-07, PR #54):** PR #53 mesclado (`9523c8c`). No Redmi, o PO confirmou Abrir com, Compartilhar, voz Web indisponível e voz padrão do Android audível. O gesto Voltar ainda capturou a alça. Em ~32 s, 2 imagens de OCR em segundo plano sem serviço e 4 com ele. Relatório `spikes/S-A8-integracao.md` e estimativas A-052. A-050 segue em M2 e a decisão sobre OCR em lote segue em M4.
+- **M0-D1 concluída (2026-12-08):** PO escolheu o programa local para Windows (1B, A-053). Tauri é o primeiro candidato para o M5. Pausa com contexto e trilha interativa seguem no M2. Decisão sobre OCR em lote segue no M4. Próxima tarefa: M0-D2.
+- **S-A8 concluída (2026-12-07, PR #54):** integração incorporada à main (`46386b0`). No Redmi, o PO confirmou Abrir com, Compartilhar, voz Web indisponível e voz padrão do Android audível. O gesto Voltar ainda capturou a alça. Em ~32 s, 2 imagens de OCR em segundo plano sem serviço e 4 com ele. Relatório `spikes/S-A8-integracao.md` e estimativas A-052. A-050 segue em M2 e a decisão sobre OCR em lote segue em M4.
 - **Adendo da S-A7 concluído (2026-12-07):** pausa configurável e trilha com palavra fixa no centro registradas para M2 (A-050). No Redmi passaram linha única, engrenagem, contagem de 1,5 s/0,5 s e tela acesa com limite temporário de 10 s (A-051). A 800 palavras/min, 0,0036% de desvio acumulado, p95 de 8,6 ms e pior quadro de 33,3 ms. Próxima tarefa S-A8.
 - **S-A7 concluída (2026-12-07, PR #52):** PO escolheu começar sem biblioteca (1A, A-047). A-049 validada no Redmi, incluindo os limites do trecho. A rodada final a 800 palavras/min passou (0,0036% de desvio, p95 de 8,6 ms, pior quadro de 33,5 ms), com quatro montagens. A trilha interativa entra no M2. Próxima tarefa S-A8. OCR em lote segue em M4.
 - **S-A4 concluída (2026-12-07, PR #51 mesclado, `5b6093e`):** Redmi, dois PDFs públicos. Por etapas: Rebus 32,3 ms/página e 328,2 MB, Phobos 373,7 ms/página e 512,4 MB em WebView novo. Rolagem + extração: 633,8 MB (limite 300 MB), cache persistido 245 MB. Desvios em A-045 e `spikes/S-A4-extrator.md`. OCR em lote segue em M4.
@@ -29,10 +30,10 @@
 
 ## Log
 
-- **2026-12-07 · S-A8.** PR #53 mesclado. Medições Android e estimativas registradas em A-052 e no relatório da sonda.
+- **2026-12-08 · M0-D1.** PO escolheu o programa local para Windows (1B).
+  A escolha e os critérios para o M5 ficaram em A-053 e no relatório.
+  Próximo: M0-D2, comparar e decidir o motor de voz.
+
+- **2026-12-07 · S-A8.** PR #54 mesclado. Medições Android e estimativas registradas em A-052 e no relatório da sonda.
   PO confirmou os testes manuais de Abrir com, Compartilhar e voz no Redmi.
   Próxima tarefa M0-D1. A decisão sobre OCR em lote segue em M4.
-
-- **2026-12-07 · S-A7.** PR #51 mesclado e leitor testado no Redmi.
-  Quatro velocidades e quatro montagens registradas no relatório. Critérios da S-A7 cumpridos.
-  Biblioteca confirmada (1A). Adendo validou pausa simples, contagem curta e tela acesa. Contexto e trilha ficam no M2.

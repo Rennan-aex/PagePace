@@ -95,12 +95,13 @@
 - **Aceite:** **lista objetiva** do que **exige Kotlin** (com **estimativa de linhas** por item, para a A-033) e do que **não exige**; itens (a)–(g) todos testados ou explicitamente marcados como não testados.
 - [x] Relatório com os sete itens, as estimativas para A-033 e os resultados dos testes manuais no Redmi em [S-A8 — Integração no Android](../spikes/S-A8-integracao.md).
 
-### M0-D1 · Decisão do PC · `todo`
+### M0-D1 · Decisão do PC · `done`
 - **Depende de:** S-A4, S-A5, S-A6 (o que o app realmente usa: SQLite, arquivos, OCR).
 - **Quem faz:** agente (analisa e propõe com critérios) + PO (decide).
 - **O que é:** decidir **site (PWA) contra programa local** (por exemplo Tauri ou Electron) — **só a decisão e os critérios**, sem implementar.
 - **Onde fica:** entrada em `docs/app/DECISIONS.md` (nova ADR) + nota no relatório `docs/app/spikes/M0-D1-pc.md`.
 - **Aceite:** ADR escrita com alternativas, critérios e consequências; OPEN-QUESTIONS 1 respondida.
+- [x] **Resultado (2026-12-08):** o PO escolheu 1B, programa local para Windows (A-053). Tauri é o primeiro candidato para avaliação no M5.
 
 ### M0-D2 · Decisão de TTS · `todo`
 - **Depende de:** S-A8(f).
