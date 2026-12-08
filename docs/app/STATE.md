@@ -5,7 +5,7 @@
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **S-A8 concluída (2026-12-07):** PR #53 mesclado (`9523c8c`). Sonda testada no Redmi (Android 15); relatório `spikes/S-A8-integracao.md` e estimativas A-052. O gesto Voltar ainda capturou a alça. Em ~32 s, 2 imagens de OCR em segundo plano sem serviço e 4 com ele. A-050 segue em M2 e a decisão sobre OCR em lote segue em M4.
+- **S-A8 concluída (2026-12-07, PR #54):** PR #53 mesclado (`9523c8c`). No Redmi, o PO confirmou Abrir com, Compartilhar, voz Web indisponível e voz padrão do Android audível. O gesto Voltar ainda capturou a alça. Em ~32 s, 2 imagens de OCR em segundo plano sem serviço e 4 com ele. Relatório `spikes/S-A8-integracao.md` e estimativas A-052. A-050 segue em M2 e a decisão sobre OCR em lote segue em M4.
 - **Adendo da S-A7 concluído (2026-12-07):** pausa configurável e trilha com palavra fixa no centro registradas para M2 (A-050). No Redmi passaram linha única, engrenagem, contagem de 1,5 s/0,5 s e tela acesa com limite temporário de 10 s (A-051). A 800 palavras/min, 0,0036% de desvio acumulado, p95 de 8,6 ms e pior quadro de 33,3 ms. Próxima tarefa S-A8.
 - **S-A7 concluída (2026-12-07, PR #52):** PO escolheu começar sem biblioteca (1A, A-047). A-049 validada no Redmi, incluindo os limites do trecho. A rodada final a 800 palavras/min passou (0,0036% de desvio, p95 de 8,6 ms, pior quadro de 33,5 ms), com quatro montagens. A trilha interativa entra no M2. Próxima tarefa S-A8. OCR em lote segue em M4.
 - **S-A4 concluída (2026-12-07, PR #51 mesclado, `5b6093e`):** Redmi, dois PDFs públicos. Por etapas: Rebus 32,3 ms/página e 328,2 MB, Phobos 373,7 ms/página e 512,4 MB em WebView novo. Rolagem + extração: 633,8 MB (limite 300 MB), cache persistido 245 MB. Desvios em A-045 e `spikes/S-A4-extrator.md`. OCR em lote segue em M4.
@@ -21,7 +21,6 @@
 - **Respostas do PO (2026-12-03):** checklist do S-A3 (16 ok + itens 9/10/11 e 13 com problema → corrigidos), **1C** (página cruzada), **2B** (seleção atrás da barra) e **3A** (teto 500 MB → A-036).
 
 ## Bloqueios / ações do humano (PO)
-- **S-A8 — conferência manual sem bloquear M0-D1:** em Arquivos → Documentos → PagePace-SA8, abra e compartilhe `PagePace-SA8.pdf` com PagePace S-A8. Na sonda, compare as duas entradas e confirme a voz nas opções Web e Android. Se falhar, anote a mensagem.
 - ~~**S-A6 — configurações de bateria (HyperOS):**~~ **ENCERRADA em 2026-12-06:** o PO confirmou que a opção **"Sem restrições"** aparece no HyperOS pelo caminho Ajustes → Aplicativos → PagePace → Bateria (as duas rodadas do spike foram feitas por `adb` e batem com a UI). Sem ação pendente.
 - **S-A3 Kotlin:** S-A3-K02 validada no Redmi. S-A3-K03 depende do app-base para integrar painel e notas. OCR em lote segue em M4.
 - **S-A3 — primeira e segunda rodada do checklist:** itens 9, 10, 11 (botões) e 13 (zoom esticado) já corrigidos e conferidos no PR #39; a terceira rodada (21–25) vale a pena se der tempo.
@@ -31,7 +30,7 @@
 ## Log
 
 - **2026-12-07 · S-A8.** PR #53 mesclado. Medições Android e estimativas registradas em A-052 e no relatório da sonda.
-  Inspeção de voz, OCR e arquivos no Redmi. Confirmações manuais de aplicativos externos e áudio pendentes.
+  PO confirmou os testes manuais de Abrir com, Compartilhar e voz no Redmi.
   Próxima tarefa M0-D1. A decisão sobre OCR em lote segue em M4.
 
 - **2026-12-07 · S-A7.** PR #51 mesclado e leitor testado no Redmi.

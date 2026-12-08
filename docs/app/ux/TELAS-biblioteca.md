@@ -35,7 +35,7 @@ O + abre o seletor de arquivos do sistema (um ou vários). Cada PDF vira um card
 **Conferência Android na S-A8**
 - [x] Selecionar um PDF permite reler a cópia e o original referenciado após fechar o processo.
 - [x] Os comandos Android de abrir e compartilhar PDF chegam à biblioteca de teste.
-- [ ] Confirmar os mesmos destinos pelo menu de outro app no celular.
+- [x] O PO confirmou **Abrir com** e **Compartilhar** no Redmi.
 
 ### 4.1 Diálogo Título (importação e renomear: o mesmo)
 Campos: Título (sugestão preenchida), Autor (opcional, dos metadados), Tags (chips; na primeira importação mostra sugestões Livro, Artigo, Documento e "+ Nova"; depois mostra as tags existentes), nome do arquivo original em cinza ("Arquivo: …"). Na importação: nota "Cancelar remove este livro da biblioteca. O arquivo no celular continua lá." Tocar fora e voltar do Android = Cancelar. Botões: Cancelar (contorno) e Salvar (primário). Em Renomear, tocar fora fecha.
