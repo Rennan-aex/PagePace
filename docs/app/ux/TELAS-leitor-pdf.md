@@ -14,6 +14,10 @@ Rolagem vertical contínua. Páginas centralizadas e ajustadas à largura na abe
 - **Erro de página**: no lugar da página, "Não foi possível mostrar esta página" e botão "Tentar de novo".
 Aceite: 300 páginas de imagem rolam sem estourar memória no Redmi; a alça não dispara o voltar do sistema.
 
+**Conferência da alça na S-A8**
+- [x] O gesto e o botão Voltar despacham o retorno quando a sonda recebe o comando do Android.
+- [ ] O arraste sobre a alça preserva o leitor. No Redmi, o sistema disparou Voltar com e sem a exclusão Android ativa na sonda.
+
 ## 2. Seleção e barra de baixo
 Seleção de texto nativa (alças e Copiar do sistema). Com seleção, a barra de baixo (88 dp) sobe com 3 botões de ícone e legenda: **Destacar**, **Nota**, **Dinâmico**. Some quando a seleção termina ou a ação conclui. Seleção dentro de uma página (atravessar página fica para depois).
 - **Destacar**: a barra expande para ~268 dp (a seleção continua visível acima): cabeçalho "Destacar" com ×; 3 estilos (Sublinhado, Meia marca, Marca-texto); 5 cores (`--hl-*`); botão "Aplicar destaque". Sempre pede estilo e cor; prévia do estilo no texto selecionado.

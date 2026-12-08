@@ -31,6 +31,12 @@ O + abre o seletor de arquivos do sistema (um ou vários). Cada PDF vira um card
 - Mesmo arquivo já importado (mesmo sha-256): aviso "Este livro já está na biblioteca" com ação "Abrir".
 - Protegido por senha: card §2.1; "Inserir senha" abre diálogo "PDF protegido" (campo de senha; erro "Senha incorreta. Tente de novo."; Cancelar e Abrir).
 - Abrir um livro sem nenhuma página pronta: aviso "Aguarde um momento". Com pelo menos uma página pronta, abre.
+
+**Conferência Android na S-A8**
+- [x] Selecionar um PDF permite reler a cópia e o original referenciado após fechar o processo.
+- [x] Os comandos Android de abrir e compartilhar PDF chegam à biblioteca de teste.
+- [x] O PO confirmou **Abrir com** e **Compartilhar** no Redmi.
+
 ### 4.1 Diálogo Título (importação e renomear: o mesmo)
 Campos: Título (sugestão preenchida), Autor (opcional, dos metadados), Tags (chips; na primeira importação mostra sugestões Livro, Artigo, Documento e "+ Nova"; depois mostra as tags existentes), nome do arquivo original em cinza ("Arquivo: …"). Na importação: nota "Cancelar remove este livro da biblioteca. O arquivo no celular continua lá." Tocar fora e voltar do Android = Cancelar. Botões: Cancelar (contorno) e Salvar (primário). Em Renomear, tocar fora fecha.
 Aceite: o campo de tags não vaza; Cancelar na importação remove o card e não apaga o arquivo.
