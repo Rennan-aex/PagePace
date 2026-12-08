@@ -5,7 +5,7 @@
 - **Regra:** nenhuma IA deve implementar o app antes de o M0 estar planejado em fases e tarefas (`ROADMAP.md`) — planejamento **concluído** (PR #29) e revisado (M0-T01).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M0-ARQ iniciada (2026-12-08):** PR #57 integrado em `425eadc`. `pnpm verify` passou com acesso aos servidores locais dos testes. Próximo: consolidar arquitetura, decisões e fases M1–M6, depois atualizar o README.
+- **M0-ARQ em andamento (2026-12-08):** PR #57 integrado em `425eadc`. Arquitetura, decisões A-057/A-058 e fases M1–M6 escritas. Próximo: alinhar os marcos afetados, atualizar o README e rodar `pnpm verify`.
 - **M0-D3 concluída (2026-12-08):** PO escolheu 1A, guardar uma cópia local do PDF (A-056). Pergunta 13 respondida. Próxima sessão: ler M0-ARQ em `phases/M0-spikes.md`.
 - **M0-D2 concluída (2026-12-08, PR #56):** só a voz padrão do Android (A-055). O Kokoro quantizado mais rápido levou cerca de 7 s para gerar cerca de 2 s de áudio. Pergunta 3 respondida.
 - **M0-D1 concluída (2026-12-08, PR #55, `0bb3286`):** PO escolheu o programa local para Windows (1B, A-053). Tauri é o primeiro candidato para o M5. Pausa com contexto e trilha interativa seguem no M2. Decisão sobre OCR em lote segue no M4.

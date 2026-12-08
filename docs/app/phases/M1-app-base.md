@@ -1,0 +1,66 @@
+# M1 · Base do app
+
+**Objetivo:** Instalar no Android e abrir a lista de capítulos de um PDF N1 importado.
+**Requisitos atendidos:** Biblioteca, cópia do PDF original, extração por etapas, cache e temas (A-021–A-023, A-031, A-047, A-056).
+**Depende de:** M0-ARQ e extrator E1–E3.
+**Critério de saída da fase:** No Redmi, importar um N1 com sumário e abrir a lista esperada. Fechar o app, mover o PDF de origem e reabrir offline com os mesmos dados. O cancelamento e a falta de espaço não deixam registros nem arquivos parciais. `pnpm verify` verde.
+
+## Tarefas
+
+### M1-T01 · Casca Android e temas
+- **Status:** `todo`
+- **Requisitos:** A-023, A-030, A-034, A-047.
+- **Objetivo:** Instalar o app-base e abrir uma tela inicial.
+- **Entradas / dependências:** M0-ARQ, S-A1; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§5–6. Aplicar [DESIGN.md](../DESIGN.md).
+- **Passos sugeridos:** Configurar workspace, Vite e Capacitor · ligar tokens e catálogo · gerar APK de depuração.
+- **Aceite (verificável):** APK instala no Redmi, abre em modo avião e alterna quatro temas. `pnpm verify` verde.
+- **Fora de escopo:** Banco e seleção de PDFs.
+- **Testes:** Validação dos tokens em `pnpm check:design` e instalação fria manual.
+
+### M1-T02 · Persistência da biblioteca
+- **Status:** `todo`
+- **Requisitos:** A-031, A-056.
+- **Objetivo:** Salvar o registro do livro e publicar seu cache local.
+- **Entradas / dependências:** M1-T01, S-A5; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§4–5. Aplicar [DESIGN.md](../DESIGN.md).
+- **Passos sugeridos:** Criar interface de persistência · aplicar migração SQLite · publicar cache após gravação completa.
+- **Aceite (verificável):** Registro e Book sobrevivem à reabertura. Falha de escrita mantém os dados anteriores consistentes.
+- **Fora de escopo:** Interface de busca e OCR.
+- **Testes:** Integração com banco vazio/reaberto e falhas injetadas. Conferência no Redmi.
+
+### M1-T03 · Receber e copiar PDFs
+- **Status:** `todo`
+- **Requisitos:** A-052, A-056.
+- **Objetivo:** Copiar o PDF recebido para a pasta permanente.
+- **Entradas / dependências:** M1-T02, S-A8; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §4. Aplicar [DESIGN.md](../DESIGN.md).
+- **Passos sugeridos:** Receber seletor e intents · copiar por etapas e publicar ao concluir · tratar erros e cancelar.
+- **Aceite (verificável):** Seletor, Abrir com e Compartilhar produzem cópias válidas. Origem removida não impede reabertura. Falha e cancelamento limpam a cópia parcial.
+- **Fora de escopo:** Extrair conteúdo ou pedir acesso persistente à origem.
+- **Testes:** Integração com fontes e falhas simuladas. Repetir os três caminhos no Redmi.
+
+### M1-T04 · Extração por etapas e capítulos
+- **Status:** `todo`
+- **Requisitos:** A-021, A-031, A-045.
+- **Objetivo:** Gerar e reabrir o Book de um PDF com texto.
+- **Entradas / dependências:** M1-T03, S-A4; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§4–5. Aplicar [DESIGN.md](../DESIGN.md).
+- **Passos sugeridos:** Ligar o extrator ao worker · encaminhar progresso e erros · salvar o Book e mostrar os capítulos.
+- **Aceite (verificável):** Um N1 com sumário apresenta a lista esperada após importar e reiniciar offline. Registrar ms/página e pico de memória.
+- **Fora de escopo:** OCR, rolagem do leitor e ajustes de heurística.
+- **Testes:** Teste com PDF público autorizado e comparação de capítulos. Medição no Redmi.
+
+### M1-T05 · Primeiro uso e catálogo
+- **Status:** `todo`
+- **Requisitos:** A-021–A-025.
+- **Objetivo:** Organizar livros importados e achar um título na biblioteca.
+- **Entradas / dependências:** M1-T04; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§1–6; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§3–4. Aplicar [DESIGN.md](../DESIGN.md).
+- **Passos sugeridos:** Ligar primeiro uso, vazio e lista · editar título, autor e tags · ligar busca, filtros, ordem e exclusão.
+- **Aceite (verificável):** Busca encontra título, autor e tag. Selecionar duas tags exige ambas. Remover um livro libera seus arquivos locais.
+- **Fora de escopo:** Modos de leitura e OCR.
+- **Testes:** Testes de busca, filtros e exclusão. Checklist de primeiro uso e renomear no celular.
+
+## Checklist manual do PO ao fim da fase
+
+- [ ] Importar pelo seletor, Abrir com e Compartilhar. Reabrir o mesmo livro offline e percorrer os quatro temas.
+
+## Riscos
+
+- Memória da S-A4 acima do orçamento. Medir extração isolada e deixar o ensaio simultâneo com rolagem para a integração do M3.
