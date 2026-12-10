@@ -1381,7 +1381,6 @@ input.settings-switch:checked {
   }
 }
 
-.tag-row,
 .onboarding-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -1389,13 +1388,90 @@ input.settings-switch:checked {
   gap: var(--s2);
 }
 
-.tag-row span {
-  overflow-wrap: anywhere;
+/* Frame 92: the Settings header with a back arrow, then a card of tags. */
+.tag-manager-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.tag-row small {
-  display: block;
+.tag-manager-header h1 {
+  font-size: 1.625rem;
+}
+
+.tag-manager-back {
+  flex: none;
+  margin-inline-start: calc(-1 * var(--s2));
+  border: 0;
+  background: none;
+}
+
+.tag-manager-back svg,
+.tag-manager-icon svg {
+  inline-size: var(--s5);
+  block-size: var(--s5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tag-manager-content {
+  display: grid;
+  margin-block-start: 14px;
+}
+
+.tag-manager-row {
+  gap: 0;
+  padding-inline-end: 6px;
+}
+
+.tag-manager-row .settings-row-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-manager-count {
+  flex: none;
+  margin-inline: var(--s2) 6px;
   color: var(--ink2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.tag-manager-icon {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+}
+
+.tag-manager-icon svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.tag-manager-hint {
+  margin: var(--s3) 0 0;
+  color: var(--ink2);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.tag-manager-new {
+  position: relative;
+  min-block-size: 52px;
+  margin-block-start: 18px;
+  border: 0;
+  background-repeat: no-repeat;
+  font-weight: 700;
+}
+
+.tag-name-dialog .form-actions > button {
+  min-block-size: 52px;
+  font-weight: 600;
 }
 
 .onboarding-controls {
@@ -1422,7 +1498,8 @@ input.settings-switch:checked {
   background-repeat: no-repeat;
 }
 
-:root:not(.reduce-effects) :is(.onboarding-controls .primary, .library-no-results-action)::before {
+:root:not(.reduce-effects)
+  :is(.onboarding-controls .primary, .library-no-results-action, .tag-manager-new)::before {
   position: absolute;
   inset: 0;
   border-radius: inherit;
