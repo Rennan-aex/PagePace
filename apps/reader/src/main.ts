@@ -1,4 +1,4 @@
-import { SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
 import "./style.css";
@@ -68,3 +68,9 @@ for (const theme of themes) {
   selector.append(label);
 }
 applyTheme(selectedTheme);
+
+if (Capacitor.getPlatform() === "android") {
+  void import("./library/android")
+    .then(({ openAndroidLibrary }) => openAndroidLibrary())
+    .catch((error: unknown) => console.error("Could not open the local library", error));
+}

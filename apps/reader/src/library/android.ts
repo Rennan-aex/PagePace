@@ -1,0 +1,41 @@
+import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+import {
+  CapacitorSQLite,
+  SQLiteConnection,
+  type SQLiteDBConnection,
+} from "@capacitor-community/sqlite";
+import { createLibraryStorage, type LibraryStorage, libraryMigrations } from "./storage";
+
+const databaseName = "pagepace_library";
+const connection = new SQLiteConnection(CapacitorSQLite);
+const fileOptions = { directory: Directory.Data, encoding: Encoding.UTF8 };
+let opening: Promise<LibraryStorage> | undefined;
+let db: SQLiteDBConnection | undefined;
+
+async function open(): Promise<LibraryStorage> {
+  if (!db) {
+    await connection.addUpgradeStatement(databaseName, libraryMigrations);
+    const version = libraryMigrations.at(-1)?.toVersion ?? 1;
+    db = await connection.createConnection(databaseName, false, "no-encryption", version, false);
+  }
+  await db.open();
+
+  return createLibraryStorage(db, {
+    async read(path) {
+      const { data } = await Filesystem.readFile({ ...fileOptions, path });
+      if (typeof data !== "string") throw new Error("Expected a UTF-8 Book cache file");
+      return data;
+    },
+    async write(path, data) {
+      await Filesystem.writeFile({ ...fileOptions, path, data, recursive: true });
+    },
+  });
+}
+
+export function openAndroidLibrary(): Promise<LibraryStorage> {
+  opening ??= open().catch((error) => {
+    opening = undefined;
+    throw error;
+  });
+  return opening;
+}

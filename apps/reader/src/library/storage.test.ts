@@ -1,0 +1,132 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import type { DatabaseSync } from "node:sqlite";
+import { type Book, SCHEMA_VERSION } from "@pagepace/schema";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type BookRecord, createLibraryStorage, libraryMigrations } from "./storage";
+
+// Vitest's Vite version predates Node's SQLite built-in.
+const sqlite = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
+
+const record: BookRecord = {
+  id: "ab".repeat(32),
+  title: "Primeira edição",
+  author: null,
+  pageCount: 1,
+  pdfPath: "pdfs/example.pdf",
+};
+const book: Book = {
+  schemaVersion: SCHEMA_VERSION,
+  id: record.id,
+  source: { fileName: "example.pdf", pageCount: 1 },
+  metadata: { title: "Primeira edição", language: "pt" },
+  toc: [],
+  blocks: [
+    {
+      id: "example",
+      kind: "paragraph",
+      runs: [{ text: "Texto de teste." }],
+      origin: { pageFrom: 0, pageTo: 0 },
+      confidence: 1,
+      flags: [],
+    },
+  ],
+  extraction: { tool: "test", version: "1", avgConfidence: 1, warnings: [] },
+};
+const updatedRecord = { ...record, title: "Segunda edição" };
+const updatedBook = { ...book, metadata: { ...book.metadata, title: "Segunda edição" } };
+
+describe("local library storage", () => {
+  let directory: string;
+  let db: DatabaseSync | undefined;
+
+  beforeEach(async () => {
+    directory = await mkdtemp(join(tmpdir(), "pagepace-library-"));
+  });
+
+  afterEach(async () => {
+    db?.close();
+    db = undefined;
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  function open(failWrite = false) {
+    db?.close();
+    const database = new sqlite.DatabaseSync(join(directory, "library.sqlite"));
+    db = database;
+    const currentVersion = Number(database.prepare("PRAGMA user_version").get()?.user_version);
+    for (const { toVersion, statements } of libraryMigrations) {
+      if (toVersion > currentVersion) {
+        database.exec(
+          `BEGIN; ${statements.join("\n")} PRAGMA user_version = ${toVersion}; COMMIT;`,
+        );
+      }
+    }
+
+    return createLibraryStorage(
+      {
+        async query(sql, values = []) {
+          return { values: database.prepare(sql).all(...values) };
+        },
+        async run(sql, values) {
+          database.prepare(sql).run(...values);
+        },
+      },
+      {
+        read: (path) => readFile(join(directory, path), "utf8"),
+        async write(path, contents) {
+          const file = join(directory, path);
+          await mkdir(dirname(file), { recursive: true });
+          await writeFile(file, failWrite ? contents.slice(0, 10) : contents, "utf8");
+          if (failWrite) throw new Error("Injected file write failure");
+        },
+      },
+    );
+  }
+
+  it("migrates an empty database and reopens the record and its Book", async () => {
+    const library = open();
+    expect(await library.list()).toEqual([]);
+    expect(await library.read(record.id)).toBeNull();
+    await library.save(record);
+    expect(await open().read(record.id)).toEqual({ record, book: null });
+    await open().save(record, book);
+    const reopened = open();
+    expect(await reopened.list()).toEqual([record]);
+    expect(await reopened.read(record.id)).toEqual({ record, book });
+    await reopened.save(updatedRecord);
+    expect(await open().read(record.id)).toEqual({ record: updatedRecord, book });
+  });
+
+  it("keeps a partial file invisible after a failed first save", async () => {
+    await expect(open(true).save(record, book)).rejects.toThrow("Injected file write failure");
+    expect(await open().list()).toEqual([]);
+    await open().save(record, book);
+    expect(await open().read(record.id)).toEqual({ record, book });
+  });
+
+  it("keeps the previous record and Book on a partial write or SQLite failure", async () => {
+    await open().save(record, book);
+    await expect(open(true).save(updatedRecord, updatedBook)).rejects.toThrow(
+      "Injected file write failure",
+    );
+    expect(await open().read(record.id)).toEqual({ record, book });
+
+    await expect(open().save({ ...updatedRecord, pageCount: -1 }, updatedBook)).rejects.toThrow(
+      "CHECK constraint failed",
+    );
+    expect(await open().read(record.id)).toEqual({ record, book });
+  });
+
+  it("publishes concurrent saves in call order", async () => {
+    const library = open();
+    const first = library.save(record, book);
+    const firstRead = library.read(record.id);
+    const second = library.save(updatedRecord, updatedBook);
+    await Promise.all([first, second]);
+    expect(await firstRead).toEqual({ record, book });
+    expect(await open().read(record.id)).toEqual({ record: updatedRecord, book: updatedBook });
+  });
+});
