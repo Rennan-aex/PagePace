@@ -50,9 +50,15 @@ importers:
       '@capacitor/filesystem':
         specifier: 9.0.0
         version: 9.0.0(@capacitor/core@9.0.0)
+      '@pagepace/extractor':
+        specifier: workspace:^
+        version: link:../../packages/extractor
       '@pagepace/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      pdfjs-dist:
+        specifier: 6.4.299
+        version: 6.4.299
     devDependencies:
       '@capacitor/cli':
         specifier: 9.0.0

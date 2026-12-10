@@ -51,7 +51,7 @@
 - [x] Leitura interrompida e cancelamento descartaram os arquivos parciais nos testes Android. Falha ao salvar no banco removeu a cópia no teste de integração.
 
 ### M1-T04 · Extração por etapas e capítulos
-- **Status:** `todo`
+- **Status:** `done`
 - **Requisitos:** A-021, A-031, A-045.
 - **Objetivo:** Gerar e reabrir o Book de um PDF com texto.
 - **Entradas / dependências:** M1-T03, S-A4; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§4–5. Aplicar [DESIGN.md](../DESIGN.md).
@@ -59,6 +59,9 @@
 - **Aceite (verificável):** Um N1 com sumário apresenta a lista esperada após importar e reiniciar offline. Registrar ms/página e pico de memória.
 - **Fora de escopo:** OCR, rolagem do leitor e ajustes de heurística.
 - **Testes:** Teste com PDF público autorizado e comparação de capítulos. Medição no Redmi.
+- [x] PDF N1 Rebus (99 páginas) com 23 entradas no sumário, incluindo os oito capítulos esperados. Teste automatizado conferiu a ordem dos capítulos e a reabertura do Book.
+- [x] No Redmi, o PDF importado na M1-T03 foi extraído e seu sumário reabriu após encerrar o processo em modo avião, com Wi-Fi desligado e sem nova extração.
+- [x] Medição no Redmi: 3.561 ms de extração (36,0 ms/página), pico amostrado de 319,4 MB (311.921 KiB de PSS do app e do renderizador WebView, 25 amostras). O pico ficou acima de 300 MB (A-045). Medição com rolagem fica em M3.
 
 ### M1-T05 · Primeiro uso e catálogo
 - **Status:** `todo`

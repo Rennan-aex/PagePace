@@ -1,10 +1,14 @@
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
 import { type Book, SCHEMA_VERSION } from "@pagepace/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { extractStream } from "../../../../packages/extractor/src/pipeline";
+import { saveExtractedBook } from "./extract";
 import { registerCopiedPdf } from "./import";
 import { type BookRecord, createLibraryStorage, libraryMigrations } from "./storage";
 
@@ -38,6 +42,8 @@ const book: Book = {
 };
 const updatedRecord = { ...record, title: "Segunda edição" };
 const updatedBook = { ...book, metadata: { ...book.metadata, title: "Segunda edição" } };
+// Rebus Community, CC BY 4.0. Source and attribution are in corpus/manifest.yaml.
+const rebus = new URL("../../../../corpus/public/n1-en-rebus-philosophy-mind.pdf", import.meta.url);
 
 describe("local library storage", () => {
   let directory: string;
@@ -183,4 +189,58 @@ describe("local library storage", () => {
     await expect(readFile(permanentPath)).rejects.toThrow("ENOENT");
     expect(await open().list()).toEqual([]);
   });
+
+  it.skipIf(!existsSync(rebus))(
+    "publishes the N1 chapters and reopens them without the PDF",
+    async () => {
+      const library = open();
+      const id = "6160c11d7f12e829c3f41680567e1796d639a59e9d3538a06faace596bc407a5";
+      const imported = { ...record, id, pageCount: 0 };
+      const copy = join(directory, imported.pdfPath);
+      await mkdir(dirname(copy));
+      await writeFile(copy, await readFile(rebus));
+      await library.save(imported);
+      const pages: number[] = [];
+      let total = 0;
+      let result: Book | undefined;
+
+      for await (const event of extractStream(
+        { url: pathToFileURL(copy).href, sha256: id },
+        {
+          fileName: "example.pdf",
+          onPageCount: (count) => {
+            total = count;
+          },
+        },
+      )) {
+        if (event.type === "page") {
+          expect(total).toBe(99);
+          pages.push(event.page.index + 1);
+        }
+        if (event.type === "book") result = event.book;
+      }
+
+      expect(pages).toEqual(Array.from({ length: 99 }, (_, index) => index + 1));
+      if (!result) throw new Error("Extraction did not emit a Book");
+      await saveExtractedBook(library, imported, result);
+      await rm(copy);
+
+      const cached = await open().read(id);
+      expect(cached?.record).toMatchObject({ pageCount: 99, pdfPath: imported.pdfPath });
+      expect(cached?.book?.toc).toHaveLength(23);
+      expect(
+        cached?.book?.toc.filter(({ level }) => level === 2).map(({ title }) => title),
+      ).toEqual([
+        "Substance Dualism in Descartes",
+        "Materialism and Behaviorism",
+        "Functionalism",
+        "Property Dualism",
+        "Qualia and Raw Feels",
+        "Consciousness",
+        "Concepts and Content",
+        "Freedom of the Will",
+      ]);
+    },
+    20_000,
+  );
 });

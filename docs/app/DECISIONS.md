@@ -190,3 +190,11 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Transportar todos os bytes pela ponte do WebView ou copiar em blocos no Android e transportar só o resultado.
 **Decisão** Um plugin Capacitor copia na pasta privada, calcula SHA-256 durante a escrita e renomeia a cópia temporária ao concluir. O TypeScript registra o caminho relativo no SQLite depois da cópia. O mesmo hash preserva o registro existente.
 **Consequências** Falha e cancelamento descartam os dados parciais. Uma parada entre a renomeação e o registro pode deixar uma cópia inteira que será reaproveitada na próxima importação do mesmo PDF. A etapa seguinte completa autor e páginas no mesmo registro.
+
+### A-063 · Extração Android da cópia privada · aceita · 2026-12-09
+
+**Contexto** M1-T04 aplica A-031/A-037/A-045/A-062. A interface precisa encaminhar progresso e reabrir os capítulos offline.
+**Alternativas** Transferir o PDF inteiro da interface ao worker ou abrir a URL privada diretamente no extrator.
+**Decisão** O worker recebe a URL local e o hash da cópia. PDF.js lê por URL com suporte a intervalos de 64 KiB. Uma extração por vez emite progresso e grava o Book no armazenamento da A-061. A tela reabre pelo cache salvo.
+**Dependências** `@pagepace/extractor` do workspace (MIT) e `pdfjs-dist` 6.4.299 (Apache-2.0, ~33 MB descompactado, A-034). Reuso confirmado no WebView do Redmi. O build inclui ~1,9 MB de código dos workers e ~3,5 MB de fontes, mapas e WASM para uso offline.
+**Consequências** Rebus reabriu offline com 23 entradas. A extração mediu 36,0 ms/página e 319,4 MB de pico amostrado; o pico ficou acima de 300 MB. Medir junto à rolagem em M3.

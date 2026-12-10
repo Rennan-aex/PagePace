@@ -42,6 +42,10 @@ O + abre o seletor de arquivos do sistema (um ou vários). Cada PDF vira um card
 - [x] A importação confirma o resultado e avisa quando o mesmo PDF já está na biblioteca.
 - [x] Cópia e registro sobrevivem à remoção da origem e à reabertura. Falha e cancelamento foram simulados em testes automatizados.
 
+**Aceite da extração e do sumário no Redmi (M1-T04)**
+- [x] O PDF N1 importado na M1-T03 ganha título dos metadados e 23 entradas de sumário no mesmo registro.
+- [x] O sumário reabre em modo avião, com Wi-Fi desligado, após encerrar o processo. O app lê o livro salvo.
+
 ### 4.1 Diálogo Título (importação e renomear: o mesmo)
 Campos: Título (sugestão preenchida), Autor (opcional, dos metadados), Tags (chips; na primeira importação mostra sugestões Livro, Artigo, Documento e "+ Nova"; depois mostra as tags existentes), nome do arquivo original em cinza ("Arquivo: …"). Na importação: nota "Cancelar remove este livro da biblioteca. O arquivo no celular continua lá." Tocar fora e voltar do Android = Cancelar. Botões: Cancelar (contorno) e Salvar (primário). Em Renomear, tocar fora fecha.
 Aceite: o campo de tags não vaza; Cancelar na importação remove o card e não apaga o arquivo.

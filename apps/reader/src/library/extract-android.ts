@@ -1,0 +1,45 @@
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import type { Book } from "@pagepace/schema";
+import type {
+  ExtractionFailure,
+  ExtractionRequest,
+  ExtractionResponse,
+  ExtractionUpdate,
+} from "./extraction-protocol";
+import type { BookRecord } from "./storage";
+
+export class PdfExtractionError extends Error {
+  constructor(readonly reason: ExtractionFailure) {
+    super(reason);
+  }
+}
+
+export async function extractPrivatePdf(
+  record: BookRecord,
+  onUpdate: (update: ExtractionUpdate) => void,
+): Promise<{ book: Book; extractionMs: number }> {
+  const { uri } = await Filesystem.getUri({ directory: Directory.Data, path: record.pdfPath });
+  const worker = new Worker(new URL("./extraction.worker.ts", import.meta.url), { type: "module" });
+
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.onmessage = ({ data }: MessageEvent<ExtractionResponse>) => {
+        if (data.type === "done") resolve(data);
+        else if (data.type === "error") reject(new PdfExtractionError(data.reason));
+        else onUpdate(data);
+      };
+      const fail = () => reject(new PdfExtractionError("failed"));
+      worker.onerror = fail;
+      worker.onmessageerror = fail;
+      const request: ExtractionRequest = {
+        url: Capacitor.convertFileSrc(uri),
+        sha256: record.id,
+        fileName: `${record.title}.pdf`,
+      };
+      worker.postMessage(request);
+    });
+  } finally {
+    worker.terminate();
+  }
+}

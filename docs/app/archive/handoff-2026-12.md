@@ -69,3 +69,7 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-08 · M1-T01.** Base em `apps/reader` com Vite, Capacitor, catálogo e tokens (A-059).
   Abertura do Android sem segunda tela (A-060), quatro temas e preferência persistida no Redmi, em modo avião.
   Verificação local e avaliação sem regressão. Próxima tarefa M1-T02.
+
+- **2026-12-09 · M1-T02.** Registro SQLite e cache privado do livro implementados (A-061).
+  Reabertura e falha de atualização validadas no Redmi. `pnpm verify` e `pnpm eval --ci` passaram.
+  Próxima tarefa M1-T03, receber e guardar a cópia permanente do PDF.

@@ -14,7 +14,9 @@
     "@capacitor/android": "9.0.0",
     "@capacitor/core": "9.0.0",
     "@capacitor/filesystem": "9.0.0",
-    "@pagepace/schema": "workspace:*"
+    "@pagepace/extractor": "workspace:^",
+    "@pagepace/schema": "workspace:*",
+    "pdfjs-dist": "6.4.299"
   },
   "devDependencies": {
     "@capacitor/cli": "9.0.0",
