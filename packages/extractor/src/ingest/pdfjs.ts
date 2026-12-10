@@ -12,10 +12,10 @@ import type { RenderModeChars } from "./text-layer";
 import { countRenderModeChars, isOcrTextLayer, ScannedPdfError } from "./text-layer";
 
 /**
- * PDF.js ingestion: bytes in, validated `RawDocument` out.
+ * PDF.js ingestion: PDF in, validated `RawDocument` out.
  *
- * The adapter never touches the file system (REQ-EXT-17): callers read the
- * bytes (the CLI does it in E1-T04) and hand them over as a `Uint8Array`.
+ * The adapter never uses filesystem APIs (REQ-EXT-17). Callers hand over
+ * bytes or an immutable URL that PDF.js can open.
  * Nothing here reads the clock or any other ambient state, so the same bytes
  * always produce the same JSON (REQ-EXT-16).
  */
@@ -49,6 +49,8 @@ export interface PdfjsAssets {
 export interface PdfjsIngestOptions {
   /** Recorded as `source.fileName`; the adapter does not open files. */
   fileName: string;
+  /** Receives the total page count when streaming ingestion opens the PDF. */
+  onPageCount?: (pageCount: number) => void;
   /** 1-based inclusive page range. Defaults to the whole document. */
   pageRange?: { from: number; to: number };
   /** Where pdf.js finds fonts, CMaps and WASM. Omit to run without them. */
@@ -77,6 +79,9 @@ export interface PdfjsIngestOptions {
    */
   memoryUsage?: () => { rss: number; heapUsed: number; external: number };
 }
+
+/** The publisher of an immutable URL computes the hash before publishing it. */
+export type PdfjsStreamSource = Uint8Array | { url: string; sha256: string };
 
 interface PdfjsTextItem {
   str: string;
@@ -490,17 +495,16 @@ export async function isScannedPdf(
  * of the generator. Without a probe nothing is sampled.
  */
 export async function* ingestPages(
-  bytes: Uint8Array,
+  source: PdfjsStreamSource,
   options: PdfjsIngestOptions,
 ): AsyncGenerator<RawPage, RawDocument> {
-  if (bytes.length === 0) throw new RangeError("ingestPages: empty input");
+  const isBytes = source instanceof Uint8Array;
+  if (isBytes && source.length === 0) throw new RangeError("ingestPages: empty input");
   if (!options.fileName.trim()) throw new RangeError("ingestPages: fileName is required");
-
-  const digest = sha256Hex(bytes);
-  // pdf.js may transfer the buffer to its worker: give it a copy so callers
-  // can keep hashing/reading their own bytes.
+  const digest = isBytes ? sha256Hex(source) : source.sha256;
+  // PDF.js can transfer a buffer and resolves URL strings against window.location.
   const task = getDocument({
-    data: bytes.slice(),
+    ...(isBytes ? { data: source.slice() } : { url: new URL(source.url), rangeChunkSize: 65_536 }),
     // pdf.js v6 no longer evaluates JavaScript inside a PDF, so the old
     // `isEvalSupported` parameter is gone; `fontExtraProperties` is what makes
     // the real font name available (S1 §5, ADR-015).
@@ -517,6 +521,7 @@ export async function* ingestPages(
   try {
     const pdf = await task.promise;
     const pageCount = pdf.numPages;
+    options.onPageCount?.(pageCount);
 
     const from = options.pageRange?.from ?? 1;
     const to = options.pageRange?.to ?? pageCount;

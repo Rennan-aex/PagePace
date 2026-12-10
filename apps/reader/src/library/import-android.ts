@@ -1,5 +1,6 @@
 import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
 import { openAndroidLibrary } from "./android";
+import { type BooksText, mountBooks } from "./books-android";
 import { type CopiedPdf, registerCopiedPdf } from "./import";
 
 interface PdfImportPlugin {
@@ -13,6 +14,7 @@ interface PdfImportPlugin {
 const importer = registerPlugin<PdfImportPlugin>("PdfImport");
 
 export type ImportText =
+  | BooksText
   | "lib.add"
   | "common.cancel"
   | "toast.duplicate"
@@ -43,9 +45,14 @@ export async function mountPdfImport(main: Element, text: (key: ImportText) => s
   cancel.hidden = true;
   const progress = document.createElement("p");
   const feedback = document.createElement("p");
+  const list = document.createElement("div");
+  list.className = "pdf-books";
   progress.setAttribute("role", "status");
   feedback.setAttribute("role", "status");
-  section.append(pick, progress, cancel, feedback);
+  section.append(pick, progress, cancel, feedback, list);
+  const library = await openAndroidLibrary();
+  const addBook = mountBooks(list, library, text);
+  for (const record of await library.list()) addBook(record);
 
   let picking = false;
   let draining = false;
@@ -86,8 +93,18 @@ export async function mountPdfImport(main: Element, text: (key: ImportText) => s
               (keep) => importer.finish({ id: source.id, keep }),
               text("import.untitled"),
             );
-            if (result === "added") added++;
-            else duplicate = true;
+            if (result === "added") {
+              added++;
+              addBook(
+                {
+                  ...source,
+                  title: source.title || text("import.untitled"),
+                  author: null,
+                  pageCount: 0,
+                },
+                true,
+              );
+            } else duplicate = true;
           } catch {
             issues.add("import.failed");
           }

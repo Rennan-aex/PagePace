@@ -71,9 +71,6 @@ for (const theme of themes) {
 applyTheme(selectedTheme);
 
 if (Capacitor.getPlatform() === "android") {
-  void import("./library/android")
-    .then(({ openAndroidLibrary }) => openAndroidLibrary())
-    .catch((error: unknown) => console.error("Could not open the local library", error));
   void import("./library/import-android")
     .then(({ mountPdfImport }) => mountPdfImport(element("main"), text))
     .catch((error: unknown) => console.error("Could not start PDF import", error));

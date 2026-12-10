@@ -58,6 +58,14 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `import.failed` | Não foi possível guardar o PDF. Tente de novo. | Could not save the PDF. Try again. |
 | `import.noSpace` | Não há espaço para guardar o PDF. | There is not enough space to save the PDF. |
 | `import.untitled` | Sem título | Untitled |
+| `import.pending` | Aguardando extração | Waiting to extract |
+| `import.extracting` | Processando texto… | Processing text… |
+| `import.organizing` | Organizando capítulos… | Organizing chapters… |
+| `import.savingBook` | Guardando texto… | Saving text… |
+| `import.noChapters` | Nenhum capítulo encontrado | No chapters found |
+| `import.noText` | Este PDF não tem texto selecionável | This PDF has no selectable text |
+| `import.openBookFailed` | Não foi possível abrir o texto guardado. | Could not open the saved text. |
+| `import.saveBookFailed` | Não foi possível guardar o texto do livro. | Could not save the book text. |
 | `toast.noteDeleted` | Nota excluída | Note deleted |
 | `toast.highlightDeleted` | Destaque excluído | Highlight deleted |
 | `pwd.title` | PDF protegido | Protected PDF |

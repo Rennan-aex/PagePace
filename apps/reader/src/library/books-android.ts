@@ -1,0 +1,161 @@
+import type { Book } from "@pagepace/schema";
+import { saveExtractedBook } from "./extract";
+import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
+import type { ExtractionFailure } from "./extraction-protocol";
+import type { BookRecord, LibraryStorage } from "./storage";
+
+const failureText = {
+  scanned: "import.noText",
+  password: "card.password",
+  failed: "card.corrupt",
+  reopen: "import.openBookFailed",
+  save: "import.saveBookFailed",
+} as const;
+
+type BookFailure = ExtractionFailure | "reopen" | "save";
+
+export type BooksText =
+  | (typeof failureText)[BookFailure]
+  | "card.processing"
+  | "common.retry"
+  | "import.extracting"
+  | "import.organizing"
+  | "import.pending"
+  | "import.savingBook"
+  | "import.noChapters"
+  | "pdf.menu.toc";
+
+export function mountBooks(
+  list: HTMLElement,
+  library: LibraryStorage,
+  text: (key: BooksText) => string,
+) {
+  const mounted = new Set<string>();
+  let queue: Promise<void> = Promise.resolve();
+
+  function add(initial: BookRecord, extractNow = false) {
+    if (mounted.has(initial.id)) return;
+    mounted.add(initial.id);
+    let record = initial;
+    let busy = false;
+    let loaded = false;
+    let failed = false;
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const status = document.createElement("p");
+    const progress = document.createElement("progress");
+    const content = document.createElement("div");
+    const retry = document.createElement("button");
+    summary.textContent = record.title;
+    status.setAttribute("role", "status");
+    progress.setAttribute("aria-label", text("import.extracting"));
+    progress.hidden = true;
+    retry.textContent = text("common.retry");
+    retry.hidden = true;
+    details.append(summary, status, progress, content, retry);
+    list.append(details);
+
+    function showChapters({ toc }: Book) {
+      const heading = document.createElement("h2");
+      heading.textContent = text("pdf.menu.toc");
+      content.append(heading);
+      if (toc.length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = text("import.noChapters");
+        content.append(empty);
+      } else {
+        const chapters = document.createElement("ul");
+        for (const { title } of toc) {
+          const chapter = document.createElement("li");
+          chapter.textContent = title;
+          chapters.append(chapter);
+        }
+        content.append(chapters);
+      }
+      loaded = true;
+    }
+
+    async function load() {
+      if (busy || loaded) return;
+      if (record.pageCount === 0) {
+        busy = true;
+        const job = queue.then(processPdf);
+        queue = job.catch(() => undefined);
+        status.textContent = text("import.pending");
+        retry.hidden = true;
+        await job;
+        return;
+      }
+      busy = true;
+      retry.hidden = true;
+      try {
+        const cached = await library.read(record.id);
+        if (!cached?.book) {
+          showFailure("reopen");
+          return;
+        }
+        status.textContent = "";
+        showChapters(cached.book);
+      } catch {
+        showFailure("reopen");
+      } finally {
+        busy = false;
+      }
+    }
+
+    function showFailure(reason: BookFailure) {
+      failed = true;
+      status.textContent = text(failureText[reason]);
+      retry.hidden = reason === "scanned" || reason === "password";
+    }
+
+    async function processPdf() {
+      status.textContent = text("import.extracting");
+      let failure: BookFailure = "failed";
+      try {
+        const { book, extractionMs } = await extractPrivatePdf(record, (update) => {
+          if (update.type === "organizing") {
+            status.textContent = text("import.organizing");
+            progress.removeAttribute("value");
+          } else {
+            progress.max = update.total;
+            progress.value = update.page;
+            progress.hidden = false;
+            status.textContent = text("card.processing")
+              .replace("{x}", String(update.page))
+              .replace("{y}", String(update.total));
+          }
+        });
+        status.textContent = text("import.savingBook");
+        progress.removeAttribute("value");
+        failure = "save";
+        record = await saveExtractedBook(library, record, book);
+        performance.clearMeasures("pagepace-extraction");
+        performance.measure("pagepace-extraction", {
+          start: 0,
+          duration: extractionMs,
+          detail: { pages: book.source.pageCount },
+        });
+        summary.textContent = record.title;
+        status.textContent = "";
+        showChapters(book);
+      } catch (error) {
+        showFailure(error instanceof PdfExtractionError ? error.reason : failure);
+      } finally {
+        busy = false;
+        progress.hidden = true;
+      }
+    }
+
+    details.addEventListener("toggle", () => {
+      if (details.open && !failed) void load();
+    });
+    retry.addEventListener("click", () => void load());
+    if (extractNow) {
+      details.open = true;
+      void load();
+    }
+  }
+
+  return add;
+}

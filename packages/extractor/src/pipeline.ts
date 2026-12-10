@@ -1,6 +1,6 @@
 import type { Block, Book, RawPage } from "@pagepace/schema";
 import { analyzeDocument, type BlockChunk, buildBlockChunks, finalizeBook } from "./book";
-import { ingestPages, type PdfjsIngestOptions } from "./ingest/pdfjs";
+import { ingestPages, type PdfjsIngestOptions, type PdfjsStreamSource } from "./ingest/pdfjs";
 
 /**
  * Streaming pipeline (E8-T01, fatia 2 — protocol in ADR-088).
@@ -56,15 +56,15 @@ export type ExtractStreamEvent = PageEvent | BlocksEvent | BookEvent;
 
 /**
  * The extraction pipeline as an async generator (E8-T01, fatia 2). Same
- * bytes, same options and the same final `Book` as `ingestPdfjs` +
+ * PDF, same options and the same final `Book` as `ingestPdfjs` +
  * `buildBook`, with the pages and the per-page blocks arriving while the
  * work happens (ADR-088).
  */
 export async function* extractStream(
-  bytes: Uint8Array,
+  source: PdfjsStreamSource,
   options: PdfjsIngestOptions,
 ): AsyncGenerator<ExtractStreamEvent> {
-  const ingested = ingestPages(bytes, options);
+  const ingested = ingestPages(source, options);
   try {
     let step = await ingested.next();
     while (step.done !== true) {

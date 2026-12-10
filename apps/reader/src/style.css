@@ -113,3 +113,29 @@ input:focus-visible {
 .pdf-import p:empty {
   display: none;
 }
+
+.pdf-books details {
+  margin-block: var(--s3);
+  padding-inline: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.pdf-books summary {
+  align-content: center;
+  min-block-size: var(--tap);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-books progress {
+  inline-size: 100%;
+  block-size: 3px;
+  accent-color: var(--amber);
+}
+
+.pdf-books li {
+  overflow-wrap: anywhere;
+}
