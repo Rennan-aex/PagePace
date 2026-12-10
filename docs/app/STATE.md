@@ -1,13 +1,13 @@
 # STATE: app
 
 - **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** primeira rodada visual da M1, antes de M2, conforme A-065.
-  - **Objetivo:** alinhar as telas funcionais de primeiro uso, biblioteca e configurações às referências da M1.
-  - **Entradas:** checklist em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, especificações por tela e capturas locais `.pagepace-cache/prints/`.
-  - **Primeiro passo:** conferir idioma e paleta lado a lado no Redmi nos quatro temas e documentar diferenças por tela.
-  - **Aceite:** completar o checklist pertinente com capturas de comparação e verificar temas, movimento e alvos de toque.
+- **Próxima tarefa:** continuar a primeira rodada visual da M1 pela biblioteca vazia (quadro 4).
+  - **Entradas:** checklist em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §§2–3 e novas capturas da referência e do Redmi.
+  - **Primeiro passo:** pedir as novas referências antes de trabalhar em outra tela.
+  - **Aceite:** comparar no Redmi nos quatro temas e com efeitos reduzidos. Conferir símbolo, texto, orientação para o botão +, ausência de lupa, curvas e listras.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **Rodada visual · diálogos:** quadros 5, 6, 74 e 75 conferidos no Redmi com os quatro temas, dois idiomas e efeitos reduzidos. A-066 mantém Pronto. Evidências locais em `.pagepace-cache/redmi/`.
 - **Correção M1-T01:** retirada a segunda tela de abertura no PR #59 (A-060). Atualização instalada no Redmi, abertura única confirmada a frio em modo avião e quatro temas conferidos novamente.
 - **M1-T01 concluída:** APK de depuração instalado no Redmi. Abertura a frio em modo avião e quatro temas validados. Meia-noite preservada ao reabrir. `pnpm verify` e `pnpm eval --ci` verdes.
 - **M0-ARQ:** PR #58 confirmado na main em `a29b6f6`.
@@ -23,14 +23,14 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Nenhuma ação pendente do PO.
+- Para começar pela biblioteca vazia, enviar duas capturas: quadro de referência e biblioteca vazia atual no Redmi, de preferência em Tarde.
 
 ## Log
+
+- **2026-12-09 · Rodada visual da M1.** Ajustados os diálogos de idioma e paleta no primeiro uso e em Configurações.
+  Conferidos no Redmi os controles, a troca de tema e idioma e a persistência. `pnpm verify` e `pnpm eval --ci` passaram.
+  Próximo passo: obter referências da biblioteca vazia antes de alterá-la.
 
 - **2026-12-09 · M1-T06.** Inventário, reaproveitamento dos elementos e primeira rodada por tela publicados na documentação.
   Conferidos no navegador, via capturas, os diálogos de idioma e paleta.
   Próximo passo: colocar o app e as referências lado a lado no Redmi, começando por esses diálogos.
-
-- **2026-12-09 · Planejamento visual.** Opção A registrada na A-065. A etapa M1-T06 indica quando entra cada rodada.
-  A biblioteca vem primeiro. O protótipo é a referência para telas desenhadas e pode fornecer ícones e o SVG topográfico.
-  Próximo passo: conferir o protótipo no navegador e detalhar a primeira rodada na M1-T06.

@@ -30,7 +30,7 @@ Os quatro prints do navegador confirmam os quadros 5, 6, 74 e 75. Compare soment
 | 74 | `config-paleta.png` | Cartão sobre Configurações desfocadas, título, separadores, círculos de seleção e as quatro amostras à direita de cada opção. |
 | 75 | `config-idioma.png` | Cartão sobre Configurações desfocadas, título, linhas separadas e círculo âmbar na opção selecionada. Os códigos de idioma aparecem apenas no quadro do primeiro uso. |
 
-Os quadros 74 e 75 exibem apenas título e opções. O app atual tem o botão Pronto nesses dois diálogos. Registrar a diferença ao comparar e preservar o fluxo nesta rodada de planejamento.
+Os quadros 74 e 75 exibem apenas título e opções. O app conserva o botão Pronto para fechar os diálogos. Essa diferença aumenta a altura dos cartões de Configurações (A-066).
 
 ## Elementos reutilizáveis
 
@@ -58,10 +58,23 @@ Começar pelos ícones e controles dos diálogos de idioma e paleta. Usar uma in
 
 Em cada tela, marcar a revisão só depois de conferir alinhamento, tipografia, textos nos dois idiomas, alvos de toque, contraste, tema e cortes de conteúdo. Repetir biblioteca e Configurações nos quatro temas e com efeitos reduzidos. Registrar evidência por tela com o quadro, o tema e a captura. Para estados sem quadro próprio, citar a seção da especificação junto à captura.
 
+### Comparação dos quatro diálogos · 2026-12-09
+
+Redmi Note 13 com 392 × 872 pixels CSS, tela física de 1080 × 2400 e fonte do Android em 90%. Comparação em Tarde com `.pagepace-cache/redmi/comparacao-tarde.png`, recortando as margens brancas das referências e a barra de status do Android. A navegação e a lista atrás dos diálogos correspondem à versão funcional da M1. O anel de foco é visível quando a opção recebe foco pelo teclado ou ao abrir o diálogo.
+
+| Quadro | Ajustes verificados | Capturas locais em `.pagepace-cache/redmi/` |
+|---|---|---|
+| 5 | Cartão estreito, indicação da etapa, códigos à direita, círculos e setas, voltar desativado e fundo com curvas. | `primeiro-uso-idioma-tarde.png`, `primeiro-uso-idioma-en-{tema}.png` |
+| 6 | Quatro amostras sobrepostas, tema imediato, seta de voltar e marca de conclusão. Gradiente contínuo até a borda dos botões redondos. | `primeiro-uso-paleta-tarde.png`, `primeiro-uso-paleta-en-{tema}.png` |
+| 74 | Cartão de Configurações, divisores, quatro amostras sobrepostas, mudança imediata e persistência. | `config-paleta-{tema}.png`, `config-paleta-efeitos-reduzidos.png` |
+| 75 | Dois nomes de idioma, divisores, opção ativa e atualização dos rótulos ao fechar. | `config-idioma-{tema}.png` |
+
+Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga no Redmi e verificou que a preferência de movimento reduzido simulada não introduz animação nos diálogos. Reduzir efeitos mantém o desfoque e retira o gradiente, o ruído e o ornamento no primeiro uso. Meia-noite também oculta o ornamento.
+
 ### Primeiro uso
 
-- [ ] **Idioma · 5, Biblioteca §1.** Em uma instalação de teste, conferir o fundo da biblioteca vazia, o cartão central, o idioma inicial do aparelho, o idioma selecionado, os dois indicadores de etapa e as setas. O botão de voltar fica desativado no primeiro passo. Os nomes e códigos dos dois idiomas cabem sem cortar.
-- [ ] **Paleta · 6, Biblioteca §1.** Conferir as quatro opções com quatro amostras por opção, o estado selecionado, o botão de voltar e a marca de conclusão. Tocar em cada paleta aplica o tema na hora. Concluir e reabrir mantém as preferências e abre a biblioteca direto.
+- [x] **Idioma · 5, Biblioteca §1.** Em uma instalação de teste, conferir o fundo da biblioteca vazia, o cartão central, o idioma inicial do aparelho, o idioma selecionado, os dois indicadores de etapa e as setas. O botão de voltar fica desativado no primeiro passo. Os nomes e códigos dos dois idiomas cabem sem cortar.
+- [x] **Paleta · 6, Biblioteca §1.** Conferir as quatro opções com quatro amostras por opção, o estado selecionado, o botão de voltar e a marca de conclusão. Tocar em cada paleta aplica o tema na hora. Concluir e reabrir mantém as preferências e abre a biblioteca direto.
 - [ ] **Abertura do sistema · 83, Configurações §6.** Em uma abertura a frio, conferir o ícone central e a transição para a primeira tela do app. Deve aparecer uma única tela de abertura.
 
 ### Biblioteca
@@ -86,8 +99,8 @@ Em cada tela, marcar a revisão só depois de conferir alinhamento, tipografia, 
 
 - [ ] **Lista de preferências · 10, 43, 49, 55, 61, Configurações §3.** Conferir ordem e hierarquia dos grupos funcionais Biblioteca, Aparência e Aplicativo, rolagem, estados do interruptor e aba ativa. Testar Perguntar o título ao importar ligado e desligado. Leitura, Contagem, Sobre e Licenças têm desenho, mas os controles ainda não estão disponíveis no app da M1.
 - [ ] **Reduzir efeitos · 12, DESIGN §5.** Ligar, voltar à biblioteca e conferir cor chapada, retirada de curvas, listras e ruído e manutenção do desfoque dos diálogos. Reabrir o app para conferir persistência. Repetir em Meia-noite, que não tem curvas mesmo com a preferência desligada.
-- [ ] **Diálogo Paleta · 74, Configurações §3.** Conferir título, círculos, quatro amostras e opção ativa. Trocar pelos quatro temas, voltar à biblioteca e reabrir para conferir a persistência. Comparar com o primeiro uso.
-- [ ] **Diálogo Idioma · 75, Configurações §3.** Conferir seleção, espaçamento e texto dos dois idiomas. Trocar, fechar o diálogo e conferir os rótulos da biblioteca e da navegação. Reabrir e conferir a preferência.
+- [x] **Diálogo Paleta · 74, Configurações §3.** Conferir título, círculos, quatro amostras e opção ativa. Trocar pelos quatro temas, voltar à biblioteca e reabrir para conferir a persistência. Comparar com o primeiro uso.
+- [x] **Diálogo Idioma · 75, Configurações §3.** Conferir seleção, espaçamento e texto dos dois idiomas. Trocar, fechar o diálogo e conferir os rótulos da biblioteca e da navegação. Reabrir e conferir a preferência.
 - [ ] **Gerenciar tags · 92, Configurações §4.** Conferir contagem de livros, ícones de editar e excluir, Nova tag e retorno à navegação. Testar criar, renomear e excluir uma tag com livro associado. O livro permanece. Para os diálogos de criar, renomear e confirmar a exclusão de tag, usar o desenho comum e a especificação.
 
 ## Limites das referências

@@ -116,7 +116,8 @@ button[aria-pressed="true"],
   position: relative;
 }
 
-:root:not(.t-meia, .reduce-effects) :is(.library-header, .library-message)::before {
+:root:not(.t-meia, .reduce-effects)
+  :is(.library-header, .library-message):not(:where(.first-use-background *))::before {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -286,7 +287,8 @@ input[type="radio"] {
   font-size: 1.5rem;
 }
 
-:root:not(.t-meia, .reduce-effects) :is(.library-empty, .first-use-background)::after {
+:root:not(.t-meia, .reduce-effects)
+  :is(.library-empty, .first-use-background .library-message)::after {
   position: absolute;
   z-index: -1;
   inset: 50% 0 0;
@@ -474,14 +476,94 @@ dialog.popover {
 
 .onboarding-controls {
   grid-template-columns: auto 1fr auto;
-  text-align: center;
+  margin-block-start: var(--s2);
 }
 
-.radio-option,
-.preference {
-  padding-inline: var(--s2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-field);
+.onboarding-controls .icon {
+  border-radius: 50%;
+}
+
+.onboarding-controls .icon:not(.primary) {
+  background: var(--line);
+  border-color: transparent;
+}
+
+.onboarding-controls .icon:disabled {
+  color: var(--ink2);
+  opacity: 1;
+}
+
+.onboarding-controls .primary {
+  border: 0;
+  background-repeat: no-repeat;
+}
+
+:root:not(.reduce-effects) .onboarding-controls .primary::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  content: "";
+}
+
+.onboarding-controls svg {
+  position: relative;
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.onboarding-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--s2);
+}
+
+.onboarding-dots i {
+  inline-size: var(--s2);
+  block-size: var(--s2);
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+}
+
+.onboarding-dots .current {
+  background: var(--amber);
+}
+
+.choice-dialog {
+  padding: var(--s6) clamp(var(--s4), 6vw, var(--s6));
+}
+
+.choice-dialog h2 {
+  font-size: 1.5rem;
+}
+
+.choice-dialog.onboarding {
+  inline-size: min(324px, calc(100% - 2 * var(--s4)));
+  padding-block-end: var(--s5);
+}
+
+.onboarding-step,
+.language-code {
+  color: var(--ink2);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+}
+
+.onboarding-step {
+  margin-block: 0 var(--s2);
+  text-transform: uppercase;
+}
+
+.preferences {
+  gap: 0;
 }
 
 .preference input,
@@ -489,17 +571,99 @@ dialog.popover {
   margin-inline-start: auto;
 }
 
+.radio-option {
+  box-sizing: border-box;
+  min-block-size: calc(var(--tap) + var(--s2));
+  gap: var(--s3);
+  border-block-start: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.choice-dialog:not(.onboarding) .language-options .radio-option {
+  min-block-size: calc(var(--tap) + var(--s4));
+}
+
+.radio-option input {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: var(--radio);
+  block-size: var(--radio);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.radio-option input:checked {
+  background: var(--hot);
+}
+
+.language-code {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.first-use-background {
+  min-block-size: 64dvh;
+}
+
+.first-use-topography {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+:root:is(.t-meia, .reduce-effects) .first-use-topography {
+  display: none;
+}
+
+.first-use-background .library-message {
+  box-sizing: border-box;
+  min-block-size: 64dvh;
+  padding-block-start: 16dvh;
+  text-align: center;
+}
+
+.first-use-background .empty-icon {
+  margin-inline: auto;
+}
+
+.first-use-background .library-header .icon {
+  min-block-size: var(--tap);
+  border-radius: 50%;
+}
+
+.first-use-background .app-nav span {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--tap);
+  border-radius: var(--r-btn);
+  text-align: center;
+}
+
+.preference {
+  padding-inline: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-field);
+}
+
 .swatches {
   display: flex;
-  gap: 2px;
+  flex: none;
 }
 
 .swatches i {
-  inline-size: var(--s3);
-  block-size: var(--s3);
-  border: 1px solid var(--line);
+  box-sizing: border-box;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 1px solid var(--swatch-outline);
   border-radius: 50%;
   background: var(--bg);
+}
+
+.swatches i + i {
+  margin-inline-start: calc(-1 * var(--s1));
 }
 
 .swatches i:nth-child(2) {
