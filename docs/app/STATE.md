@@ -7,7 +7,7 @@
   - **Aceite:** ícone central, uma única tela de abertura e passagem direta para a primeira tela do app.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **Rodada visual · Gerenciar tags:** branch `codex/manage-tags-visual`. Quadro 92 virou tela própria com voltar; criar, renomear e excluir conferidos no Redmi em quatro temas, inglês e efeitos reduzidos (A-081). PR aberto, aguardando o PO para o merge. Falta 1 de 20 itens (Abertura do sistema).
+- **Rodada visual · Gerenciar tags:** branch `codex/manage-tags-visual`. Quadro 92 virou tela própria com voltar; criar, renomear e excluir conferidos no Redmi em quatro temas, inglês e efeitos reduzidos (A-081). PR #81 aberto, aguardando o PO para o merge. Falta 1 de 20 itens (Abertura do sistema).
 - **Rodada visual · Reduzir efeitos:** PR #80 integrado (`a7f4689`). Quadro 12 conferido no Redmi sem mudança de código.
 - **Rodada visual · Configurações:** PR #79 integrado (`463c460`). Quadros 10, 43, 49, 55 e 61 conferidos no Redmi (A-080).
 - **Rodada visual · Excluir:** PR #78 integrado (`aa67c2e`). Quadro 11 conferido no Redmi (A-079).
