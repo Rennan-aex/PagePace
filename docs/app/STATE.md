@@ -7,6 +7,7 @@
   - **Aceite:** conferir título sugerido, autor opcional, nome do arquivo, etiquetas e botões. Cancelar remove o cartão provisório e preserva o arquivo. Conferir os avisos e o sumário no fluxo disponível.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **Ajuste · busca da Biblioteca:** branch `codex/library-search-polish`. Gradiente do botão de busca aberto preenche o círculo e o texto dos filtros fica centralizado (A-073). Conferido no Redmi nos quatro temas e com efeitos reduzidos. PR aguardando o visto do PO.
 - **Rodada visual · menu Ordenar:** PR #71 integrado. Quadro 90 conferido no Redmi nos quatro temas e recapturado após reinstalar o APK do commit. O visto acompanha a escolha, e as três ordens reorganizam a lista e fecham o menu (A-072). Faltam 10 de 20 itens.
 - **Rodada visual · sem resultados:** PR #70 integrado (`b441151`). Quadro 89 verificado no Redmi em quatro temas e dois idiomas. Limpar filtros recupera a lista com o painel aberto ou fechado (A-071). Faltam 11 de 20 itens.
 - **Rodada visual · filtros ativos:** PR #69 integrado (`3330c1f`). Quadros 87–88 comparados no Redmi. Contagem abaixo do título, Limpar e ponto da lupa validados. Texto, status e duas etiquetas conferidos em instalação de teste (A-070). Faltam 12 de 20 itens da rodada.
@@ -33,10 +34,9 @@
 
 ## Log
 
+- **2026-12-10 · Busca da Biblioteca.** Gradiente do botão de busca e centro do texto dos filtros corrigidos (A-073).
+  Conferido no Redmi em quatro temas e com efeitos reduzidos. Próximo passo: janela de título ao importar.
+
 - **2026-12-10 · Menu Ordenar.** Ajustados ancoragem, espaçamento e visto do quadro 90. PR #71 integrado.
   Conferidos quatro temas, os três critérios, inglês, foco por Tab e fechamento no Redmi.
   Próximo passo: revisar somente a janela de título ao importar. Restam 10 itens da rodada visual.
-
-- **2026-12-10 · Busca sem resultados.** Quadro 89 comparado com o Redmi. Mensagem centralizada, fundo simples e ação primária. PR #70 integrado.
-  Limpar filtros recuperou a lista após uma busca com filtro de status. Verificação com teclado e Reduzir efeitos concluída.
-  Próximo passo: revisar somente o menu Ordenar, usando o print já entregue. Restam 11 itens.
