@@ -162,7 +162,6 @@ button[aria-pressed="true"],
   content: "";
 }
 
-.search-panel,
 .settings,
 .preferences,
 .dialog-body,
@@ -175,16 +174,65 @@ button[aria-pressed="true"],
 }
 
 .search-panel {
+  overflow: clip;
   margin-block-end: var(--s4);
 }
 
-.search-tools {
+.search-panel-content {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s2);
+  min-inline-size: 0;
+  gap: var(--s1);
 }
 
-.search-tools input,
+.search-tools {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) var(--tap);
+  align-items: center;
+  gap: var(--s2);
+  min-block-size: 52px;
+  padding-inline-start: var(--s3);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--card);
+}
+
+.search-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+}
+
+.search-input:focus-visible {
+  outline: none;
+}
+
+.search-tools:has(.search-input:focus-visible) {
+  outline: 1px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.search-sort {
+  border: 0;
+  background: transparent;
+  outline-offset: -3px;
+}
+
+.search-tool-glyph {
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  color: var(--ink2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .form-field input {
   box-sizing: border-box;
   inline-size: 100%;
@@ -209,23 +257,50 @@ input[type="radio"] {
 
 .chips {
   display: flex;
+  align-items: center;
   gap: var(--s2);
   overflow-x: auto;
-  padding: var(--s1);
+  scrollbar-width: none;
 }
 
-.chip {
-  min-block-size: 36px;
-  max-inline-size: 100%;
-}
-
-.chips .chip {
+.chips .chip,
+.chips .chip[aria-pressed="true"] {
+  display: grid;
   flex: none;
+  place-items: center;
   max-inline-size: 75vw;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  outline-offset: -2px;
+}
+
+.chip-label {
+  box-sizing: border-box;
+  display: block;
+  max-inline-size: 100%;
+  min-block-size: 36px;
+  overflow: hidden;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--card);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chip[aria-pressed="true"] .chip-label {
+  border-color: transparent;
+  background: var(--hot) border-box no-repeat;
+  color: var(--on-amber);
 }
 
 .chip-divider {
   flex: 0 0 1px;
+  block-size: var(--s6);
   background: var(--line);
 }
 

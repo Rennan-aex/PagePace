@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         registerPlugin(PdfImportPlugin.class);
+        registerPlugin(MotionPreferencesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

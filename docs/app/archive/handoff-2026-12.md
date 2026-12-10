@@ -3,6 +3,10 @@
 Entradas já concluídas tiradas de `docs/app/STATE.md` em 2026-12-06 para caber no orçamento
 de 8 KB. O histórico completo está no git (commits e PRs).
 
+- **2026-12-10 · Biblioteca vazia e foco.** Símbolo, orientação, ornamento e navegação do quadro 4 ajustados. O foco de teclado passou para a linha da opção (A-067).
+  Corrigida a reabertura da biblioteca após a troca de idioma. A comparação usou uma cópia de teste separada dos livros existentes.
+  Próximo passo: obter as referências da biblioteca preenchida antes de alterar os cartões.
+
 - **2026-12-09 · Rodada visual da M1.** Ajustados os diálogos de idioma e paleta no primeiro uso e em Configurações.
   Conferidos no Redmi os controles, a troca de tema e idioma e a persistência. `pnpm verify` e `pnpm eval --ci` passaram.
   Próximo passo: obter referências da biblioteca vazia antes de alterá-la.
