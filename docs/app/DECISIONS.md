@@ -276,3 +276,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Ajustar todos os diálogos de formulário ou só a janela de título, usada na importação e em Renomear.
 **Decisão** Só a janela de título: rótulos em maiúsculas, campos em `--bg`, sugestões tracejadas de 36 dp com + Nova na mesma linha, dica de sugestões e botões lado a lado. Abre com foco no título da janela, sem teclado. Tags, Excluir e os outros diálogos ficam para os seus itens da rodada.
 **Consequências** Renomear herda o mesmo desenho (quadro 73). Cancelar, Voltar e tocar fora continuam removendo o livro importado.
+
+### A-075 · Menu do livro na Biblioteca · aceita · 2026-12-10
+
+**Contexto** No Redmi, o menu ⋮ não tinha divisor antes de Excluir, usava borda grossa e cantos de diálogo e abria colado abaixo do botão. Perto da barra inferior, só desviava da borda da janela.
+**Alternativas** Copiar as linhas de 44 dp do quadro 7 ou manter os alvos de 48 dp do menu Ordenar.
+**Decisão** Seguir o quadro 7 com alvos de 48 dp: largura 236, borda 1, cantos 16, rótulos 500 e divisor `--line` antes de Excluir. Abre 8 dp acima do fim do botão e sobe quando passaria da barra inferior. Foco no menu, como em A-072.
+**Consequências** As ações ausentes na M1 (modo, velocidade, trecho, destaques e capa) entram com o primeiro divisor quando existirem.
