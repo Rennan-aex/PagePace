@@ -9,13 +9,6 @@ const motionPreferences = registerPlugin<{ get(): Promise<{ reduced: boolean }> 
   "MotionPreferences",
 );
 
-function message(title: string, hint: string, action?: HTMLButtonElement) {
-  const box = node("div", undefined, "library-message");
-  box.append(node("h2", title), node("p", hint));
-  if (action) box.append(action);
-  return box;
-}
-
 export function mountCatalog(
   host: HTMLElement,
   add: HTMLButtonElement,
@@ -106,10 +99,13 @@ export function mountCatalog(
     node("h2", text("lib.empty.title"), "empty-library-title"),
     node("p", text("lib.empty.hint"), "empty-library-hint"),
   );
-  const noResults = message(
-    text("lib.noResult.title"),
-    text("lib.noResult.hint"),
-    button(text("lib.clearFilters"), clearFilters),
+  const noResults = node("div", undefined, "library-no-results");
+  const clearResults = button("", clearFilters, "primary library-no-results-action");
+  clearResults.append(node("span", text("lib.clearFilters")));
+  noResults.append(
+    node("h2", text("lib.noResult.title"), "library-no-results-title"),
+    node("p", text("lib.noResult.hint"), "library-no-results-hint"),
+    clearResults,
   );
   const feedback = node("p");
   feedback.setAttribute("role", "status");
@@ -174,7 +170,8 @@ export function mountCatalog(
   }
 
   function clearFilters() {
-    const restoreFocus = document.activeElement === clear;
+    const restoreFocus =
+      document.activeElement === clear || document.activeElement === clearResults;
     search.value = filter.query = "";
     filter.status = null;
     selectedTags.clear();

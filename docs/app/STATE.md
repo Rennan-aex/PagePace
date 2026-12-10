@@ -1,12 +1,13 @@
 # STATE: app
 
 - **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** continuar a primeira rodada visual da M1 pelo estado sem resultados de busca na Biblioteca (quadro 89).
-  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §2 e captura do quadro 89.
-  - **Primeiro passo:** pedir a referência do estado sem resultados e capturar a busca atual no Redmi com uma palavra sem correspondência.
-  - **Aceite:** conferir mensagem, alinhamento e botão Limpar filtros. Limpar devolve a lista completa.
+- **Próxima tarefa:** continuar a primeira rodada visual da M1 pelo menu Ordenar da Biblioteca (quadro 90). Encerrar ao terminar esse item.
+  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §2 e `.pagepace-cache/prints/biblioteca-ordenar.png`.
+  - **Primeiro passo:** abrir a busca e tocar no botão Ordenar no Redmi para capturar o menu atual. A referência já foi entregue.
+  - **Aceite:** comparar posição, espaçamento e opção marcada. Conferir Recentes, Título e Progresso. Escolher uma opção fecha o menu e aplica a ordem.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **Rodada visual · sem resultados:** PR #69 integrado (`3330c1f`). Quadro 89 verificado no Redmi em quatro temas e dois idiomas. Limpar filtros recupera a lista com o painel aberto ou fechado (A-071). Faltam 11 de 20 itens.
 - **Rodada visual · filtros ativos:** PR #68 integrado (`93c3a56`). Quadros 87–88 comparados no Redmi. Contagem abaixo do título, Limpar e ponto da lupa validados. Texto, status e duas etiquetas conferidos em instalação de teste (A-070). Faltam 12 de 20 itens da rodada.
 - **Rodada visual · busca aberta:** PR #67 integrado (`44eff22`). Quadro 86 ajustado e conferido no Redmi nos quatro temas. Campo e ordenar compartilham o contorno. Painel e lista respeitam a opção de remover animações (A-069).
 - **Rodada visual · biblioteca preenchida:** PR #66 integrado (`8e8e2ad`). Cabeçalho e cartões do quadro 3 conferidos no Redmi, quatro temas e efeitos reduzidos. Capa provisória, tag e progresso documentados em A-068. Capturas locais em `.pagepace-cache/redmi/`.
@@ -27,14 +28,14 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Antes da próxima tela, enviar a referência da Biblioteca após uma busca sem resultados (quadro 89), de preferência em Tarde.
+- Nenhuma ação pendente. As referências das próximas telas foram entregues na pasta local de prints.
 
 ## Log
+
+- **2026-12-10 · Busca sem resultados.** Quadro 89 comparado com o Redmi. Mensagem centralizada, fundo simples e ação primária. PR #69 integrado.
+  Limpar filtros recuperou a lista após uma busca com filtro de status. Verificação com teclado e Reduzir efeitos concluída.
+  Próximo passo: revisar somente o menu Ordenar, usando o print já entregue. Restam 11 itens.
 
 - **2026-12-10 · Filtros ativos.** Contagem, Limpar e ponto na lupa ajustados. Fechar conserva a lista, a seleção e a rolagem das etiquetas.
   Quadros 87–88 conferidos no Redmi, incluindo combinação de filtros. PR #68 integrado.
   Próximo passo: obter a referência da busca sem resultados. Restam 12 itens da rodada visual.
-
-- **2026-12-10 · Busca aberta.** Campo e ordenação reunidos, etiquetas ajustadas e abertura comparada ao quadro 86 no Redmi.
-  A configuração nativa de remover animações desativa o deslocamento. PR #67 integrado.
-  Próximo passo: obter as referências dos filtros ativos antes de alterar esses estados.
