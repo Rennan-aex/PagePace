@@ -297,3 +297,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Valor longo em várias linhas ou numa só linha com marquee (Biblioteca §6).
 **Decisão** Ordem do quadro 13: Título, Autor, Arquivo, Idioma, Tags, Páginas, Tamanho, Adicionado, Progresso. Linhas divididas por `--line`. Valor longo numa linha, indo até o fim e voltando. Com efeitos reduzidos, sem movimento: o valor quebra em linhas. Tamanho vem da cópia privada; Idioma só aparece depois da extração.
 **Consequências** Progresso mostra só a porcentagem até o leitor gravar a página atual.
+
+### A-078 · Janela Tags do livro · aceita · 2026-12-10
+
+**Contexto** No Redmi, Tags do livro mostrava caixas nativas em fluxo, contagem "1 livro", + Nova e Cancelar. O quadro 91 mostra o nome do livro, uma linha de 56 dp por tag, campo Nova tag com Criar e só Pronto.
+**Alternativas** Criar a tag só ao tocar Pronto ou já ao tocar Criar.
+**Decisão** Layout do quadro 91. Caixa de 24 dp com gradiente quando marcada (âmbar chapado com efeitos reduzidos). A contagem mostra só o número e acompanha a marcação; a frase "N livros" fica para leitores de tela. Criar (ou Enter) grava a tag e já a marca no livro. Pronto salva; Voltar ou tocar fora fecham sem salvar as marcações.
+**Consequências** Uma tag criada e depois descartada continua existindo, como em Gerenciar tags. Com mais de cinco tags, a lista rola dentro da janela.

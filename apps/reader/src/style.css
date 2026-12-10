@@ -874,7 +874,6 @@ dialog.book-popover {
 }
 
 .form-field,
-.tag-choice,
 .radio-option,
 .preference {
   display: flex;
@@ -900,11 +899,6 @@ dialog.book-popover {
   flex-wrap: wrap;
   min-inline-size: 0;
   gap: var(--s2);
-}
-
-.tag-choice {
-  max-inline-size: 100%;
-  padding-inline: var(--s2);
 }
 
 .title-dialog {
@@ -1000,7 +994,8 @@ dialog.book-popover {
   padding: var(--s6);
 }
 
-.details-dialog h2 {
+.details-dialog h2,
+.tags-dialog h2 {
   margin-block-end: var(--s4);
   font-size: 1.5rem;
 }
@@ -1096,6 +1091,115 @@ dialog.book-popover {
   margin-block-start: var(--s2);
   font-size: 1rem;
   font-weight: 600;
+}
+
+/* Frame 91: the book's tags as ruled rows, then "New tag" + Create, then Done. */
+.tags-dialog {
+  padding: var(--s6);
+}
+
+/* Pulls the book title up under the heading, which keeps the shared 16 px gap. */
+.dialog-subtitle {
+  margin-block: calc(var(--s2) - var(--s4)) var(--s4);
+  overflow: hidden;
+  color: var(--ink2);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tags-dialog .dialog-body {
+  gap: 0;
+}
+
+.tags-dialog .form-actions {
+  gap: var(--s4);
+}
+
+.book-tag-list {
+  max-block-size: calc(5 * 56px);
+  overflow-y: auto;
+  border-block-start: 1px solid var(--line);
+  overscroll-behavior: contain;
+}
+
+.book-tag-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4);
+  min-block-size: 56px;
+}
+
+.book-tag-row + .book-tag-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.book-tag-row input[type="checkbox"] {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: transparent;
+  appearance: none;
+}
+
+/* Painting under the transparent border avoids a seam at the gradient edge. */
+.book-tag-row input[type="checkbox"]:checked {
+  border-color: transparent;
+  background: var(--hot) border-box no-repeat;
+}
+
+.book-tag-row input[type="checkbox"]:checked::after {
+  inline-size: 5px;
+  block-size: 10px;
+  margin-block-start: -2px;
+  border: solid var(--on-amber);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.book-tag-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-tag-count {
+  color: var(--ink2);
+  font-size: 0.75rem;
+}
+
+.book-tag-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+}
+
+.book-tag-create input {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 52px;
+  padding-inline: var(--s4);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-field);
+  background: var(--bg);
+}
+
+.tags-dialog .book-tag-create .primary,
+.tags-dialog .form-actions > .primary {
+  min-block-size: 52px;
+  background: var(--hot) border-box no-repeat;
+  font-weight: 600;
+}
+
+.tags-dialog .book-tag-create .primary {
+  padding-inline: var(--s5);
 }
 
 .settings h2 {

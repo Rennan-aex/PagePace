@@ -361,7 +361,7 @@ export function mountCatalog(
       anchor,
       text("card.more"),
       [
-        button(text("tags.heading"), () => later(() => void editBook(id, "tags").catch(showIssue))),
+        button(text("tags.heading"), () => later(() => void editTags(id).catch(showIssue))),
         button(text("menu.rename"), () => later(() => void editBook(id).catch(showIssue))),
         button(text("menu.details"), () => later(() => void showDetails(book).catch(showIssue))),
         popoverDivider(),
@@ -374,65 +374,39 @@ export function mountCatalog(
     menu.focus({ preventScroll: true });
   }
 
-  function tagEditor(selected: Set<number>, suggestions: boolean, showCounts: boolean) {
+  function tagEditor(selected: Set<number>, suggestions: boolean) {
     const editor = node("fieldset", undefined, "tag-editor");
-    // The title dialog shows "+ New" as the last chip; the tags dialog keeps its own button.
-    const inline = !showCounts;
-    editor.append(node("legend", text(inline ? "title.tags" : "tags.heading")));
+    editor.append(node("legend", text("title.tags")));
     const options = node("div", undefined, "tag-options");
     const tagName = field(text("tags.newField"));
     tagName.wrapper.hidden = true;
     const suggestionNames = suggestions
       ? ["tag.book", "tag.article", "tag.document"].map(text)
       : [];
+    // The title dialog shows "+ New" as the last chip.
     const showNew = button(
       text("tag.new"),
       () => {
         tagName.wrapper.hidden = false;
         tagName.input.focus();
       },
-      inline ? "chip" : undefined,
+      "chip",
     );
     const proposed = new Set<string>();
     function refreshOptions() {
       options.replaceChildren();
       for (const { id, name } of tags) {
-        if (inline) {
-          // Frame 73 shows saved tags as chips: outlined when off, gradient when on.
-          const chip = button(
-            name,
-            () => {
-              if (!selected.delete(id)) selected.add(id);
-              chip.setAttribute("aria-pressed", String(selected.has(id)));
-            },
-            "chip tag-chip",
-          );
-          chip.setAttribute("aria-pressed", String(selected.has(id)));
-          options.append(chip);
-          continue;
-        }
-        const check = node("input");
-        check.type = "checkbox";
-        check.checked = selected.has(id);
-        check.addEventListener("change", () => {
-          if (check.checked) selected.add(id);
-          else selected.delete(id);
-        });
-        const label = node("label", undefined, "tag-choice");
-        label.append(check, name);
-        if (showCounts) {
-          const count = books.filter(({ tagIds }) => tagIds.includes(id)).length;
-          label.append(
-            node(
-              "small",
-              text(count === 1 ? "tags.countOne" : "tags.count").replace(
-                "{n}",
-                number.format(count),
-              ),
-            ),
-          );
-        }
-        options.append(label);
+        // Frame 73 shows saved tags as chips: outlined when off, gradient when on.
+        const chip = button(
+          name,
+          () => {
+            if (!selected.delete(id)) selected.add(id);
+            chip.setAttribute("aria-pressed", String(selected.has(id)));
+          },
+          "chip tag-chip",
+        );
+        chip.setAttribute("aria-pressed", String(selected.has(id)));
+        options.append(chip);
       }
       for (const name of suggestionNames) {
         const chip = button(
@@ -446,82 +420,172 @@ export function mountCatalog(
         chip.setAttribute("aria-pressed", String(proposed.has(name)));
         options.append(chip);
       }
-      if (inline) options.append(showNew);
+      options.append(showNew);
     }
     refreshOptions();
     editor.append(options);
     if (suggestionNames.length) editor.append(node("p", text("title.suggestions"), "dialog-note"));
-    if (!inline) editor.append(showNew);
     editor.append(tagName.wrapper);
     return {
       editor,
       async save() {
         const manual = tagName.input.value.trim();
         if (manual) proposed.add(manual);
-        for (const name of proposed) {
-          const match = (tag: Tag) =>
-            tag.name.normalize("NFC").toLowerCase() === name.normalize("NFC").toLowerCase();
-          if (!tags.some(match)) {
-            await library.saveTag(name);
-            tags = await library.listTags();
-          }
-          const found = tags.find(match);
-          if (found) selected.add(found.id);
-        }
+        for (const name of proposed) selected.add(await ensureTag(name));
         return [...selected];
       },
     };
   }
 
-  async function editBook(id: string, mode: "rename" | "import" | "tags" = "rename") {
+  // Returns the id of the tag with this name, creating it when no tag matches.
+  async function ensureTag(name: string) {
+    const key = (value: string) => value.normalize("NFC").toLowerCase();
+    const match = (tag: Tag) => key(tag.name) === key(name);
+    if (!tags.some(match)) {
+      await library.saveTag(name);
+      tags = await library.listTags();
+    }
+    const found = tags.find(match);
+    if (!found) throw new Error("Tag not saved");
+    return found.id;
+  }
+
+  // Frame 91: one row per tag with a box and its count, "New tag" + Create, then Done.
+  async function editTags(id: string) {
     await cards.get(id)?.view.settled();
     const book = (await library.list()).find((entry) => entry.id === id);
     if (!book) return;
-    const editingTagsOnly = mode === "tags";
-    const { dialog, body, heading } = modal(
-      text(editingTagsOnly ? "tags.heading" : "title.heading"),
+    const selected = new Set(book.tagIds);
+    const others = (await library.list()).filter((entry) => entry.id !== id);
+    let created = false;
+    const { dialog, body } = modal(text("tags.heading"));
+    dialog.classList.add("tags-dialog");
+    const list = node("div", undefined, "book-tag-list");
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", text("tags.heading"));
+    const countOf = (tagId: number) =>
+      others.filter(({ tagIds }) => tagIds.includes(tagId)).length + (selected.has(tagId) ? 1 : 0);
+    function renderList() {
+      list.replaceChildren();
+      for (const { id: tagId, name } of tags) {
+        const row = node("label", undefined, "book-tag-row");
+        const check = node("input");
+        check.type = "checkbox";
+        check.checked = selected.has(tagId);
+        const count = node("span", undefined, "book-tag-count");
+        const showCount = () => {
+          const n = countOf(tagId);
+          // The frame shows the bare number; the full phrase stays for screen readers.
+          count.textContent = number.format(n);
+          check.setAttribute(
+            "aria-description",
+            text(n === 1 ? "tags.countOne" : "tags.count").replace("{n}", number.format(n)),
+          );
+        };
+        check.addEventListener("change", () => {
+          if (check.checked) selected.add(tagId);
+          else selected.delete(tagId);
+          showCount();
+        });
+        showCount();
+        count.setAttribute("aria-hidden", "true");
+        row.append(check, node("span", name, "book-tag-name"), count);
+        list.append(row);
+      }
+      list.hidden = !tags.length;
+    }
+    renderList();
+    const create = node("div", undefined, "book-tag-create");
+    const newName = node("input");
+    newName.placeholder = text("tags.newField");
+    newName.setAttribute("aria-label", text("tags.newField"));
+    newName.enterKeyHint = "done";
+    const createButton = button(
+      text("common.create"),
+      () => void addTag().catch(showIssue),
+      "primary",
     );
-    const titleField = field(text("title.heading"), book.title, true);
-    const author = field(text("title.author"), book.author ?? "");
-    const options = tagEditor(
-      new Set(book.tagIds),
-      mode === "import" && !tags.length,
-      editingTagsOnly,
-    );
+    async function addTag() {
+      const name = newName.value.trim();
+      if (!name) {
+        newName.focus();
+        return;
+      }
+      createButton.disabled = true;
+      try {
+        selected.add(await ensureTag(name));
+        created = true;
+        newName.value = "";
+        renderList();
+        list.lastElementChild?.scrollIntoView({ block: "nearest" });
+      } finally {
+        createButton.disabled = false;
+      }
+    }
+    newName.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      void addTag().catch(showIssue);
+    });
+    create.append(newName, createButton);
     const form = actions(
       text,
       dialog,
-      editingTagsOnly ? "common.done" : "common.save",
+      "common.done",
       async () => {
-        const title = titleField.input.value.trim();
-        if (!title) throw new Error("Empty title");
         await library.edit(id, {
-          title,
-          author: author.input.value.trim() || null,
-          tagIds: await options.save(),
+          title: book.title,
+          author: book.author ?? null,
+          tagIds: [...selected],
         });
         await refresh();
       },
+      false,
+      false,
     );
-    const fields: HTMLElement[] = [];
-    if (!editingTagsOnly) fields.push(titleField.wrapper, author.wrapper);
-    fields.push(options.editor);
-    if (book.fileName && !editingTagsOnly) {
+    form.prepend(list, create);
+    body.append(node("p", book.title, "dialog-subtitle"), form);
+    const closed = new Promise<string>((resolve) => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue), { once: true });
+    });
+    dialog.showModal();
+    // A tag created and then dismissed still exists, so the filter chips must learn about it.
+    if ((await closed) !== "saved" && created) await refresh();
+  }
+
+  async function editBook(id: string, mode: "rename" | "import" = "rename") {
+    await cards.get(id)?.view.settled();
+    const book = (await library.list()).find((entry) => entry.id === id);
+    if (!book) return;
+    const { dialog, body, heading } = modal(text("title.heading"));
+    const titleField = field(text("title.heading"), book.title, true);
+    const author = field(text("title.author"), book.author ?? "");
+    const options = tagEditor(new Set(book.tagIds), mode === "import" && !tags.length);
+    const form = actions(text, dialog, "common.save", async () => {
+      const title = titleField.input.value.trim();
+      if (!title) throw new Error("Empty title");
+      await library.edit(id, {
+        title,
+        author: author.input.value.trim() || null,
+        tagIds: await options.save(),
+      });
+      await refresh();
+    });
+    const fields: HTMLElement[] = [titleField.wrapper, author.wrapper, options.editor];
+    if (book.fileName) {
       fields.push(node("p", text("title.file").replace("{file}", book.fileName), "dialog-note"));
     }
     if (mode === "import") fields.push(node("p", text("title.cancelNote"), "dialog-note"));
     form.prepend(...fields);
     body.append(form);
-    if (!editingTagsOnly) dialog.classList.add("title-dialog");
+    dialog.classList.add("title-dialog");
     const closed = new Promise<string>((resolve) => {
       dialog.addEventListener("close", () => resolve(dialog.returnValue), { once: true });
     });
     dialog.showModal();
-    if (!editingTagsOnly) {
-      // Opening on the heading keeps the keyboard closed, so the whole dialog stays visible.
-      heading.tabIndex = -1;
-      heading.focus();
-    }
+    // Opening on the heading keeps the keyboard closed, so the whole dialog stays visible.
+    heading.tabIndex = -1;
+    heading.focus();
     if ((await closed) !== "saved" && mode === "import") await removeBook(id);
   }
 
