@@ -77,3 +77,7 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-09 · M1-T03.** Três origens Android, cópia privada em blocos e registro após gravação.
   No Redmi, as cópias e registros sobreviveram ao reinício e à remoção das origens. Testes de falha e cancelamento passaram.
   Próxima tarefa M1-T04, extrair em etapas e listar capítulos.
+
+- **2026-12-09 · M1-T04.** Extração em etapas no Android, progresso e erros, sumário persistido no Book.
+  Sete testes de armazenamento passaram, incluindo o N1. Redmi confirmou sumário offline. Verificação e avaliação do corpus verdes.
+  Próxima tarefa M1-T05, organizar e encontrar livros na biblioteca.

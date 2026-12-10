@@ -205,3 +205,11 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Gravar preferências no Book do extrator ou persistir metadados editáveis e tags no catálogo. Excluir arquivos diretamente ou guardar a exclusão em andamento por livro.
 **Decisão** O SQLite registra edições locais, associações de tags e exclusões pendentes. A extração completa páginas e cache preservando título e autor confirmados. Importar e excluir compartilham uma fila para proteger cópias de mesmo hash.
 **Consequências** A exclusão interrompida sai da lista e retoma a limpeza antes da próxima cópia. O PDF de origem fica fora da operação. O contrato do Book continua o mesmo.
+
+### A-065 · Rodadas de fidelidade visual por grupo · aceita · 2026-12-09
+
+**Contexto** O protótipo local consolida as escolhas visuais das telas já desenhadas. Ajustes de aparência durante mudanças de fluxo geram retrabalho.
+**Alternativas** Ajustar cada tela enquanto o fluxo muda, concentrar toda a revisão no fim ou revisar cada grupo assim que ficar estável.
+**Decisão** PO escolheu a opção A: priorizar funcionamento e corrigir problemas que dificultam uso ou acessibilidade. Revisar a fidelidade de cada grupo no marco previsto em M1-T06, começando pelas telas da M1.
+**Referências** Comparar a aparência com `ux/prototipos/PagePace.html` nas telas que ele cobre. Reutilizar ícones e o SVG topográfico do próprio protótipo onde couber, seguindo `DESIGN.md` e os tokens. Nas demais telas, usar a especificação.
+**Consequências** Cada rodada ganha uma comparação visual e um checklist por grupo. A etapa M1-T06 planeja as rodadas. A implementação fica nas respectivas fases.
