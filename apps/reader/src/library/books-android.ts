@@ -41,8 +41,8 @@ export function mountBooks(
     let failed = false;
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    const status = document.createElement("p");
-    const progress = document.createElement("progress");
+    const status = node("p", undefined, "book-progress-label");
+    const progress = node("progress", undefined, "book-progress");
     const content = document.createElement("div");
     const retry = document.createElement("button");
     summary.textContent = record.title;
@@ -157,8 +157,8 @@ export function mountBooks(
 
     const title = node("span", record.title, "book-title");
     const metadata = node("span", undefined, "book-meta");
-    const reading = node("span", undefined, "book-meta");
-    const readingProgress = node("progress");
+    const reading = node("span", undefined, "book-progress-label");
+    const readingProgress = node("progress", undefined, "book-progress");
     readingProgress.max = 100;
     summary.replaceChildren(title, metadata, reading, readingProgress, status, progress);
     return {

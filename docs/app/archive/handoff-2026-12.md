@@ -3,6 +3,10 @@
 Entradas já concluídas tiradas de `docs/app/STATE.md` em 2026-12-06 para caber no orçamento
 de 8 KB. O histórico completo está no git (commits e PRs).
 
+- **2026-12-09 · Rodada visual da M1.** Ajustados os diálogos de idioma e paleta no primeiro uso e em Configurações.
+  Conferidos no Redmi os controles, a troca de tema e idioma e a persistência. `pnpm verify` e `pnpm eval --ci` passaram.
+  Próximo passo: obter referências da biblioteca vazia antes de alterá-la.
+
 - **2026-12-09 · M1-T06.** Inventário, reaproveitamento dos elementos e primeira rodada por tela publicados na documentação.
   Conferidos no navegador, via capturas, os diálogos de idioma e paleta.
   Próximo passo: colocar o app e as referências lado a lado no Redmi, começando por esses diálogos.

@@ -118,7 +118,7 @@ button[aria-pressed="true"],
 
 :root:not(.t-meia, .reduce-effects)
   :is(.library-header, .library-message):not(
-    :where(.first-use-background *, .library-is-empty *)
+    :where(.first-use-background *, .pdf-import .library-header, .library-is-empty *)
   )::before {
   position: absolute;
   z-index: -1;
@@ -242,6 +242,67 @@ input[type="radio"] {
   color: var(--ink2);
 }
 
+.pdf-import {
+  position: relative;
+  isolation: isolate;
+}
+
+.library-header-topography {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: calc(-1 * var(--s4));
+  inset-inline-start: calc(-1 * var(--s4));
+  inline-size: calc(100% + 2 * var(--s4));
+  block-size: 210px;
+  mask-image: linear-gradient(var(--ink) 52%, transparent 95%);
+  pointer-events: none;
+}
+
+:root:is(.t-meia, .reduce-effects) .library-header-topography {
+  display: none;
+}
+
+:where(.pdf-import:not(.library-is-empty)) .library-header {
+  grid-template-areas: "title search add" "count search add";
+  row-gap: var(--s1);
+  padding-block: var(--s1) var(--s4);
+  border-block-end: 1px solid var(--amber);
+}
+
+:where(.pdf-import:not(.library-is-empty)) .library-header h1 {
+  grid-area: title;
+}
+
+:where(.pdf-import:not(.library-is-empty)) .library-header .primary {
+  grid-area: add;
+  border: 0;
+  border-radius: 50%;
+  background-repeat: no-repeat;
+}
+
+.library-search {
+  grid-area: search;
+  background-origin: border-box;
+  background-repeat: no-repeat;
+}
+
+.library-search-glyph {
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:where(.pdf-import:not(.library-is-empty)) .library-count {
+  grid-area: count;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
 .library-is-empty .library-header {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "title add" "count add";
@@ -311,7 +372,7 @@ input[type="radio"] {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--s2);
+  gap: var(--s3);
   padding: var(--s3);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
@@ -319,27 +380,54 @@ input[type="radio"] {
 }
 
 .book-cover {
+  box-sizing: border-box;
   position: relative;
   display: grid;
   place-items: center;
   block-size: 104px;
+  border: 1px solid var(--line);
   border-radius: var(--s1);
   background: var(--page);
   color: var(--on-paper);
-  font-size: 1.75rem;
 }
 
 .cover-tag {
   position: absolute;
-  inset: auto var(--s1) var(--s1);
+  inset-block-end: var(--s1);
+  inset-inline-start: var(--s1);
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-inline-size: calc(100% - 2 * var(--s1));
+  block-size: 18px;
+  gap: var(--s1);
+  padding-inline: var(--s1);
+  border-radius: var(--r-btn);
+  background: var(--on-paper);
+  color: var(--brand-paper);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.cover-tag-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-inline: var(--s1);
-  border-radius: var(--r-btn);
-  background: var(--hot);
-  color: var(--on-amber);
-  font-size: 0.75rem;
+}
+
+.cover-tag-count {
+  flex: none;
+}
+
+.cover-tag-count:empty {
+  display: none;
+}
+
+.book-card-menu {
+  margin-inline: calc(-1 * var(--s2));
+  margin-block-start: calc(-1 * var(--s2));
+  border: 0;
+  background: none;
 }
 
 .empty-icon {
@@ -371,6 +459,11 @@ input[type="radio"] {
   stroke-linejoin: round;
 }
 
+.book-cover .empty-document-glyph {
+  inline-size: var(--s6);
+  block-size: var(--s6);
+}
+
 :root:not(.t-meia, .reduce-effects) .first-use-background .library-message::after {
   position: absolute;
   z-index: -1;
@@ -385,16 +478,10 @@ input[type="radio"] {
   min-inline-size: 0;
 }
 
-.book-body summary p {
-  margin: 0;
-  color: var(--ink2);
-  font-size: 0.8rem;
-}
-
 .book-card summary {
   display: grid;
   min-block-size: var(--tap);
-  gap: var(--s1);
+  align-content: start;
   cursor: pointer;
 }
 
@@ -408,25 +495,55 @@ input[type="radio"] {
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font: 700 17px var(--f-title);
+  font: 700 17px / 1.15 var(--f-title);
 }
 
-.book-meta {
-  overflow: hidden;
+.book-meta,
+.book-progress-label {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: var(--s1) 0 0;
   color: var(--ink2);
-  font-size: 0.8rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 0.875rem;
+  line-height: 1.25;
 }
 
-.book-meta:empty {
+.book-progress-label {
+  margin-block-start: var(--s3);
+  font-size: 0.8125rem;
+}
+
+.book-meta:empty,
+.book-progress-label:empty {
   display: none;
 }
 
-.pdf-books progress {
+.book-progress {
+  display: block;
   inline-size: 100%;
   block-size: 3px;
+  margin-block-start: var(--s1);
   accent-color: var(--amber);
+}
+
+.book-progress[value] {
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--line);
+}
+
+.book-progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+.book-progress::-webkit-progress-value {
+  background: var(--amber);
+}
+
+.book-progress::-moz-progress-bar {
+  background: var(--amber);
 }
 
 .pdf-books li {
@@ -455,11 +572,11 @@ input[type="radio"] {
   display: none;
 }
 
-:where(main:has(> :not([hidden]) > .library-is-empty)) > .app-nav {
+:where(main:has(> :not([hidden]) > .pdf-import)) > .app-nav {
   padding-inline: 0;
 }
 
-:where(main:has(> :not([hidden]) > .library-is-empty)) > .app-nav button {
+:where(main:has(> :not([hidden]) > .pdf-import)) > .app-nav button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -472,12 +589,12 @@ input[type="radio"] {
   font-size: 0.75rem;
 }
 
-:where(main:has(> :not([hidden]) > .library-is-empty)) > .app-nav button[aria-pressed="true"] {
+:where(main:has(> :not([hidden]) > .pdf-import)) > .app-nav button[aria-pressed="true"] {
   color: var(--ink);
   font-weight: 600;
 }
 
-:where(main:has(> :not([hidden]) > .library-is-empty)) > .app-nav .app-nav-glyph {
+:where(main:has(> :not([hidden]) > .pdf-import)) > .app-nav .app-nav-glyph {
   display: grid;
   place-items: center;
   inline-size: 56px;
@@ -485,10 +602,7 @@ input[type="radio"] {
   border-radius: var(--r-btn);
 }
 
-:where(main:has(> :not([hidden]) > .library-is-empty))
-  > .app-nav
-  [aria-pressed="true"]
-  .app-nav-glyph {
+:where(main:has(> :not([hidden]) > .pdf-import)) > .app-nav [aria-pressed="true"] .app-nav-glyph {
   background: var(--hot);
   color: var(--on-amber);
 }

@@ -21,6 +21,7 @@ export function mountCatalog(
   const locale = document.documentElement.lang;
   const number = new Intl.NumberFormat(locale);
   const header = node("header", undefined, "library-header");
+  const headerArtwork = libraryTopography(true);
   const ornament = node("div", undefined, "empty-library-ornament");
   const stripes = vectorIcon("M0 188L390 104M0 641L390 683", "0 0 390 844");
   stripes.setAttribute("preserveAspectRatio", "none");
@@ -31,7 +32,15 @@ export function mountCatalog(
   arrow.classList.add("library-add-arrow");
   const counts = node("p", undefined, "library-count");
   const clear = button("", clearFilters, "clear-filter");
-  const searchButton = icon(text("lib.searchBtn"), "⌕", () => setSearchOpen(panel.hidden === true));
+  const searchButton = icon(
+    text("lib.searchBtn"),
+    "",
+    () => setSearchOpen(panel.hidden === true),
+    "icon library-search",
+  );
+  const searchGlyph = vectorIcon("M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0zm-1.8 4.2L21 21");
+  searchGlyph.classList.add("library-search-glyph");
+  searchButton.append(searchGlyph);
   const panel = node("section", undefined, "search-panel");
   const search = node("input");
   search.type = "search";
@@ -73,7 +82,7 @@ export function mountCatalog(
   header.append(title, searchButton, add, counts, clear, arrow);
   toolbar.append(search, sort);
   panel.append(toolbar, chips);
-  host.append(ornament, header, panel, feedback, list, empty, noResults);
+  host.append(ornament, headerArtwork, header, panel, feedback, list, empty, noResults);
 
   const selectedTags = new Set<number>();
   const filter: CatalogFilter = { query: "", status: null, tags: selectedTags, order: "recent" };
@@ -84,6 +93,8 @@ export function mountCatalog(
       card: HTMLElement;
       view: ReturnType<typeof makeBook>;
       tag: HTMLElement;
+      tagLabel: HTMLElement;
+      tagCount: HTMLElement;
       more: HTMLButtonElement;
     }
   >();
@@ -130,11 +141,18 @@ export function mountCatalog(
     const card = node("article", undefined, "book-card");
     const cover = node("div", undefined, "book-cover");
     const tag = node("span", undefined, "cover-tag");
-    cover.setAttribute("aria-hidden", "true");
-    cover.append(node("span", "▤"), tag);
-    const more = icon(text("card.more"), "⋮", () => bookMenu(record.id, more));
+    const tagLabel = node("span", undefined, "cover-tag-label");
+    const tagCount = node("span", undefined, "cover-tag-count");
+    tag.append(tagLabel, tagCount);
+    cover.append(libraryDocumentIcon(), tag);
+    const more = icon(
+      text("card.more"),
+      "⋮",
+      () => bookMenu(record.id, more),
+      "icon book-card-menu",
+    );
     card.append(cover, view.cardBody, more);
-    cards.set(record.id, { card, view, tag, more });
+    cards.set(record.id, { card, view, tag, tagLabel, tagCount, more });
   }
 
   function refreshChips() {
@@ -175,6 +193,7 @@ export function mountCatalog(
     const isEmpty = books.length === 0;
     const active = Boolean(filter.query.trim() || filter.status || selectedTags.size);
     host.classList.toggle("library-is-empty", isEmpty);
+    headerArtwork.toggleAttribute("hidden", isEmpty);
     ornament.hidden = !isEmpty;
     searchButton.hidden = isEmpty;
     searchButton.classList.toggle("has-filters", active && panel.hidden === true);
@@ -207,8 +226,8 @@ export function mountCatalog(
       const names = tagsFor(book).map(({ name }) => name);
       const first = names[0];
       entry.tag.hidden = !first;
-      entry.tag.textContent =
-        first && names.length > 1 ? `${first} +${number.format(names.length - 1)}` : (first ?? "");
+      entry.tagLabel.textContent = first ?? "";
+      entry.tagCount.textContent = names.length > 1 ? `+${number.format(names.length - 1)}` : "";
       const pages = number.format(book.pageCount);
       const metadata = book.pageCount
         ? text(book.author ? "card.meta" : "card.pages")

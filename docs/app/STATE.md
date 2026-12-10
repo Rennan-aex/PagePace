@@ -1,12 +1,13 @@
 # STATE: app
 
 - **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** continuar a primeira rodada visual da M1 pelo estado preenchido da biblioteca e pelos cartões.
-  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §§2–2.1 e novas capturas dos quadros 1–3, 38, 44, 50 e 56 conforme o tema.
-  - **Primeiro passo:** pedir as novas referências da biblioteca preenchida antes de alterar a tela. Capturar o estado atual no Redmi em seguida.
-  - **Aceite:** conferir título, contador, lupa, botão +, aba ativa, espaço da capa, título longo, autor, páginas, tags, progresso e menu, nos quatro temas.
+- **Próxima tarefa:** continuar a primeira rodada visual da M1 pelo painel de busca aberto (quadro 86).
+  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §2 e captura do quadro 86.
+  - **Primeiro passo:** pedir a referência da busca aberta e capturar o painel atual no Redmi antes de editar.
+  - **Aceite:** conferir campo, botão de ordenação, etiquetas roláveis e deslocamento do painel e da lista, incluindo a preferência de remover animações do Android.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **Rodada visual · biblioteca preenchida:** PR #66 integrado (`8e8e2ad`). Cabeçalho e cartões do quadro 3 conferidos no Redmi, quatro temas e efeitos reduzidos. Capa provisória, tag e progresso documentados em A-068. Capturas locais em `.pagepace-cache/redmi/`.
 - **Rodada visual · biblioteca vazia:** quadro 4 comparado em instalação isolada no Redmi. Conferidos quatro temas, efeitos reduzidos, dois idiomas, botão + e foco na linha dos diálogos. Ao trocar idioma, a tela reabre a conexão SQLite. Evidências em `.pagepace-cache/redmi/`.
 - **Rodada visual · diálogos:** quadros 5, 6, 74 e 75 conferidos no Redmi com os quatro temas, dois idiomas e efeitos reduzidos. A-066 mantém Pronto. Evidências locais em `.pagepace-cache/redmi/`.
 - **Correção M1-T01:** retirada a segunda tela de abertura no PR #59 (A-060). Atualização instalada no Redmi, abertura única confirmada a frio em modo avião e quatro temas conferidos novamente.
@@ -24,14 +25,14 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Antes da próxima tela, enviar a referência da biblioteca preenchida com os cartões. Começar pelo tema Tarde.
+- Antes da próxima tela, enviar a referência da Biblioteca com o painel de busca aberto (quadro 86), de preferência em Tarde.
 
 ## Log
+
+- **2026-12-10 · Biblioteca preenchida.** Ajustados cabeçalho, cartões, trilha de progresso, etiquetas e navegação. PR #66 integrado.
+  Comparação no Redmi com a coleção existente e uma cópia de teste para o processamento. Símbolo de capa e altura documentados em A-068.
+  Próximo passo: solicitar referência da busca aberta e comparar o painel atual.
 
 - **2026-12-10 · Biblioteca vazia e foco.** Símbolo, orientação, ornamento e navegação do quadro 4 ajustados. O foco de teclado passou para a linha da opção (A-067).
   Corrigida a reabertura da biblioteca após a troca de idioma. A comparação usou uma cópia de teste separada dos livros existentes.
   Próximo passo: obter as referências da biblioteca preenchida antes de alterar os cartões.
-
-- **2026-12-09 · Rodada visual da M1.** Ajustados os diálogos de idioma e paleta no primeiro uso e em Configurações.
-  Conferidos no Redmi os controles, a troca de tema e idioma e a persistência. `pnpm verify` e `pnpm eval --ci` passaram.
-  Próximo passo: obter referências da biblioteca vazia antes de alterá-la.

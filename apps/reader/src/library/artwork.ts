@@ -1,8 +1,12 @@
 import topography from "../first-use-topography.svg?raw";
 import { vectorIcon } from "../ui";
+import headerTopography from "./header-topography.svg?raw";
 
-export function libraryTopography() {
-  const { documentElement } = new DOMParser().parseFromString(topography, "image/svg+xml");
+export function libraryTopography(headerOnly = false) {
+  const { documentElement } = new DOMParser().parseFromString(
+    headerOnly ? headerTopography : topography,
+    "image/svg+xml",
+  );
   return documentElement;
 }
 
