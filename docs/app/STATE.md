@@ -1,13 +1,14 @@
 # STATE: app
 
 - **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** continuar a primeira rodada visual da M1 pela janela de título ao importar um PDF (quadro 80). Encerrar ao terminar esse item.
-  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §§4–4.1 e `.pagepace-cache/prints/biblioteca-importar.png`.
-  - **Primeiro passo:** abrir a importação com Perguntar o título ao importar ligado e capturar a janela atual com um PDF de teste no Redmi. A referência já foi entregue.
-  - **Aceite:** conferir título sugerido, autor opcional, nome do arquivo, etiquetas e botões. Cancelar remove o cartão provisório e preserva o arquivo. Conferir os avisos e o sumário no fluxo disponível.
+- **Próxima tarefa:** continuar a primeira rodada visual da M1 pelo menu do livro (quadro 7). Encerrar ao terminar esse item.
+  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §6 e `.pagepace-cache/prints/biblioteca-tres-pontos.png`.
+  - **Primeiro passo:** abrir ⋮ num cartão perto da barra inferior e capturar o menu atual no Redmi.
+  - **Aceite:** conferir ancoragem, divisores e leitura do item Excluir. Ações da M1: Tags, Renomear, Detalhes e Excluir.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **Ajuste · busca da Biblioteca:** branch `codex/library-search-polish`. Gradiente do botão de busca aberto preenche o círculo e o texto dos filtros fica centralizado (A-073). Conferido no Redmi nos quatro temas e com efeitos reduzidos. PR aguardando o visto do PO.
+- **Rodada visual · título ao importar:** branch `codex/library-import-title-dialog`. Quadro 80 ajustado e conferido no Redmi em quatro temas, efeitos reduzidos e inglês. Cancelar remove o cartão e preserva o PDF (A-074). PR aguardando o visto do PO. Faltam 9 de 20 itens.
+- **Ajuste · busca da Biblioteca:** PR #72 integrado (`48ad3ad`). Gradiente do botão de busca e centro dos filtros (A-073).
 - **Rodada visual · menu Ordenar:** PR #71 integrado. Quadro 90 conferido no Redmi nos quatro temas e recapturado após reinstalar o APK do commit. O visto acompanha a escolha, e as três ordens reorganizam a lista e fecham o menu (A-072). Faltam 10 de 20 itens.
 - **Rodada visual · sem resultados:** PR #70 integrado (`b441151`). Quadro 89 verificado no Redmi em quatro temas e dois idiomas. Limpar filtros recupera a lista com o painel aberto ou fechado (A-071). Faltam 11 de 20 itens.
 - **Rodada visual · filtros ativos:** PR #69 integrado (`3330c1f`). Quadros 87–88 comparados no Redmi. Contagem abaixo do título, Limpar e ponto da lupa validados. Texto, status e duas etiquetas conferidos em instalação de teste (A-070). Faltam 12 de 20 itens da rodada.
@@ -34,9 +35,8 @@
 
 ## Log
 
+- **2026-12-10 · Título ao importar.** Quadro 80: rótulos, campos, sugestões tracejadas e botões lado a lado; abre sem teclado (A-074).
+  Conferido no Redmi em quatro temas, inglês, cancelar e salvar. Próximo passo: menu do livro (quadro 7).
+
 - **2026-12-10 · Busca da Biblioteca.** Gradiente do botão de busca e centro do texto dos filtros corrigidos (A-073).
   Conferido no Redmi em quatro temas e com efeitos reduzidos. Próximo passo: janela de título ao importar.
-
-- **2026-12-10 · Menu Ordenar.** Ajustados ancoragem, espaçamento e visto do quadro 90. PR #71 integrado.
-  Conferidos quatro temas, os três critérios, inglês, foco por Tab e fechamento no Redmi.
-  Próximo passo: revisar somente a janela de título ao importar. Restam 10 itens da rodada visual.
