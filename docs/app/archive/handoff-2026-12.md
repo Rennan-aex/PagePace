@@ -3,6 +3,10 @@
 Entradas já concluídas tiradas de `docs/app/STATE.md` em 2026-12-06 para caber no orçamento
 de 8 KB. O histórico completo está no git (commits e PRs).
 
+- **2026-12-10 · Filtros ativos.** Contagem, Limpar e ponto na lupa ajustados. Fechar conserva a lista, a seleção e a rolagem das etiquetas.
+  Quadros 87–88 conferidos no Redmi, incluindo combinação de filtros. PR #68 integrado.
+  Próximo passo: obter a referência da busca sem resultados. Restam 12 itens da rodada visual.
+
 - **2026-12-10 · Busca aberta.** Campo e ordenação reunidos, etiquetas ajustadas e abertura comparada ao quadro 86 no Redmi.
   A configuração nativa de remover animações desativa o deslocamento. PR #67 integrado.
   Próximo passo: obter as referências dos filtros ativos antes de alterar esses estados.

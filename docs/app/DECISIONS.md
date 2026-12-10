@@ -255,3 +255,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Posicionar o aviso a uma distância fixa do topo, como no quadro estático, ou usar o espaço disponível abaixo dos controles.
 **Decisão** Centralizar a mensagem no espaço útil, um pouco acima do meio, e usar a ação primária de 52 dp. Manter o ornamento restrito ao cabeçalho.
 **Consequências** Limpar filtros continua acessível com o teclado aberto. A mesma ação restaura a coleção quando o painel está aberto ou fechado.
+
+### A-072 · Menu Ordenar da Biblioteca · aceita · 2026-12-10
+
+**Contexto** O quadro 90 mostra um menu com a ordem atual marcada por um visto. O botão anterior pintava toda a opção selecionada de âmbar.
+**Alternativas** Reutilizar a marcação de botões ativos ou usar o visto do quadro com o mesmo fundo nas três linhas.
+**Decisão** Usar o visto, manter alvos de 48 dp e ancorar o menu com 16 dp de distância do botão. O fundo é escurecido sem desfoque. A abertura põe foco no menu; Tab destaca a linha.
+**Consequências** Recentes, Título e Progresso continuam a aplicar a ordem e a fechar o menu. A marca acompanha a escolha ao reabrir.

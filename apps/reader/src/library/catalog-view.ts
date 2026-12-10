@@ -68,18 +68,28 @@ export function mountCatalog(
     text("sort.label"),
     "",
     () => {
-      popover(
+      const menu = popover(
         sort,
         text("sort.label"),
         orders.map((order) => {
-          const option = button(text(`sort.${order}`), () => {
-            filter.order = order;
-            render();
-          });
+          const option = button(
+            "",
+            () => {
+              filter.order = order;
+              render();
+            },
+            "sort-option",
+          );
+          const checkmark = vectorIcon("M5 12l5 5L20 7");
+          checkmark.classList.add("sort-checkmark");
+          option.append(node("span", text(`sort.${order}`)), checkmark);
           option.setAttribute("aria-pressed", String(order === filter.order));
           return option;
         }),
+        { className: "sort-popover", gap: 16 },
       );
+      menu.tabIndex = -1;
+      menu.focus({ preventScroll: true });
     },
     "icon search-sort",
   );
@@ -87,6 +97,7 @@ export function mountCatalog(
   const sortGlyph = vectorIcon("M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4");
   fieldGlyph.classList.add("search-tool-glyph");
   sortGlyph.classList.add("search-tool-glyph");
+  sort.setAttribute("aria-haspopup", "dialog");
   sort.append(sortGlyph);
   const chips = node("div", undefined, "chips");
   const toolbar = node("div", undefined, "search-tools");

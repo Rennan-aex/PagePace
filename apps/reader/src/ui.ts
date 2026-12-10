@@ -111,21 +111,32 @@ function preventCancel(event: Event) {
   event.preventDefault();
 }
 
-export function popover(anchor: HTMLElement, label: string, items: HTMLButtonElement[]) {
+export function popover(
+  anchor: HTMLElement,
+  label: string,
+  items: HTMLButtonElement[],
+  { className = "", gap = 0 }: { className?: string; gap?: number } = {},
+) {
   const dialog = node("dialog", undefined, "popover");
+  if (className) dialog.classList.add(className);
   dialog.setAttribute("aria-label", label);
   const bounds = anchor.getBoundingClientRect();
   dialog.style.insetInlineEnd = `${Math.max(8, document.documentElement.clientWidth - bounds.right)}px`;
-  dialog.style.insetBlockStart = `${bounds.bottom}px`;
+  dialog.style.insetBlockStart = `${bounds.bottom + gap}px`;
   dialog.append(...items);
   document.body.append(dialog);
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog || items.includes(event.target as HTMLButtonElement))
+    const target = event.target;
+    if (
+      target === dialog ||
+      (target instanceof Node && items.some((item) => item.contains(target)))
+    )
       dialog.close();
   });
   dialog.showModal();
   if (dialog.getBoundingClientRect().bottom > window.innerHeight - 8) {
-    dialog.style.insetBlockStart = `${Math.max(8, bounds.top - dialog.offsetHeight)}px`;
+    dialog.style.insetBlockStart = `${Math.max(8, bounds.top - gap - dialog.offsetHeight)}px`;
   }
+  return dialog;
 }

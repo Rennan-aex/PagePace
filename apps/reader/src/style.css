@@ -804,6 +804,44 @@ dialog.popover {
   text-align: start;
 }
 
+dialog.sort-popover {
+  inline-size: min(220px, 80vw);
+  border-width: 1px;
+  border-radius: var(--s4);
+}
+
+dialog.sort-popover:focus {
+  outline: none;
+}
+
+.sort-popover .sort-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding-inline: var(--s2);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.sort-checkmark {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  visibility: hidden;
+  color: var(--ink2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sort-option[aria-pressed="true"] .sort-checkmark {
+  visibility: visible;
+}
+
 .form-field,
 .tag-choice,
 .radio-option,

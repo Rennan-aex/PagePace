@@ -84,7 +84,7 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [x] **Busca aberta · 86, Biblioteca §2.** Tocar na lupa e conferir campo, ícone de ordenar centralizado e chips roláveis. A lista desliza junto com o painel. Com a preferência do Android para remover animações, conferir a transição sem deslocamento animado.
 - [x] **Filtros · 87–88, Biblioteca §2.** Combinar texto, um status e duas tags. Fechar o painel preserva o resultado, mostra o ponto na lupa e exibe a contagem e Limpar. Tocar de novo no chip desmarca.
 - [x] **Sem resultado · 89, Biblioteca §2.** Buscar um termo impossível e conferir a mensagem e o botão Limpar filtros. Limpar devolve a lista.
-- [ ] **Ordenação · 90, Biblioteca §2.** Abrir o menu junto ao ícone e comparar posição, espaço e indicação da opção selecionada. Conferir Recentes, Título e Progresso e o fechamento do menu depois da escolha.
+- [x] **Ordenação · 90, Biblioteca §2.** Abrir o menu junto ao ícone e comparar posição, espaço e indicação da opção selecionada. Conferir Recentes, Título e Progresso e o fechamento do menu depois da escolha.
 
 **Evidência da biblioteca vazia · 2026-12-10.** `.pagepace-cache/redmi/biblioteca-vazia-comparacao.png` reúne quadro 4, antes e depois em Tarde, em uma instalação isolada no Redmi. Capturas adicionais em `biblioteca-vazia-{tema}.png`, `biblioteca-vazia-efeitos-reduzidos.png` e `biblioteca-vazia-tarde-en.png`. O botão + abre o seletor, a aba Notas ainda fica desabilitada e a seta permanece nos temas e modos sem ornamento.
 
@@ -95,6 +95,8 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 **Evidência dos filtros ativos · 2026-12-10.** `.pagepace-cache/redmi/biblioteca-filtros-comparacao.png` reúne quadros 87–88, antes e depois no Redmi em Tarde, sem a moldura da galeria. Capturas `biblioteca-filtro-{tema}-{estado}.png` registram os quatro temas. A instalação de teste combinou texto, status e duas etiquetas em português e conferiu a contagem e Limpar também em inglês. Fechar preservou o resultado e indicou o filtro na lupa. Ao reabrir, as etiquetas mantiveram a rolagem, e tocar de novo desmarcou. Limpar recuperou a lista completa e manteve o cabeçalho na mesma posição (A-070).
 
 **Evidência da busca sem resultados · 2026-12-10.** `.pagepace-cache/redmi/biblioteca-sem-resultado-comparacao.png` reúne o quadro 89 e o Redmi, antes e depois, em Tarde. Capturas `biblioteca-sem-resultado-{tema}.png`, `biblioteca-sem-resultado-teclado.png`, `biblioteca-sem-resultado-fechado.png` e `biblioteca-sem-resultado-efeitos-reduzidos.png`. Conferidos título, orientação e ação em português e inglês. A busca por “xadrez”, com e sem filtro de status, retornou zero livros. Limpar filtros restaurou a lista completa. A-071 registra o posicionamento.
+
+**Evidência do menu Ordenar · 2026-12-10.** `.pagepace-cache/redmi/biblioteca-ordenar-comparacao.png` reúne quadro 90 e capturas do Redmi antes e depois em Tarde. Capturas `biblioteca-ordenar-{tema}.png`, `biblioteca-ordenar-efeitos-reduzidos.png`, `biblioteca-ordenar-titulo.png` e `biblioteca-ordenar-progresso.png`. Conferidos os quatro temas, o visto, o foco por Tab e o fechamento por Voltar. Na instalação de teste, Recentes, Título e Progresso reorganizaram os livros e fecharam o menu. Rótulos conferidos em português e inglês. A-072 registra a posição e a marcação.
 
 ### Importação e edição
 
