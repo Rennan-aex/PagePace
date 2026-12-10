@@ -110,6 +110,8 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 
 **Evidência de Excluir · 2026-12-10.** `.pagepace-cache/redmi/excluir-comparacao.png` compara o quadro 11, o antes e o depois no Redmi. Janela de 320 dp, título de 1,5 rem, texto em `--ink2` e Cancelar ao lado de Excluir, ambos com 52 dp. `excluir-temas.png` reúne quatro temas, inglês e efeitos reduzidos; o botão de perigo fica em `--danger-solid` com texto branco em todos. O foco abre em Cancelar. Cancelar e Voltar preservaram República; Excluir removeu o cartão, e ele não voltou ao reabrir o app (A-079).
 
+**Evidência de Configurações · 2026-12-10.** `.pagepace-cache/redmi/config-lista-comparacao.png` compara o quadro 10, o antes e o depois no Redmi. Cabeçalho com curvas e filete âmbar, rótulos em maiúsculas, cartões com linhas de 56 dp, valores com seta e interruptores 52x30. `config-lista-temas.png` reúne quatro temas, efeitos reduzidos (pílula âmbar chapada, sem curvas) e inglês. Com Perguntar o título desligado, um PDF entrou direto na lista com o nome do arquivo; ligado, a janela Título abriu. Paleta mostra o tema escolhido na hora (A-080).
+
 ### Importação e edição
 
 - [x] **Título ao importar · 80, Biblioteca §§4–4.1.** Importar um PDF com a preferência ligada. Conferir título sugerido, autor opcional, nome do arquivo, tags e botões sem corte. Cancelar remove o cartão e preserva o arquivo original. Conferir a informação de progresso, aviso de arquivo repetido e abertura do sumário no fluxo já disponível. Usar os quadros 62–63 e 81 para a aparência dos avisos quando o estado correspondente puder ser reproduzido.
@@ -121,7 +123,7 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 
 ### Configurações
 
-- [ ] **Lista de preferências · 10, 43, 49, 55, 61, Configurações §3.** Conferir ordem e hierarquia dos grupos funcionais Biblioteca, Aparência e Aplicativo, rolagem, estados do interruptor e aba ativa. Testar Perguntar o título ao importar ligado e desligado. Leitura, Contagem, Sobre e Licenças têm desenho, mas os controles ainda não estão disponíveis no app da M1.
+- [x] **Lista de preferências · 10, 43, 49, 55, 61, Configurações §3.** Conferir ordem e hierarquia dos grupos funcionais Biblioteca, Aparência e Aplicativo, rolagem, estados do interruptor e aba ativa. Testar Perguntar o título ao importar ligado e desligado. Leitura, Contagem, Sobre e Licenças têm desenho, mas os controles ainda não estão disponíveis no app da M1.
 - [ ] **Reduzir efeitos · 12, DESIGN §5.** Ligar, voltar à biblioteca e conferir cor chapada, retirada de curvas, listras e ruído e manutenção do desfoque dos diálogos. Reabrir o app para conferir persistência. Repetir em Meia-noite, que não tem curvas mesmo com a preferência desligada.
 - [x] **Diálogo Paleta · 74, Configurações §3.** Conferir título, círculos, quatro amostras e opção ativa. Trocar pelos quatro temas, voltar à biblioteca e reabrir para conferir a persistência. Comparar com o primeiro uso.
 - [x] **Diálogo Idioma · 75, Configurações §3.** Conferir seleção, espaçamento e texto dos dois idiomas. Trocar, fechar o diálogo e conferir os rótulos da biblioteca e da navegação. Reabrir e conferir a preferência.

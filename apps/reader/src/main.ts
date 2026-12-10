@@ -203,14 +203,42 @@ function firstUse(home: HTMLElement) {
   );
 }
 
-function preference(label: string, checked: boolean, change: (value: boolean) => void) {
-  const input = node("input");
+function settingsGroup(id: string, title: string, ...rows: HTMLElement[]) {
+  const label = node("p", title, "settings-group-label");
+  label.id = id;
+  const group = node("div", undefined, "settings-group");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", id);
+  group.append(...rows);
+  return [label, group];
+}
+
+function switchRow(
+  label: string,
+  checked: boolean,
+  change: (value: boolean) => void,
+  hint?: string,
+) {
+  const input = node("input", undefined, "settings-switch");
   input.type = "checkbox";
+  input.setAttribute("role", "switch");
   input.checked = checked;
   input.addEventListener("change", () => change(input.checked));
-  const wrapper = node("label", undefined, "preference");
-  wrapper.append(node("span", label), input);
-  return wrapper;
+  const copy = node("span", undefined, "settings-row-text");
+  copy.append(node("span", label));
+  if (hint) copy.append(node("small", hint, "settings-hint"));
+  const row = node("label", undefined, "settings-row");
+  row.append(copy, input);
+  return row;
+}
+
+function linkRow(label: string, action: () => void) {
+  const value = node("span", undefined, "settings-value");
+  const row = button("", action, "settings-row");
+  const chevron = vectorIcon("M9 6l6 6-6 6");
+  chevron.classList.add("settings-chevron");
+  row.append(node("span", label, "settings-row-text"), value, chevron);
+  return { row, value };
 }
 
 async function start(container: HTMLElement) {
@@ -227,10 +255,11 @@ async function start(container: HTMLElement) {
   if (localStorage.getItem("pagepace.onboarded") !== "true") await firstUse(home);
   const ask = () => localStorage.getItem("pagepace.askTitle") !== "false";
   let tags: (() => Promise<void>) | undefined;
+  let tagCount = () => 0;
   if (Capacitor.getPlatform() === "android") {
     try {
       const { mountPdfImport } = await import("./library/import-android");
-      ({ manageTags: tags } = await mountPdfImport(home, text, ask));
+      ({ manageTags: tags, tagCount } = await mountPdfImport(home, text, ask));
     } catch (error) {
       console.error("Could not open local library", error);
       home.append(node("p", text("catalog.openFailed")));
@@ -241,55 +270,81 @@ async function start(container: HTMLElement) {
 
   const settingsIssue = node("p");
   settingsIssue.setAttribute("role", "alert");
-  const manage = button(text("tags.manage"), () => {
-    void tags?.().catch(() => {
-      settingsIssue.textContent = text("catalog.openFailed");
-    });
+  const number = new Intl.NumberFormat(language);
+  const manage = linkRow(text("tags.manage"), () => {
+    void tags?.()
+      .then(showTagCount)
+      .catch(() => {
+        settingsIssue.textContent = text("catalog.openFailed");
+      });
   });
-  manage.disabled = !tags;
+  manage.row.disabled = !tags;
+  const showTagCount = () => {
+    manage.value.textContent = number.format(tagCount());
+  };
+  const paletteRow = linkRow(text("pal.title"), () => {
+    const { dialog, body } = choiceDialog(text("pal.title"));
+    body.append(
+      palette("settings-theme", (theme) => {
+        applyTheme(theme);
+        localStorage.setItem("pagepace.theme", theme.id);
+        paletteRow.value.textContent = text(theme.label);
+      }),
+      button(text("common.done"), () => dialog.close()),
+    );
+    dialog.showModal();
+  });
+  paletteRow.value.textContent = text(selectedTheme.label);
+  const languageRow = linkRow(text("set.language"), () => {
+    const { dialog, body } = choiceDialog(text("set.language"));
+    body.append(
+      languages("settings-language", (value) => {
+        localStorage.setItem("pagepace.language", value);
+      }),
+      button(text("common.done"), () => dialog.close()),
+    );
+    dialog.addEventListener(
+      "close",
+      () => {
+        if (language !== localStorage.getItem("pagepace.language")) location.reload();
+      },
+      { once: true },
+    );
+    dialog.showModal();
+  });
+  languageRow.value.textContent = text(language === "en" ? "lang.en" : "lang.pt");
+  const settingsHeader = node("header", undefined, "settings-header");
+  settingsHeader.append(
+    libraryTopography(true),
+    node("h1", text("set.title")),
+    node("p", text("set.kicker"), "settings-kicker"),
+  );
   settings.append(
-    node("h1", text("nav.settings")),
-    node("h2", text("set.group.library")),
-    preference(text("set.askTitle"), ask(), (value) =>
-      localStorage.setItem("pagepace.askTitle", String(value)),
+    settingsHeader,
+    ...settingsGroup(
+      "settings-library",
+      text("set.group.library"),
+      switchRow(text("set.askTitle"), ask(), (value) =>
+        localStorage.setItem("pagepace.askTitle", String(value)),
+      ),
+      manage.row,
     ),
-    manage,
     settingsIssue,
-    node("h2", text("set.group.appearance")),
-    button(text("pal.title"), () => {
-      const { dialog, body } = choiceDialog(text("pal.title"));
-      body.append(
-        palette("settings-theme", (theme) => {
-          applyTheme(theme);
-          localStorage.setItem("pagepace.theme", theme.id);
-        }),
-        button(text("common.done"), () => dialog.close()),
-      );
-      dialog.showModal();
-    }),
-    preference(text("set.reduce"), root.classList.contains("reduce-effects"), (value) => {
-      root.classList.toggle("reduce-effects", value);
-      localStorage.setItem("pagepace.reduceEffects", String(value));
-    }),
-    node("p", text("set.reduce.hint")),
-    node("h2", text("set.group.app")),
-    button(text("set.language"), () => {
-      const { dialog, body } = choiceDialog(text("set.language"));
-      body.append(
-        languages("settings-language", (value) => {
-          localStorage.setItem("pagepace.language", value);
-        }),
-        button(text("common.done"), () => dialog.close()),
-      );
-      dialog.addEventListener(
-        "close",
-        () => {
-          if (language !== localStorage.getItem("pagepace.language")) location.reload();
+    ...settingsGroup(
+      "settings-appearance",
+      text("set.group.appearance"),
+      paletteRow.row,
+      switchRow(
+        text("set.reduce"),
+        root.classList.contains("reduce-effects"),
+        (value) => {
+          root.classList.toggle("reduce-effects", value);
+          localStorage.setItem("pagepace.reduceEffects", String(value));
         },
-        { once: true },
-      );
-      dialog.showModal();
-    }),
+        text("set.reduce.hint"),
+      ),
+    ),
+    ...settingsGroup("settings-app", text("set.group.app"), languageRow.row),
   );
 
   const nav = node("nav", undefined, "app-nav");
@@ -314,6 +369,7 @@ async function start(container: HTMLElement) {
     tab.prepend(glyph);
   }
   function show(openSettings: boolean) {
+    if (openSettings) showTagCount();
     home.hidden = openSettings;
     settings.hidden = !openSettings;
     homeTab.setAttribute("aria-pressed", String(!openSettings));

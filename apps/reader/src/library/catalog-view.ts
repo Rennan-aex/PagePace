@@ -727,6 +727,7 @@ export function mountCatalog(
     }
     redraw();
     dialog.showModal();
+    await new Promise((resolve) => dialog.addEventListener("close", resolve, { once: true }));
   }
 
   return {
@@ -734,6 +735,7 @@ export function mountCatalog(
     refresh,
     editImported: (id: string) => editBook(id, "import"),
     manageTags,
+    tagCount: () => tags.length,
     feedback,
     settled: (id: string) => cards.get(id)?.view.settled(),
     open(id: string) {
