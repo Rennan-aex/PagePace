@@ -64,7 +64,7 @@
 - [x] Medição no Redmi: 3.561 ms de extração (36,0 ms/página), pico amostrado de 319,4 MB (311.921 KiB de PSS do app e do renderizador WebView, 25 amostras). O pico ficou acima de 300 MB (A-045). Medição com rolagem fica em M3.
 
 ### M1-T05 · Primeiro uso e catálogo
-- **Status:** `todo`
+- **Status:** `done`
 - **Requisitos:** A-021–A-025.
 - **Objetivo:** Organizar livros importados e achar um título na biblioteca.
 - **Entradas / dependências:** M1-T04; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§1–6; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§3–4. Aplicar [DESIGN.md](../DESIGN.md).
@@ -72,6 +72,35 @@
 - **Aceite (verificável):** Busca encontra título, autor e tag. Selecionar duas tags exige ambas. Remover um livro libera seus arquivos locais.
 - **Fora de escopo:** Modos de leitura e OCR.
 - **Testes:** Testes de busca, filtros e exclusão. Checklist de primeiro uso e renomear no celular.
+- [x] Busca por título, autor e tag. Duas tags exigem ambas. Busca e filtro permanecem ao fechar o painel.
+- [x] Primeiro uso aplica as paletas e só aparece uma vez. Metadados editados sobrevivem à reabertura.
+- [x] Excluir e cancelar importação removem a cópia privada e os caches. Os PDFs de origem continuam no aparelho.
+
+### M1-T06 · Planejar as rodadas de fidelidade visual
+
+- **Status:** `todo`.
+- **Requisitos:** A-023–A-025 e A-065.
+- **Objetivo:** Programar uma revisão visual para cada grupo de telas assim que seu fluxo estiver estável.
+- **Entradas / dependências:** M1-T05 com fluxo funcional verificado no Redmi, [DESIGN.md](../DESIGN.md), seções relevantes de `ux/TELAS-*.md` e protótipo local `ux/prototipos/PagePace.html`.
+- **Passos sugeridos:** Abrir o HTML no navegador na largura do Redmi · inventariar telas e estados já desenhados, lacunas e elementos reutilizáveis · confirmar os marcos da tabela e detalhar a primeira rodada por tela · deixar as demais rodadas associadas às suas fases.
+- **Aceite (verificável):** Cada rodada tem grupo, marco funcional, referências e checklist de comparação. A primeira rodada pode ser iniciada após este planejamento. Ícones e o SVG do padrão topográfico têm reaproveitamento avaliado, com as adaptações de tema registradas.
+- **Fora de escopo:** Aplicar as correções visuais ou alterar fluxos do app nesta etapa.
+- **Testes:** Conferir a abertura do protótipo no navegador e a matriz de grupos contra as dependências das fases. Rodar `pnpm check:docs`.
+
+#### Marcos iniciais para as rodadas
+
+| Grupo | Quando iniciar |
+|---|---|
+| Primeiro uso, biblioteca e configurações da M1 | Após M1-T05 e M1-T06, antes de avançar para M2. Incluir paletas, biblioteca vazia e preenchida, busca, cartões, edição, tags e diálogos já funcionais. Conferir primeiro os ícones dos diálogos de idioma e paleta. |
+| Abertura do livro e leitura dinâmica | Após M2-T04, quando abrir, ler, pausar e retomar forem verificáveis no Redmi. |
+| PDF original, seleção, notas e destaques | Após M3-T02 para visualizador e barra de seleção. Após M3-T04 para aba Notas, destaques e troca de modo. Rodar cada grupo assim que cumprir seu marco. |
+| Importação, progresso e estados do OCR | Após M4-T04, com reconhecimento, cancelamento, retomada e texto reconhecido disponíveis. |
+| Biblioteca e leitores no Windows | Após M5-T03, com navegação, redimensionamento e atalhos testáveis no desktop. Usar as telas desenhadas como referência onde houver correspondência. |
+| Voz, variações de leitura e exportação | Após M6-T04 para os controles de leitura aprovados. Após M6-T05 para a exportação. Planejar uma rodada própria para qualquer interface de sincronização quando o fluxo estiver implementado. |
+
+Considerar o grupo estável quando o fluxo principal e seus estados relevantes puderem ser reproduzidos no aparelho e os problemas que impedem o uso estiverem resolvidos. Corrigir durante a implementação o que bloqueia o uso ou a acessibilidade. Agrupar os demais ajustes de aparência por rodada.
+
+Nas telas desenhadas, comparar protótipo e app lado a lado com a mesma largura, tema, idioma e estado. Conferir hierarquia, posições, espaçamentos, ícones, estados e movimento. Aproveitar diretamente a geometria de ícones e do SVG topográfico quando apropriado, usando os tokens e respeitando as regras de ornamento. Para telas ausentes do HTML, seguir `DESIGN.md` e a especificação da tela, registrando lacunas reais em `LACUNAS.md`. A edição original do protótipo permanece como referência local.
 
 ## Checklist manual do PO ao fim da fase
 

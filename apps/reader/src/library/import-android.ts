@@ -1,6 +1,7 @@
 import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
+import { button, icon, node, type Text } from "../ui";
 import { openAndroidLibrary } from "./android";
-import { type BooksText, mountBooks } from "./books-android";
+import { mountCatalog } from "./catalog-view";
 import { type CopiedPdf, registerCopiedPdf } from "./import";
 
 interface PdfImportPlugin {
@@ -13,18 +14,7 @@ interface PdfImportPlugin {
 
 const importer = registerPlugin<PdfImportPlugin>("PdfImport");
 
-export type ImportText =
-  | BooksText
-  | "lib.add"
-  | "common.cancel"
-  | "toast.duplicate"
-  | "toast.added"
-  | "import.addedOne"
-  | "import.copying"
-  | "import.cancelled"
-  | "import.failed"
-  | "import.noSpace"
-  | "import.untitled";
+export type ImportText = "import.cancelled" | "import.failed" | "import.noSpace";
 
 function copyIssue(error: unknown): ImportText | undefined {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
@@ -34,25 +24,40 @@ function copyIssue(error: unknown): ImportText | undefined {
   return undefined;
 }
 
-export async function mountPdfImport(main: Element, text: (key: ImportText) => string) {
-  const section = document.createElement("section");
-  section.className = "pdf-import";
-  const pick = document.createElement("button");
-  pick.className = "pdf-import-add";
-  pick.textContent = text("lib.add");
-  const cancel = document.createElement("button");
-  cancel.textContent = text("common.cancel");
+export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: () => boolean) {
+  const section = node("section", undefined, "pdf-import");
+  const pick = icon(text("lib.add"), "+", undefined, "icon primary");
+  const cancel = node("button", text("common.cancel"));
   cancel.hidden = true;
-  const progress = document.createElement("p");
-  const feedback = document.createElement("p");
-  const list = document.createElement("div");
-  list.className = "pdf-books";
+  const progress = node("p");
   progress.setAttribute("role", "status");
-  feedback.setAttribute("role", "status");
-  section.append(pick, progress, cancel, feedback, list);
   const library = await openAndroidLibrary();
-  const addBook = mountBooks(list, library, text);
-  for (const record of await library.list()) addBook(record);
+
+  // Copying and deleting the same hash share the same private PDF path.
+  let fileOperation: Promise<unknown> = Promise.resolve();
+  function withFiles<T>(operation: () => Promise<T>) {
+    const result = fileOperation.then(operation);
+    fileOperation = result.catch(() => undefined);
+    return result;
+  }
+
+  const catalog = mountCatalog(section, pick, library, text, async (id) => {
+    await catalog.settled(id);
+    try {
+      await withFiles(() => library.remove(id));
+    } finally {
+      await catalog.refresh();
+    }
+  });
+  const { feedback } = catalog;
+  let duplicateId: string | undefined;
+  const openDuplicate = button(text("common.open"), () => {
+    if (duplicateId) catalog.open(duplicateId);
+    openDuplicate.hidden = true;
+  });
+  openDuplicate.hidden = true;
+  feedback.after(openDuplicate, progress, cancel);
+  await catalog.refresh();
 
   let picking = false;
   let draining = false;
@@ -64,65 +69,90 @@ export async function mountPdfImport(main: Element, text: (key: ImportText) => s
     draining = true;
     pick.disabled = true;
     feedback.textContent = "";
-    let added = 0;
-    let duplicate = false;
+    openDuplicate.hidden = true;
+    duplicateId = undefined;
+    const added: string[] = [];
+    let received = 0;
     const issues = new Set<ImportText>();
 
     try {
-      do {
+      await withFiles(async () => {
         queued = false;
-        while (true) {
-          cancel.hidden = false;
-          progress.textContent = text("import.copying");
-          let source: CopiedPdf | undefined;
-          try {
-            source = await importer.copyNext();
-          } catch (error) {
-            const issue = copyIssue(error);
-            issues.add(issue ?? "import.failed");
-            if (!issue) break;
-            continue;
-          }
-          cancel.hidden = true;
-          if (!source?.id) break;
+        await library.finishRemovals();
+        do {
+          queued = false;
+          while (true) {
+            cancel.hidden = false;
+            progress.textContent = text("import.copying");
+            let source: CopiedPdf | undefined;
+            try {
+              source = await importer.copyNext();
+            } catch (error) {
+              const issue = copyIssue(error);
+              received++;
+              issues.add(issue ?? "import.failed");
+              if (!issue) break;
+              continue;
+            }
+            cancel.hidden = true;
+            if (!source?.id) break;
+            received++;
 
-          try {
-            const result = await registerCopiedPdf(
-              source,
-              openAndroidLibrary,
-              (keep) => importer.finish({ id: source.id, keep }),
-              text("import.untitled"),
-            );
-            if (result === "added") {
-              added++;
-              addBook(
-                {
-                  ...source,
-                  title: source.title || text("import.untitled"),
-                  author: null,
-                  pageCount: 0,
-                },
-                true,
+            try {
+              const result = await registerCopiedPdf(
+                source,
+                openAndroidLibrary,
+                (keep) => importer.finish({ id: source.id, keep }),
+                text("import.untitled"),
               );
-            } else duplicate = true;
-          } catch {
-            issues.add("import.failed");
+              if (result === "added") {
+                added.push(source.id);
+                catalog.addCard(
+                  {
+                    ...source,
+                    title: source.title || text("import.untitled"),
+                    author: null,
+                    pageCount: 0,
+                  },
+                  true,
+                );
+              } else duplicateId = source.id;
+            } catch {
+              issues.add("import.failed");
+            }
           }
-        }
-      } while (queued);
+        } while (queued);
+      });
+      cancel.hidden = true;
+      progress.textContent = "";
+      await catalog.refresh();
+      const [first] = added;
+      if (first && received === 1 && askTitle()) {
+        await catalog.editImported(first);
+      } else if (added.length) {
+        feedback.textContent =
+          added.length === 1
+            ? text("import.addedOne")
+            : text("toast.added").replace(
+                "{n}",
+                new Intl.NumberFormat(document.documentElement.lang).format(added.length),
+              );
+      }
+    } catch {
+      issues.add("import.failed");
     } finally {
       draining = false;
       pick.disabled = picking;
       cancel.hidden = true;
       progress.textContent = "";
       const messages = [...issues].map(text);
-      if (duplicate) messages.unshift(text("toast.duplicate"));
-      if (added) {
-        messages.unshift(
-          added === 1 ? text("import.addedOne") : text("toast.added").replace("{n}", String(added)),
-        );
+      if (duplicateId) {
+        messages.unshift(text("toast.duplicate"));
+        openDuplicate.hidden = false;
       }
+      if (feedback.textContent) messages.unshift(feedback.textContent);
       feedback.textContent = messages.join(" ");
+      if (queued) void drain();
     }
   }
 
@@ -147,6 +177,7 @@ export async function mountPdfImport(main: Element, text: (key: ImportText) => s
   await importer.addListener("sourcesAvailable", () => {
     void drain();
   });
-  main.insertBefore(section, main.querySelector("fieldset"));
+  main.append(section);
   void drain();
+  return catalog;
 }

@@ -66,3 +66,10 @@ Linhas com o valor atual: Modo de leitura · Dinâmica; Velocidade · 300 ppm; T
 - Detalhes: Título, Autor, Idioma, Tags (tocáveis: fecha e filtra), Páginas, Tamanho, Adicionado, Arquivo, Progresso. Valores longos usam marquee.
 - Excluir: diálogo "Excluir este livro?" (remove o livro e as notas do PagePace, não desfaz), Cancelar e Excluir (vermelho chapado).
 Aceite: o texto longo nunca vaza do Detalhes; o ⋮ cabe sem encostar na barra inferior.
+
+**Aceite da M1-T05 no Redmi**
+- [x] Primeiro uso permite avançar e trocar as quatro paletas. O diálogo cabe na tela e não reaparece ao reabrir.
+- [x] Renomear permite editar título, autor e tags. O título editado continua após encerrar e abrir o app.
+- [x] Busca lê título, autor e tags. Duas tags exigem ambas e permanecem visíveis no indicador ao fechar a busca.
+- [x] Cancelar a importação com Voltar ou confirmar Excluir remove os arquivos privados e preserva o PDF de origem.
+- [ ] Revisão visual de capas, detalhes com valores longos e transição da busca no celular.

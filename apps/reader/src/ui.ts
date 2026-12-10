@@ -1,0 +1,120 @@
+export type Text = (key: string) => string;
+
+window.addEventListener("pagepace-back", (event) => {
+  const dialog = Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).at(-1);
+  if (!dialog) return;
+  event.preventDefault();
+  if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+});
+
+export function node<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  content?: string,
+  className?: string,
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (content !== undefined) element.textContent = content;
+  if (className) element.className = className;
+  return element;
+}
+
+export function button(label: string, action?: () => void, className?: string) {
+  const control = node("button", label, className);
+  control.type = "button";
+  if (action) control.addEventListener("click", action);
+  return control;
+}
+
+export function icon(label: string, glyph: string, action?: () => void, className = "icon") {
+  const control = button(glyph, action, className);
+  control.setAttribute("aria-label", label);
+  return control;
+}
+
+export function field(label: string, value = "", required = false) {
+  const input = node("input");
+  input.value = value;
+  input.required = required;
+  const wrapper = node("label", label, "form-field");
+  wrapper.append(input);
+  return { input, wrapper };
+}
+
+export function modal(title: string) {
+  const dialog = node("dialog");
+  dialog.setAttribute("aria-label", title);
+  const body = node("div", undefined, "dialog-body");
+  const heading = node("h2", title);
+  dialog.append(heading, body);
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog || dialog.matches(".busy, .onboarding")) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (
+      event.clientX < bounds.left ||
+      event.clientX > bounds.right ||
+      event.clientY < bounds.top ||
+      event.clientY > bounds.bottom
+    )
+      dialog.close();
+  });
+  document.body.append(dialog);
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  return { dialog, body, heading };
+}
+
+export function actions(
+  text: Text,
+  dialog: HTMLDialogElement,
+  label: string,
+  submit: () => Promise<void>,
+  danger = false,
+) {
+  const form = node("form", undefined, "form-actions");
+  const back = button(text("common.cancel"), () => dialog.close());
+  const save = node("button", text(label), danger ? "danger" : "primary");
+  const issue = node("p", undefined, "form-issue");
+  issue.setAttribute("role", "alert");
+  form.append(back, save, issue);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    back.disabled = save.disabled = true;
+    dialog.addEventListener("cancel", preventCancel);
+    dialog.classList.add("busy");
+    issue.textContent = "";
+    try {
+      await submit();
+      dialog.returnValue = "saved";
+      dialog.close();
+    } catch {
+      issue.textContent = text("catalog.changeFailed");
+    } finally {
+      back.disabled = save.disabled = false;
+      dialog.removeEventListener("cancel", preventCancel);
+      dialog.classList.remove("busy");
+    }
+  });
+  return form;
+}
+
+function preventCancel(event: Event) {
+  event.preventDefault();
+}
+
+export function popover(anchor: HTMLElement, label: string, items: HTMLButtonElement[]) {
+  const dialog = node("dialog", undefined, "popover");
+  dialog.setAttribute("aria-label", label);
+  const bounds = anchor.getBoundingClientRect();
+  dialog.style.insetInlineEnd = `${Math.max(8, document.documentElement.clientWidth - bounds.right)}px`;
+  dialog.style.insetBlockStart = `${bounds.bottom}px`;
+  dialog.append(...items);
+  document.body.append(dialog);
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog || items.includes(event.target as HTMLButtonElement))
+      dialog.close();
+  });
+  dialog.showModal();
+  if (dialog.getBoundingClientRect().bottom > window.innerHeight - 8) {
+    dialog.style.insetBlockStart = `${Math.max(8, bounds.top - dialog.offsetHeight)}px`;
+  }
+}

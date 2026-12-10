@@ -1,0 +1,495 @@
+import { actions, button, field, icon, modal, node, popover, type Text } from "../ui";
+import { mountBooks } from "./books-android";
+import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
+import type { BookRecord, CatalogBook, LibraryStorage, Tag } from "./storage";
+
+function message(title: string, hint: string, action?: HTMLButtonElement) {
+  const box = node("div", undefined, "library-message");
+  box.append(node("h2", title), node("p", hint));
+  if (action) box.append(action);
+  return box;
+}
+
+export function mountCatalog(
+  host: HTMLElement,
+  add: HTMLButtonElement,
+  library: LibraryStorage,
+  text: Text,
+  removeBook: (id: string) => Promise<void>,
+) {
+  const locale = document.documentElement.lang;
+  const number = new Intl.NumberFormat(locale);
+  const header = node("header", undefined, "library-header");
+  const counts = node("p");
+  const clear = button("", clearFilters, "clear-filter");
+  const searchButton = icon(text("lib.searchBtn"), "⌕", () => setSearchOpen(panel.hidden === true));
+  const panel = node("section", undefined, "search-panel");
+  const search = node("input");
+  search.type = "search";
+  search.placeholder = text("search.placeholder");
+  search.setAttribute("aria-label", search.placeholder);
+  const sort = icon(text("sort.label"), "↕", () => {
+    popover(
+      sort,
+      text("sort.label"),
+      orders.map((order) => {
+        const option = button(text(`sort.${order}`), () => {
+          filter.order = order;
+          render();
+        });
+        option.setAttribute("aria-pressed", String(order === filter.order));
+        return option;
+      }),
+    );
+  });
+  const chips = node("div", undefined, "chips");
+  const toolbar = node("div", undefined, "search-tools");
+  const list = node("div", undefined, "pdf-books");
+  const empty = message(text("lib.empty.title"), text("lib.empty.hint"));
+  empty.classList.add("library-empty");
+  const documentIcon = node("span", "▤", "empty-icon");
+  documentIcon.setAttribute("aria-hidden", "true");
+  empty.prepend(documentIcon);
+  const noResults = message(
+    text("lib.noResult.title"),
+    text("lib.noResult.hint"),
+    button(text("lib.clearFilters"), clearFilters),
+  );
+  const feedback = node("p");
+  feedback.setAttribute("role", "status");
+  const title = node("h1", text("app.name"));
+  header.append(title, searchButton, add, counts, clear);
+  toolbar.append(search, sort);
+  panel.append(toolbar, chips);
+  host.append(header, panel, feedback, list, empty, noResults);
+
+  const selectedTags = new Set<number>();
+  const filter: CatalogFilter = { query: "", status: null, tags: selectedTags, order: "recent" };
+  const makeBook = mountBooks(library, text, () => void refresh().catch(showIssue));
+  const cards = new Map<
+    string,
+    {
+      card: HTMLElement;
+      view: ReturnType<typeof makeBook>;
+      tag: HTMLElement;
+      more: HTMLButtonElement;
+    }
+  >();
+  let books: CatalogBook[] = [];
+  let tags: Tag[] = [];
+  search.addEventListener("input", () => {
+    filter.query = search.value;
+    render();
+  });
+  setSearchOpen(false);
+
+  function showIssue() {
+    feedback.textContent = text("catalog.changeFailed");
+  }
+
+  function setSearchOpen(open: boolean) {
+    const previousTop = list.getBoundingClientRect().top;
+    panel.hidden = !open;
+    searchButton.setAttribute("aria-expanded", String(open));
+    if (open) search.focus({ preventScroll: true });
+    if (books.length) render();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const offset = previousTop - list.getBoundingClientRect().top;
+      if (offset) {
+        const frames = [{ transform: `translateY(${offset}px)` }, { transform: "translateY(0)" }];
+        const timing = { duration: 250, easing: "ease-out" };
+        for (const animation of list.getAnimations()) animation.cancel();
+        list.animate(frames, timing);
+        if (open) panel.animate(frames, timing);
+      }
+    }
+  }
+
+  function clearFilters() {
+    search.value = filter.query = "";
+    filter.status = null;
+    selectedTags.clear();
+    render();
+  }
+
+  function addCard(record: BookRecord, extract = false) {
+    if (cards.has(record.id)) return;
+    const view = makeBook(record, extract);
+    const card = node("article", undefined, "book-card");
+    const cover = node("div", undefined, "book-cover");
+    const tag = node("span", undefined, "cover-tag");
+    cover.setAttribute("aria-hidden", "true");
+    cover.append(node("span", "▤"), tag);
+    const more = icon(text("card.more"), "⋮", () => bookMenu(record.id, more));
+    card.append(cover, view.cardBody, more);
+    cards.set(record.id, { card, view, tag, more });
+  }
+
+  function refreshChips() {
+    const focused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement.dataset.filter
+        : undefined;
+    const controls: HTMLButtonElement[] = [];
+    function addChip(key: string, label: string, active: boolean, action: () => void) {
+      const chip = button(label, action, "chip");
+      chip.setAttribute("aria-pressed", String(active));
+      chip.dataset.filter = key;
+      controls.push(chip);
+      return chip;
+    }
+    chips.replaceChildren(
+      ...statuses.map((status) =>
+        addChip(status, text(`status.${status}`), filter.status === status, () => {
+          filter.status = filter.status === status ? null : status;
+          render();
+        }),
+      ),
+    );
+    if (tags.length) chips.append(node("span", undefined, "chip-divider"));
+    for (const { id, name } of tags) {
+      chips.append(
+        addChip(String(id), name, selectedTags.has(id), () => {
+          if (!selectedTags.delete(id)) selectedTags.add(id);
+          render();
+        }),
+      );
+    }
+    controls.find((control) => control.dataset.filter === focused)?.focus({ preventScroll: true });
+  }
+
+  function render() {
+    const selected = selectBooks(books, tags, filter, locale);
+    const active = Boolean(filter.query.trim() || filter.status || selectedTags.size);
+    searchButton.hidden = books.length === 0;
+    searchButton.classList.toggle("has-filters", active && panel.hidden === true);
+    clear.hidden = !active;
+    counts.hidden = active;
+    counts.textContent = text(books.length === 1 ? "lib.countOne" : "lib.count").replace(
+      "{n}",
+      number.format(books.length),
+    );
+    clear.textContent = text("lib.filtered")
+      .replace("{n}", number.format(selected.length))
+      .replace("{m}", number.format(books.length));
+    empty.hidden = books.length !== 0;
+    noResults.hidden = books.length === 0 || selected.length !== 0;
+    if (!books.length) {
+      panel.hidden = true;
+      searchButton.setAttribute("aria-expanded", "false");
+    }
+
+    for (const entry of cards.values()) entry.card.hidden = true;
+    let next = list.firstElementChild;
+    for (const book of selected) {
+      const entry = cards.get(book.id);
+      if (!entry) continue;
+      if (entry.card !== next) list.insertBefore(entry.card, next);
+      next = entry.card.nextElementSibling;
+      entry.card.hidden = false;
+      const names = tagsFor(book).map(({ name }) => name);
+      const first = names[0];
+      entry.tag.hidden = !first;
+      entry.tag.textContent =
+        first && names.length > 1 ? `${first} +${number.format(names.length - 1)}` : (first ?? "");
+      const pages = number.format(book.pageCount);
+      const metadata = book.pageCount
+        ? text(book.author ? "card.meta" : "card.pages")
+            .replace("{author}", book.author ?? "")
+            .replace("{n}", pages)
+        : (book.author ?? "");
+      entry.more.setAttribute("aria-label", `${text("card.more")} · ${book.title}`);
+      entry.view.update(
+        book.title,
+        metadata,
+        text("card.progress").replace("{n}", number.format(book.progress)),
+        book.progress,
+      );
+    }
+    refreshChips();
+  }
+
+  function tagsFor(book: CatalogBook) {
+    return book.tagIds.flatMap((id) => tags.find((tag) => tag.id === id) ?? []);
+  }
+
+  let revision = 0;
+  async function refresh() {
+    const current = ++revision;
+    const [updatedBooks, updatedTags] = await Promise.all([library.list(), library.listTags()]);
+    if (current !== revision) return;
+    books = updatedBooks;
+    tags = updatedTags;
+    for (const id of selectedTags) {
+      if (!tags.some((tag) => tag.id === id)) selectedTags.delete(id);
+    }
+    const available = new Set(books.map(({ id }) => id));
+    for (const [id, entry] of cards) {
+      if (available.has(id)) continue;
+      entry.card.remove();
+      cards.delete(id);
+    }
+    for (const book of books) addCard(book);
+    render();
+  }
+
+  function bookMenu(id: string, anchor: HTMLElement) {
+    const book = books.find((entry) => entry.id === id);
+    if (!book) return;
+    const later = (action: () => void) => window.setTimeout(action, 0);
+    popover(anchor, text("card.more"), [
+      button(text("tags.heading"), () => later(() => void editBook(id, "tags").catch(showIssue))),
+      button(text("menu.rename"), () => later(() => void editBook(id).catch(showIssue))),
+      button(text("menu.details"), () => later(() => void showDetails(book).catch(showIssue))),
+      button(text("common.delete"), () => later(() => confirmDelete(book)), "danger-text"),
+    ]);
+  }
+
+  function tagEditor(selected: Set<number>, suggestions: boolean, showCounts: boolean) {
+    const editor = node("fieldset", undefined, "tag-editor");
+    editor.append(node("legend", text("tags.heading")));
+    const options = node("div", undefined, "tag-options");
+    const tagName = field(text("tags.newField"));
+    tagName.wrapper.hidden = true;
+    const suggestionNames = suggestions
+      ? ["tag.book", "tag.article", "tag.document"].map(text)
+      : [];
+    const showNew = button(text("tag.new"), () => {
+      tagName.wrapper.hidden = false;
+      tagName.input.focus();
+    });
+    const proposed = new Set<string>();
+    function refreshOptions() {
+      options.replaceChildren();
+      for (const { id, name } of tags) {
+        const check = node("input");
+        check.type = "checkbox";
+        check.checked = selected.has(id);
+        check.addEventListener("change", () => {
+          if (check.checked) selected.add(id);
+          else selected.delete(id);
+        });
+        const label = node("label", undefined, "tag-choice");
+        label.append(check, name);
+        if (showCounts) {
+          const count = books.filter(({ tagIds }) => tagIds.includes(id)).length;
+          label.append(
+            node(
+              "small",
+              text(count === 1 ? "tags.countOne" : "tags.count").replace(
+                "{n}",
+                number.format(count),
+              ),
+            ),
+          );
+        }
+        options.append(label);
+      }
+      for (const name of suggestionNames) {
+        const chip = button(
+          name,
+          () => {
+            if (!proposed.delete(name)) proposed.add(name);
+            chip.setAttribute("aria-pressed", String(proposed.has(name)));
+          },
+          "chip",
+        );
+        chip.setAttribute("aria-pressed", String(proposed.has(name)));
+        options.append(chip);
+      }
+    }
+    refreshOptions();
+    editor.append(options, showNew, tagName.wrapper);
+    return {
+      editor,
+      async save() {
+        const manual = tagName.input.value.trim();
+        if (manual) proposed.add(manual);
+        for (const name of proposed) {
+          const match = (tag: Tag) =>
+            tag.name.normalize("NFC").toLowerCase() === name.normalize("NFC").toLowerCase();
+          if (!tags.some(match)) {
+            await library.saveTag(name);
+            tags = await library.listTags();
+          }
+          const found = tags.find(match);
+          if (found) selected.add(found.id);
+        }
+        return [...selected];
+      },
+    };
+  }
+
+  async function editBook(id: string, mode: "rename" | "import" | "tags" = "rename") {
+    await cards.get(id)?.view.settled();
+    const book = (await library.list()).find((entry) => entry.id === id);
+    if (!book) return;
+    const editingTagsOnly = mode === "tags";
+    const { dialog, body } = modal(text(editingTagsOnly ? "tags.heading" : "title.heading"));
+    const titleField = field(text("title.heading"), book.title, true);
+    const author = field(text("title.author"), book.author ?? "");
+    const options = tagEditor(
+      new Set(book.tagIds),
+      mode === "import" && !tags.length,
+      editingTagsOnly,
+    );
+    const form = actions(
+      text,
+      dialog,
+      editingTagsOnly ? "common.done" : "common.save",
+      async () => {
+        const title = titleField.input.value.trim();
+        if (!title) throw new Error("Empty title");
+        await library.edit(id, {
+          title,
+          author: author.input.value.trim() || null,
+          tagIds: await options.save(),
+        });
+        await refresh();
+      },
+    );
+    const fields: HTMLElement[] = [];
+    if (!editingTagsOnly) fields.push(titleField.wrapper, author.wrapper);
+    fields.push(options.editor);
+    if (book.fileName && !editingTagsOnly) {
+      fields.push(node("p", text("title.file").replace("{file}", book.fileName)));
+    }
+    if (mode === "import") fields.push(node("p", text("title.cancelNote")));
+    form.prepend(...fields);
+    body.append(form);
+    const closed = new Promise<string>((resolve) => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue), { once: true });
+    });
+    dialog.showModal();
+    if ((await closed) !== "saved" && mode === "import") await removeBook(id);
+  }
+
+  function confirmDelete(book: CatalogBook) {
+    const { dialog, body } = modal(text("delete.title"));
+    body.append(
+      node("p", text("delete.body").replace("{title}", book.title)),
+      actions(text, dialog, "common.delete", () => removeBook(book.id), true),
+    );
+    dialog.showModal();
+  }
+
+  async function showDetails(book: CatalogBook) {
+    const saved = await library.read(book.id);
+    if (!saved) return;
+    const { dialog, body } = modal(text("menu.details"));
+    const details = node("dl", undefined, "book-details");
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+    const rows = [
+      ["title", book.title],
+      ["author", book.author],
+      ["language", saved.book?.metadata.language],
+      ["pages", book.pageCount ? number.format(book.pageCount) : null],
+      ["added", book.addedAt ? date.format(book.addedAt * 1000) : null],
+      ["file", book.fileName ?? saved.book?.source.fileName],
+      ["progress", new Intl.NumberFormat(locale, { style: "percent" }).format(book.progress / 100)],
+    ];
+    for (const [key, value] of rows) {
+      if (value) details.append(node("dt", text(`details.${key}`)), node("dd", value));
+    }
+    const assigned = tagsFor(book);
+    if (assigned.length) {
+      const values = node("dd", undefined, "tag-options");
+      for (const { id, name } of assigned) {
+        values.append(
+          button(
+            name,
+            () => {
+              selectedTags.add(id);
+              dialog.close();
+              render();
+            },
+            "chip",
+          ),
+        );
+      }
+      details.append(node("dt", text("details.tags")), values);
+    }
+    body.append(
+      details,
+      button(text("common.close"), () => dialog.close()),
+    );
+    dialog.showModal();
+  }
+
+  async function manageTags() {
+    await refresh();
+    const { dialog, body } = modal(text("tags.manage"));
+    function tagDialog(tag?: Tag) {
+      const editor = modal(text(tag ? "common.edit" : "tags.newBtn"));
+      const name = field(text("tags.newField"), tag?.name, true);
+      const form = actions(text, editor.dialog, "common.save", async () => {
+        if (!name.input.value.trim()) throw new Error("Empty tag");
+        await library.saveTag(name.input.value, tag?.id);
+        await refresh();
+        redraw();
+      });
+      form.prepend(name.wrapper);
+      editor.body.append(form);
+      editor.dialog.showModal();
+    }
+    function redraw() {
+      body.replaceChildren();
+      for (const tag of tags) {
+        const count = books.filter(({ tagIds }) => tagIds.includes(tag.id)).length;
+        const row = node("div", undefined, "tag-row");
+        const title = node("span", tag.name);
+        title.append(
+          node(
+            "small",
+            text(count === 1 ? "tags.countOne" : "tags.count").replace("{n}", number.format(count)),
+          ),
+        );
+        row.append(
+          title,
+          icon(text("common.edit"), "✎", () => tagDialog(tag)),
+          icon(text("common.delete"), "×", () => {
+            const confirm = modal(text("common.delete"));
+            confirm.body.append(
+              node("p", text("tags.deleteHint")),
+              actions(
+                text,
+                confirm.dialog,
+                "common.delete",
+                async () => {
+                  await library.removeTag(tag.id);
+                  await refresh();
+                  redraw();
+                },
+                true,
+              ),
+            );
+            confirm.dialog.showModal();
+          }),
+        );
+        body.append(row);
+      }
+      body.append(
+        button(text("tags.newBtn"), () => tagDialog()),
+        button(text("common.close"), () => dialog.close()),
+      );
+    }
+    redraw();
+    dialog.showModal();
+  }
+
+  return {
+    addCard,
+    refresh,
+    editImported: (id: string) => editBook(id, "import"),
+    manageTags,
+    feedback,
+    settled: (id: string) => cards.get(id)?.view.settled(),
+    open(id: string) {
+      clearFilters();
+      const entry = cards.get(id);
+      if (!entry) return;
+      entry.view.details.open = true;
+      entry.card.scrollIntoView({ block: "nearest" });
+    },
+  };
+}

@@ -1,4 +1,5 @@
 import type { Book } from "@pagepace/schema";
+import { node } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
@@ -26,18 +27,16 @@ export type BooksText =
   | "pdf.menu.toc";
 
 export function mountBooks(
-  list: HTMLElement,
   library: LibraryStorage,
   text: (key: BooksText) => string,
+  changed: () => void,
 ) {
-  const mounted = new Set<string>();
   let queue: Promise<void> = Promise.resolve();
 
   function add(initial: BookRecord, extractNow = false) {
-    if (mounted.has(initial.id)) return;
-    mounted.add(initial.id);
     let record = initial;
     let busy = false;
+    let work: Promise<void> | undefined;
     let loaded = false;
     let failed = false;
     const details = document.createElement("details");
@@ -52,8 +51,9 @@ export function mountBooks(
     progress.hidden = true;
     retry.textContent = text("common.retry");
     retry.hidden = true;
-    details.append(summary, status, progress, content, retry);
-    list.append(details);
+    const cardBody = node("div", undefined, "book-body");
+    details.append(summary, content);
+    cardBody.append(details, retry);
 
     function showChapters({ toc }: Book) {
       const heading = document.createElement("h2");
@@ -136,7 +136,6 @@ export function mountBooks(
           duration: extractionMs,
           detail: { pages: book.source.pageCount },
         });
-        summary.textContent = record.title;
         status.textContent = "";
         showChapters(book);
       } catch (error) {
@@ -144,17 +143,37 @@ export function mountBooks(
       } finally {
         busy = false;
         progress.hidden = true;
+        changed();
       }
     }
 
     details.addEventListener("toggle", () => {
-      if (details.open && !failed) void load();
+      if (details.open && !failed && !busy) work = load();
     });
-    retry.addEventListener("click", () => void load());
-    if (extractNow) {
-      details.open = true;
-      void load();
-    }
+    retry.addEventListener("click", () => {
+      if (!busy) work = load();
+    });
+    if (extractNow) work = load();
+
+    const title = node("span", record.title, "book-title");
+    const metadata = node("span", undefined, "book-meta");
+    const reading = node("span", undefined, "book-meta");
+    const readingProgress = node("progress");
+    readingProgress.max = 100;
+    summary.replaceChildren(title, metadata, reading, readingProgress, status, progress);
+    return {
+      cardBody,
+      details,
+      settled: () => work ?? Promise.resolve(),
+      update(name: string, meta: string, readingLabel: string, percent: number) {
+        title.textContent = name;
+        metadata.textContent = meta;
+        readingProgress.hidden = busy || failed || record.pageCount === 0;
+        readingProgress.value = percent;
+        readingProgress.setAttribute("aria-label", readingLabel);
+        reading.textContent = readingProgress.hidden ? "" : readingLabel;
+      },
+    };
   }
 
   return add;

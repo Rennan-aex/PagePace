@@ -14,6 +14,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `common.done` | Pronto | Done |
 | `common.close` | Fechar | Close |
 | `common.back` | Voltar | Back |
+| `common.next` | Avançar | Next |
 | `common.open` | Abrir | Open |
 | `common.edit` | Editar | Edit |
 | `common.delete` | Excluir | Delete |
@@ -38,10 +39,12 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `status.notStarted` | Não iniciados | Not started |
 | `status.done` | Concluídos | Finished |
 | `sort.recent` | Recentes | Recent |
+| `sort.label` | Ordenar | Sort |
 | `sort.title` | Título | Title |
 | `sort.progress` | Progresso | Progress |
 | **Card e importação** | | |
 | `card.meta` | {author} · {n} págs | {author} · {n} pages |
+| `card.pages` | {n} págs | {n} pages |
 | `card.progress` | Progresso de leitura · {n}% | Reading progress · {n}% |
 | `card.processing` | Processando texto · página {x} de {y} | Processing text · page {x} of {y} |
 | `card.scanned` | Documento digitalizado · {n} págs | Scanned document · {n} pages |
@@ -66,6 +69,8 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `import.noText` | Este PDF não tem texto selecionável | This PDF has no selectable text |
 | `import.openBookFailed` | Não foi possível abrir o texto guardado. | Could not open the saved text. |
 | `import.saveBookFailed` | Não foi possível guardar o texto do livro. | Could not save the book text. |
+| `catalog.openFailed` | Não foi possível abrir a biblioteca. | Could not open the library. |
+| `catalog.changeFailed` | Não foi possível concluir a alteração. Tente de novo. | Could not finish the change. Try again. |
 | `toast.noteDeleted` | Nota excluída | Note deleted |
 | `toast.highlightDeleted` | Destaque excluído | Highlight deleted |
 | `pwd.title` | PDF protegido | Protected PDF |
@@ -90,6 +95,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `tags.deleteHint` | Excluir uma tag não exclui os livros: eles só perdem a tag. | Deleting a tag doesn't delete books: they just lose the tag. |
 | `tags.newBtn` | Nova tag | New tag |
 | **Primeiro uso e primeira abertura** | | |
+| `onboarding.title` | Primeiro uso | First use |
 | `lang.pt` | Português (Brasil) | Portuguese (Brazil) |
 | `lang.en` | English (US) | English (US) |
 | `pal.title` | Paleta | Palette |

@@ -1,6 +1,6 @@
 import type { BookRecord, LibraryStorage } from "./storage";
 
-export type CopiedPdf = Pick<BookRecord, "id" | "title" | "pdfPath">;
+export type CopiedPdf = Pick<BookRecord, "id" | "title" | "pdfPath" | "fileName">;
 
 export async function registerCopiedPdf(
   source: CopiedPdf,
