@@ -116,3 +116,6 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 
 - **2026-12-10 · Excluir.** Quadro 11: janela mais estreita, corpo em `--ink2`, botões lado a lado e foco em Cancelar (A-079).
   Conferido no Redmi em quatro temas, inglês e efeitos reduzidos; Cancelar preserva, Excluir remove. Próximo passo: lista de Configurações.
+
+- **2026-12-10 · Configurações.** Quadros 10, 43, 49, 55 e 61: cabeçalho, grupos em cartão, interruptores e barra inferior (A-080).
+  Conferido no Redmi em quatro temas, inglês e efeitos reduzidos; o interruptor do título funciona nos dois estados. Próximo passo: Reduzir efeitos.

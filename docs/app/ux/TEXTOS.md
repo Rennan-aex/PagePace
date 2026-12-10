@@ -96,6 +96,10 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `tags.countOne` | 1 livro | 1 book |
 | `tags.deleteHint` | Excluir uma tag não exclui os livros: eles só perdem a tag. | Deleting a tag doesn't delete books: they just lose the tag. |
 | `tags.newBtn` | Nova tag | New tag |
+| `tags.nameField` | Nome da tag | Tag name |
+| `tags.renameLabel` | Renomear {name} | Rename {name} |
+| `tags.deleteLabel` | Excluir {name} | Delete {name} |
+| `tags.deleteTitle` | Excluir a tag “{name}”? | Delete the tag “{name}”? |
 | **Primeiro uso e primeira abertura** | | |
 | `onboarding.title` | Primeiro uso | First use |
 | `onboarding.step` | Passo {n} de 2 | Step {n} of 2 |

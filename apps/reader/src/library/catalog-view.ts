@@ -668,66 +668,85 @@ export function mountCatalog(
     }
   }
 
-  async function manageTags() {
+  // Frame 92: one card row per tag with its book count, pencil and bin, then the hint and New tag.
+  async function manageTags(host: HTMLElement) {
     await refresh();
-    const { dialog, body } = modal(text("tags.manage"));
+    const list = node("div", undefined, "settings-group tag-manager-list");
+    list.setAttribute("role", "list");
+    const create = button(text("tags.newBtn"), () => tagDialog(), "primary tag-manager-new");
+    host.replaceChildren(list, node("p", text("tags.deleteHint"), "tag-manager-hint"), create);
+    const changed = async () => {
+      await refresh();
+      redraw();
+    };
     function tagDialog(tag?: Tag) {
-      const editor = modal(text(tag ? "common.edit" : "tags.newBtn"));
-      const name = field(text("tags.newField"), tag?.name, true);
-      const form = actions(text, editor.dialog, "common.save", async () => {
+      const editor = modal(text(tag ? "menu.rename" : "tags.newBtn"));
+      editor.dialog.classList.add("title-dialog", "tag-name-dialog");
+      const name = field(text("tags.nameField"), tag?.name, true);
+      name.input.autocomplete = "off";
+      const form = actions(text, editor.dialog, tag ? "common.save" : "common.create", async () => {
         if (!name.input.value.trim()) throw new Error("Empty tag");
         await library.saveTag(name.input.value, tag?.id);
-        await refresh();
-        redraw();
+        await changed();
       });
       form.prepend(name.wrapper);
       editor.body.append(form);
       editor.dialog.showModal();
+      name.input.focus();
     }
+    // Same card as the book delete dialog (frame 11): title, muted note, Cancel and Delete.
+    function confirmRemove(tag: Tag) {
+      const { dialog, body } = modal(text("tags.deleteTitle").replace("{name}", tag.name));
+      dialog.classList.add("delete-dialog");
+      body.append(
+        node("p", text("tags.deleteHint")),
+        actions(
+          text,
+          dialog,
+          "common.delete",
+          async () => {
+            await library.removeTag(tag.id);
+            await changed();
+          },
+          true,
+        ),
+      );
+      dialog.showModal();
+    }
+    const rowIcon = (label: string, path: string, action: () => void) => {
+      const control = icon(label, "", action, "icon tag-manager-icon");
+      control.append(vectorIcon(path));
+      return control;
+    };
     function redraw() {
-      body.replaceChildren();
+      list.replaceChildren();
+      list.hidden = !tags.length;
       for (const tag of tags) {
         const count = books.filter(({ tagIds }) => tagIds.includes(tag.id)).length;
-        const row = node("div", undefined, "tag-row");
-        const title = node("span", tag.name);
-        title.append(
+        const row = node("div", undefined, "settings-row tag-manager-row");
+        row.setAttribute("role", "listitem");
+        row.append(
+          node("span", tag.name, "settings-row-text"),
           node(
-            "small",
+            "span",
             text(count === 1 ? "tags.countOne" : "tags.count").replace("{n}", number.format(count)),
+            "tag-manager-count",
+          ),
+          rowIcon(
+            text("tags.renameLabel").replace("{name}", tag.name),
+            "M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z",
+            () => tagDialog(tag),
+          ),
+          rowIcon(
+            text("tags.deleteLabel").replace("{name}", tag.name),
+            "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+            () => confirmRemove(tag),
           ),
         );
-        row.append(
-          title,
-          icon(text("common.edit"), "✎", () => tagDialog(tag)),
-          icon(text("common.delete"), "×", () => {
-            const confirm = modal(text("common.delete"));
-            confirm.body.append(
-              node("p", text("tags.deleteHint")),
-              actions(
-                text,
-                confirm.dialog,
-                "common.delete",
-                async () => {
-                  await library.removeTag(tag.id);
-                  await refresh();
-                  redraw();
-                },
-                true,
-              ),
-            );
-            confirm.dialog.showModal();
-          }),
-        );
-        body.append(row);
+        list.append(row);
       }
-      body.append(
-        button(text("tags.newBtn"), () => tagDialog()),
-        button(text("common.close"), () => dialog.close()),
-      );
     }
     redraw();
-    dialog.showModal();
-    await new Promise((resolve) => dialog.addEventListener("close", resolve, { once: true }));
   }
 
   return {

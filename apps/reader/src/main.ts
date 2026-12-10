@@ -254,7 +254,7 @@ async function start(container: HTMLElement) {
   container.append(home, settings);
   if (localStorage.getItem("pagepace.onboarded") !== "true") await firstUse(home);
   const ask = () => localStorage.getItem("pagepace.askTitle") !== "false";
-  let tags: (() => Promise<void>) | undefined;
+  let tags: ((host: HTMLElement) => Promise<void>) | undefined;
   let tagCount = () => 0;
   if (Capacitor.getPlatform() === "android") {
     try {
@@ -271,9 +271,40 @@ async function start(container: HTMLElement) {
   const settingsIssue = node("p");
   settingsIssue.setAttribute("role", "alert");
   const number = new Intl.NumberFormat(language);
+  // Frame 92: Manage tags is a screen of its own under Settings, with a back arrow.
+  const tagScreen = node("section", undefined, "settings tag-manager");
+  tagScreen.hidden = true;
+  const tagContent = node("div", undefined, "tag-manager-content");
+  const tagHeader = node("header", undefined, "settings-header tag-manager-header");
+  const tagBack = icon(text("common.back"), "", () => showTags(false), "icon tag-manager-back");
+  tagBack.append(vectorIcon("M19 12H5M11 6l-6 6 6 6"));
+  const tagTitle = node("div");
+  tagTitle.append(
+    node("h1", text("tags.heading")),
+    node("p", text("set.group.library"), "settings-kicker"),
+  );
+  tagHeader.append(libraryTopography(true), tagBack, tagTitle);
+  tagScreen.append(tagHeader, tagContent);
+  container.append(tagScreen);
+  function showTags(open: boolean) {
+    settings.hidden = open;
+    tagScreen.hidden = !open;
+    if (!open) {
+      showTagCount();
+      manage.row.focus();
+    }
+  }
+  window.addEventListener("pagepace-back", (event) => {
+    if (event.defaultPrevented || tagScreen.hidden) return;
+    event.preventDefault();
+    showTags(false);
+  });
   const manage = linkRow(text("tags.manage"), () => {
-    void tags?.()
-      .then(showTagCount)
+    void tags?.(tagContent)
+      .then(() => {
+        showTags(true);
+        tagBack.focus();
+      })
       .catch(() => {
         settingsIssue.textContent = text("catalog.openFailed");
       });
@@ -372,6 +403,7 @@ async function start(container: HTMLElement) {
     if (openSettings) showTagCount();
     home.hidden = openSettings;
     settings.hidden = !openSettings;
+    tagScreen.hidden = true;
     homeTab.setAttribute("aria-pressed", String(!openSettings));
     settingsTab.setAttribute("aria-pressed", String(openSettings));
   }
