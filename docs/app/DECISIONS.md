@@ -304,3 +304,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Criar a tag só ao tocar Pronto ou já ao tocar Criar.
 **Decisão** Layout do quadro 91. Caixa de 24 dp com gradiente quando marcada (âmbar chapado com efeitos reduzidos). A contagem mostra só o número e acompanha a marcação; a frase "N livros" fica para leitores de tela. Criar (ou Enter) grava a tag e já a marca no livro. Pronto salva; Voltar ou tocar fora fecham sem salvar as marcações.
 **Consequências** Uma tag criada e depois descartada continua existindo, como em Gerenciar tags. Com mais de cinco tags, a lista rola dentro da janela.
+
+### A-079 · Janela Excluir do livro · aceita · 2026-12-10
+
+**Contexto** No Redmi, Excluir ocupava a largura dos formulários, com Cancelar e Excluir empilhados e texto do corpo em `--ink`. O quadro 11 mostra uma janela mais estreita, texto mais claro e os dois botões lado a lado.
+**Alternativas** Foco inicial em Cancelar ou em Excluir.
+**Decisão** Layout do quadro 11: 320 dp, título de 1,5 rem, corpo em `--ink2`, botões de 52 dp lado a lado com peso 600. Excluir segue em `--danger-solid`. O foco abre em Cancelar, a opção segura.
+**Consequências** Excluir tag em Gerenciar tags continua com o desenho antigo até o quadro 92.

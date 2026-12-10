@@ -108,6 +108,8 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 
 **Evidência de Tags do livro · 2026-12-10.** `.pagepace-cache/redmi/tags-comparacao.png` compara o quadro 91, o antes e o depois no Redmi. Nome do livro, linhas de 56 dp com caixa, contagem à direita, Nova tag + Criar e Pronto. Criar Filosofia com Enter marcou a tag. Pronto deixou "Artigo +2" no cartão. Busca com Artigo e Filosofia e o texto "filosofia" mostraram só esse livro. Voltar fecha sem salvar. `tags-{dia,noite,meia,en,efeitos-reduzidos}.png` cobrem temas, inglês e efeitos reduzidos (A-078).
 
+**Evidência de Excluir · 2026-12-10.** `.pagepace-cache/redmi/excluir-comparacao.png` compara o quadro 11, o antes e o depois no Redmi. Janela de 320 dp, título de 1,5 rem, texto em `--ink2` e Cancelar ao lado de Excluir, ambos com 52 dp. `excluir-temas.png` reúne quatro temas, inglês e efeitos reduzidos; o botão de perigo fica em `--danger-solid` com texto branco em todos. O foco abre em Cancelar. Cancelar e Voltar preservaram República; Excluir removeu o cartão, e ele não voltou ao reabrir o app (A-079).
+
 ### Importação e edição
 
 - [x] **Título ao importar · 80, Biblioteca §§4–4.1.** Importar um PDF com a preferência ligada. Conferir título sugerido, autor opcional, nome do arquivo, tags e botões sem corte. Cancelar remove o cartão e preserva o arquivo original. Conferir a informação de progresso, aviso de arquivo repetido e abertura do sumário no fluxo já disponível. Usar os quadros 62–63 e 81 para a aparência dos avisos quando o estado correspondente puder ser reproduzido.
@@ -115,7 +117,7 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [x] **Renomear · 73, Biblioteca §4.1.** Conferir o mesmo desenho dos campos de título e autor e a composição de tags. Salvar atualiza o cartão e mantém o título ao reabrir.
 - [x] **Detalhes · 13, Biblioteca §6.** Conferir ordem e alinhamento dos campos. Usar um nome de arquivo longo para verificar que o valor fica dentro do espaço. Conferir que tocar em uma tag aplica o filtro.
 - [x] **Tags do livro · 91, Biblioteca §6.** Conferir caixa de seleção, contagem, Nova tag, Criar e Pronto. Selecionar duas tags e verificar a etiqueta no cartão e a busca.
-- [ ] **Excluir · 11, Biblioteca §6.** Conferir nome, confirmação, foco e contraste do botão de perigo. Cancelar preserva o livro. Confirmar em um livro de teste remove o cartão.
+- [x] **Excluir · 11, Biblioteca §6.** Conferir nome, confirmação, foco e contraste do botão de perigo. Cancelar preserva o livro. Confirmar em um livro de teste remove o cartão.
 
 ### Configurações
 

@@ -591,6 +591,7 @@ export function mountCatalog(
 
   function confirmDelete(book: CatalogBook) {
     const { dialog, body } = modal(text("delete.title"));
+    dialog.classList.add("delete-dialog");
     body.append(
       node("p", text("delete.body").replace("{title}", book.title)),
       actions(text, dialog, "common.delete", () => removeBook(book.id), true),
