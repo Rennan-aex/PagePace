@@ -79,13 +79,14 @@ export function actions(
   label: string,
   submit: () => Promise<void>,
   danger = false,
+  cancel = true,
 ) {
   const form = node("form", undefined, "form-actions");
   const back = button(text("common.cancel"), () => dialog.close());
   const save = node("button", text(label), danger ? "danger" : "primary");
   const issue = node("p", undefined, "form-issue");
   issue.setAttribute("role", "alert");
-  form.append(back, save, issue);
+  form.append(...(cancel ? [back] : []), save, issue);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     back.disabled = save.disabled = true;
