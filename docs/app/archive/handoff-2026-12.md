@@ -3,6 +3,10 @@
 Entradas já concluídas tiradas de `docs/app/STATE.md` em 2026-12-06 para caber no orçamento
 de 8 KB. O histórico completo está no git (commits e PRs).
 
+- **2026-12-10 · Biblioteca preenchida.** Ajustados cabeçalho, cartões, trilha de progresso, etiquetas e navegação. PR #66 integrado.
+  Comparação no Redmi com a coleção existente e uma cópia de teste para o processamento. Símbolo de capa e altura documentados em A-068.
+  Próximo passo: solicitar referência da busca aberta e comparar o painel atual.
+
 - **2026-12-10 · Biblioteca vazia e foco.** Símbolo, orientação, ornamento e navegação do quadro 4 ajustados. O foco de teclado passou para a linha da opção (A-067).
   Corrigida a reabertura da biblioteca após a troca de idioma. A comparação usou uma cópia de teste separada dos livros existentes.
   Próximo passo: obter as referências da biblioteca preenchida antes de alterar os cartões.

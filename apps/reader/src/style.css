@@ -138,27 +138,56 @@ button[aria-pressed="true"],
   grid-column: 3;
 }
 
-.library-header p,
-.clear-filter {
+.library-header p {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--ink2);
   text-align: start;
 }
 
+.library-count,
+.library-filter-controls {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
 .clear-filter {
+  position: relative;
+  min-inline-size: var(--tap);
+  min-block-size: 0;
   background: transparent;
   border: 0;
   padding: 0;
+  color: var(--amber-ink);
+  letter-spacing: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-transform: inherit;
+}
+
+.clear-filter::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  block-size: var(--tap);
+  translate: 0 -50%;
+  content: "";
 }
 
 .has-filters::after {
   position: absolute;
-  inset: -1px -1px auto auto;
+  inset-block-start: var(--s2);
+  inset-inline-end: var(--s2);
+  box-sizing: border-box;
   inline-size: 11px;
   block-size: 11px;
+  border: 2px solid var(--card);
   border-radius: 50%;
   background: var(--hot-2);
+  pointer-events: none;
   content: "";
 }
 

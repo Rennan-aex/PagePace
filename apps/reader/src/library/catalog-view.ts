@@ -36,8 +36,19 @@ export function mountCatalog(
   const arrow = vectorIcon("M6 54C10 30 30 18 56 10M42 6l16 4-8 14", "0 0 64 60");
   arrow.classList.add("library-add-arrow");
   const counts = node("p", undefined, "library-count");
-  const clear = button("", clearFilters, "clear-filter");
+  const countLabel = node("span");
+  countLabel.id = "library-result-count";
+  countLabel.setAttribute("role", "status");
+  const filterControls = node("span", undefined, "library-filter-controls");
+  filterControls.hidden = true;
+  const separator = node("span", text("lib.filterSeparator"));
+  separator.setAttribute("aria-hidden", "true");
+  const clear = button(text("common.clear"), clearFilters, "clear-filter");
+  clear.setAttribute("aria-label", text("lib.clearFilters"));
+  filterControls.append(separator, clear);
+  counts.append(countLabel, filterControls);
   let requestedSearchOpen = false;
+  let chipScrollLeft = 0;
   const searchButton = icon(
     text("lib.searchBtn"),
     "",
@@ -103,7 +114,7 @@ export function mountCatalog(
   const feedback = node("p");
   feedback.setAttribute("role", "status");
   const title = node("h1", text("app.name"));
-  header.append(title, searchButton, add, counts, clear, arrow);
+  header.append(title, searchButton, add, counts, arrow);
   toolbar.append(fieldGlyph, search, sort);
   panelContent.append(toolbar, chips);
   panel.append(panelContent);
@@ -145,10 +156,12 @@ export function mountCatalog(
     const previousTop = list.getBoundingClientRect().top;
     for (const animation of list.getAnimations()) animation.cancel();
     for (const animation of panelContent.getAnimations()) animation.cancel();
+    if (!open) chipScrollLeft = chips.scrollLeft;
     panel.hidden = !open;
     searchButton.setAttribute("aria-expanded", String(open));
     if (open) search.focus({ preventScroll: true });
     if (books.length) render();
+    if (open) chips.scrollLeft = chipScrollLeft;
     if (!reducedMotion) {
       const offset = previousTop - list.getBoundingClientRect().top;
       if (offset) {
@@ -161,10 +174,12 @@ export function mountCatalog(
   }
 
   function clearFilters() {
+    const restoreFocus = document.activeElement === clear;
     search.value = filter.query = "";
     filter.status = null;
     selectedTags.clear();
     render();
+    if (restoreFocus) searchButton.focus({ preventScroll: true });
   }
 
   function addCard(record: BookRecord, extract = false) {
@@ -188,6 +203,7 @@ export function mountCatalog(
   }
 
   function refreshChips() {
+    const scrollLeft = chips.scrollLeft;
     const focused =
       document.activeElement instanceof HTMLElement
         ? document.activeElement.dataset.filter
@@ -219,6 +235,7 @@ export function mountCatalog(
       );
     }
     controls.find((control) => control.dataset.filter === focused)?.focus({ preventScroll: true });
+    chips.scrollLeft = scrollLeft;
   }
 
   function render() {
@@ -229,22 +246,22 @@ export function mountCatalog(
     headerArtwork.toggleAttribute("hidden", isEmpty);
     ornament.hidden = !isEmpty;
     searchButton.hidden = isEmpty;
-    searchButton.classList.toggle("has-filters", active && panel.hidden === true);
-    clear.hidden = !active;
-    counts.hidden = active;
-    counts.textContent = isEmpty
+    const activeWhenClosed = active && !isEmpty && panel.hidden === true;
+    searchButton.classList.toggle("has-filters", activeWhenClosed);
+    if (activeWhenClosed) searchButton.setAttribute("aria-describedby", countLabel.id);
+    else searchButton.removeAttribute("aria-describedby");
+    filterControls.hidden = isEmpty || !active;
+    const countText = isEmpty
       ? text("lib.countEmpty")
-      : text(books.length === 1 ? "lib.countOne" : "lib.count").replace(
-          "{n}",
-          number.format(books.length),
-        );
-    clear.textContent = text("lib.filtered")
-      .replace("{n}", number.format(selected.length))
-      .replace("{m}", number.format(books.length));
+      : text(active ? "lib.filtered" : books.length === 1 ? "lib.countOne" : "lib.count")
+          .replace("{n}", number.format(active ? selected.length : books.length))
+          .replace("{m}", number.format(books.length));
+    if (countLabel.textContent !== countText) countLabel.textContent = countText;
     empty.hidden = !isEmpty;
     noResults.hidden = isEmpty || selected.length !== 0;
     if (isEmpty) {
       requestedSearchOpen = false;
+      chipScrollLeft = 0;
       panel.hidden = true;
       searchButton.setAttribute("aria-expanded", "false");
     }

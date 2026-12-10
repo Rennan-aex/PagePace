@@ -27,7 +27,8 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `lib.count` | Coleção · {n} documentos | Collection · {n} documents |
 | `lib.countOne` | Coleção · 1 documento | Collection · 1 document |
 | `lib.countEmpty` | Coleção · vazia | Collection · empty |
-| `lib.filtered` | {n} de {m} · Limpar | {n} of {m} · Clear |
+| `lib.filtered` | {n} de {m} | {n} of {m} |
+| `lib.filterSeparator` | · | · |
 | `lib.add` | Adicionar PDF | Add PDF |
 | `lib.searchBtn` | Buscar e filtrar | Search and filter |
 | `lib.empty.title` | Nenhum livro ainda | No books yet |
