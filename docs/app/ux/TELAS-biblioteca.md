@@ -13,7 +13,7 @@ Cabeçalho: título "PagePace" (Playfair), linha pequena "Coleção · N documen
 Lista de cards (§2.1). Barra inferior com 3 abas.
 - Lupa: parada (contorno) · painel aberto (gradiente) · filtro ativo com painel fechado (ponto laranja de 11 px).
 - Painel (desce de trás do cabeçalho; lista desliza junto): campo "Buscar por título, autor ou tag" e botão de ordenar de 48 dp compartilham uma cápsula de 52 dp (menu popover: Recentes, Título, Progresso). Na fileira rolável, os chips de 36 dp têm área de toque de 48 dp: Lendo · Não iniciados · Concluídos | divisor | tags da pessoa. Com a opção de remover animações do Android, a posição muda de imediato.
-- Regras: tags combinam (todas as selecionadas); status é um por vez; texto, status e tags se somam. Tocar de novo no chip limpa. Com o painel fechado o filtro continua e a linha do topo vira "N de M · Limpar".
+- Regras: tags combinam (todas as selecionadas); status é um por vez; texto, status e tags se somam. Tocar de novo no chip desmarca. Com filtro ativo, a linha da coleção mostra "N de M · Limpar" com o painel aberto ou fechado. Limpar usa a cor âmbar de texto, sublinhado e alvo de 48 dp. Fechar conserva o resultado e a rolagem das etiquetas. O ponto de filtro ativo aparece dentro da lupa fechada.
 - Sem resultado: "Nenhum livro encontrado", "Tente outra palavra ou limpe os filtros", botão "Limpar filtros".
 Aceite: nada pula ao abrir o painel (a lista só desliza); o ícone de ordenar fica centralizado no botão; filtro ativo nunca fica invisível.
 

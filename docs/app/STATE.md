@@ -1,12 +1,13 @@
 # STATE: app
 
 - **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** continuar a primeira rodada visual da M1 pelos filtros da Biblioteca (quadros 87–88).
-  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §2 e capturas dos quadros 87–88.
-  - **Primeiro passo:** pedir referências dos filtros ativos com painel aberto e fechado, depois capturar os estados atuais no Redmi.
-  - **Aceite:** combinar texto, um status e duas etiquetas. Conferir marcação, ponto na lupa, contagem e Limpar ao fechar. Tocar de novo na etiqueta desmarca.
+- **Próxima tarefa:** continuar a primeira rodada visual da M1 pelo estado sem resultados de busca na Biblioteca (quadro 89).
+  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §2 e captura do quadro 89.
+  - **Primeiro passo:** pedir a referência do estado sem resultados e capturar a busca atual no Redmi com uma palavra sem correspondência.
+  - **Aceite:** conferir mensagem, alinhamento e botão Limpar filtros. Limpar devolve a lista completa.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **Rodada visual · filtros ativos:** PR #68 integrado (`93c3a56`). Quadros 87–88 comparados no Redmi. Contagem abaixo do título, Limpar e ponto da lupa validados. Texto, status e duas etiquetas conferidos em instalação de teste (A-070). Faltam 12 de 20 itens da rodada.
 - **Rodada visual · busca aberta:** PR #67 integrado (`44eff22`). Quadro 86 ajustado e conferido no Redmi nos quatro temas. Campo e ordenar compartilham o contorno. Painel e lista respeitam a opção de remover animações (A-069).
 - **Rodada visual · biblioteca preenchida:** PR #66 integrado (`8e8e2ad`). Cabeçalho e cartões do quadro 3 conferidos no Redmi, quatro temas e efeitos reduzidos. Capa provisória, tag e progresso documentados em A-068. Capturas locais em `.pagepace-cache/redmi/`.
 - **Rodada visual · biblioteca vazia:** quadro 4 comparado em instalação isolada no Redmi. Conferidos quatro temas, efeitos reduzidos, dois idiomas, botão + e foco na linha dos diálogos. Ao trocar idioma, a tela reabre a conexão SQLite. Evidências em `.pagepace-cache/redmi/`.
@@ -26,14 +27,14 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Antes da próxima tela, enviar os prints da Biblioteca com filtro ativo e o painel aberto e fechado, de preferência em Tarde.
+- Antes da próxima tela, enviar a referência da Biblioteca após uma busca sem resultados (quadro 89), de preferência em Tarde.
 
 ## Log
+
+- **2026-12-10 · Filtros ativos.** Contagem, Limpar e ponto na lupa ajustados. Fechar conserva a lista, a seleção e a rolagem das etiquetas.
+  Quadros 87–88 conferidos no Redmi, incluindo combinação de filtros. PR #68 integrado.
+  Próximo passo: obter a referência da busca sem resultados. Restam 12 itens da rodada visual.
 
 - **2026-12-10 · Busca aberta.** Campo e ordenação reunidos, etiquetas ajustadas e abertura comparada ao quadro 86 no Redmi.
   A configuração nativa de remover animações desativa o deslocamento. PR #67 integrado.
   Próximo passo: obter as referências dos filtros ativos antes de alterar esses estados.
-
-- **2026-12-10 · Biblioteca preenchida.** Ajustados cabeçalho, cartões, trilha de progresso, etiquetas e navegação. PR #66 integrado.
-  Comparação no Redmi com a coleção existente e uma cópia de teste para o processamento. Símbolo de capa e altura documentados em A-068.
-  Próximo passo: solicitar referência da busca aberta e comparar o painel atual.

@@ -241,3 +241,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Usar controles separados ou o campo compartilhado do quadro. Consultar só a preferência web ou também a configuração nativa.
 **Decisão** Usar cápsula de 52 dp com botão Ordenar de 48 dp e etiquetas de 36 dp com área de toque de pelo menos 48 dp. Consultar a configuração nativa antes de animar o painel.
 **Consequências** A lista acompanha a abertura por 250 ms. Com animações desativadas, o painel e a lista assumem a nova posição de imediato.
+
+### A-070 · Resumo de filtros no cabeçalho · aceita · 2026-12-10
+
+**Contexto** Os quadros 87–88 mantêm a contagem na linha da coleção. O controle anterior deslocava o cabeçalho e mostrava o indicador fora da lupa.
+**Alternativas** Usar um botão para a contagem inteira ou separar a contagem da ação Limpar.
+**Decisão** Manter a contagem na linha da coleção, dar a Limpar um alvo de 48 dp e posicionar o indicador de 11 dp dentro da lupa quando o painel está fechado. Preservar a rolagem das etiquetas ao reabrir.
+**Consequências** A lista filtrada e a contagem continuam visíveis ao fechar o painel. Só Limpar remove todos os critérios de uma vez.
