@@ -966,6 +966,12 @@ dialog.book-popover {
   line-height: 1.2;
 }
 
+/* Saved tags are real choices, so their outline is solid; dashed stays for suggestions. */
+.title-dialog .tag-options .tag-chip {
+  border-style: solid;
+  font-weight: 500;
+}
+
 /* Painting under the transparent border avoids a seam at the gradient edge. */
 .title-dialog .tag-options .chip[aria-pressed="true"],
 .title-dialog .form-actions > .primary {
