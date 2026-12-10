@@ -1,16 +1,17 @@
 # STATE: app
 
 - **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** continuar a primeira rodada visual da M1 pelo menu Ordenar da Biblioteca (quadro 90). Encerrar ao terminar esse item.
-  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §2 e `.pagepace-cache/prints/biblioteca-ordenar.png`.
-  - **Primeiro passo:** abrir a busca e tocar no botão Ordenar no Redmi para capturar o menu atual. A referência já foi entregue.
-  - **Aceite:** comparar posição, espaçamento e opção marcada. Conferir Recentes, Título e Progresso. Escolher uma opção fecha o menu e aplica a ordem.
+- **Próxima tarefa:** continuar a primeira rodada visual da M1 pela janela de título ao importar um PDF (quadro 80). Encerrar ao terminar esse item.
+  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §§4–4.1 e `.pagepace-cache/prints/biblioteca-importar.png`.
+  - **Primeiro passo:** abrir a importação com Perguntar o título ao importar ligado e capturar a janela atual com um PDF de teste no Redmi. A referência já foi entregue.
+  - **Aceite:** conferir título sugerido, autor opcional, nome do arquivo, etiquetas e botões. Cancelar remove o cartão provisório e preserva o arquivo. Conferir os avisos e o sumário no fluxo disponível.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **Rodada visual · sem resultados:** PR #69 integrado (`3330c1f`). Quadro 89 verificado no Redmi em quatro temas e dois idiomas. Limpar filtros recupera a lista com o painel aberto ou fechado (A-071). Faltam 11 de 20 itens.
-- **Rodada visual · filtros ativos:** PR #68 integrado (`93c3a56`). Quadros 87–88 comparados no Redmi. Contagem abaixo do título, Limpar e ponto da lupa validados. Texto, status e duas etiquetas conferidos em instalação de teste (A-070). Faltam 12 de 20 itens da rodada.
-- **Rodada visual · busca aberta:** PR #67 integrado (`44eff22`). Quadro 86 ajustado e conferido no Redmi nos quatro temas. Campo e ordenar compartilham o contorno. Painel e lista respeitam a opção de remover animações (A-069).
-- **Rodada visual · biblioteca preenchida:** PR #66 integrado (`8e8e2ad`). Cabeçalho e cartões do quadro 3 conferidos no Redmi, quatro temas e efeitos reduzidos. Capa provisória, tag e progresso documentados em A-068. Capturas locais em `.pagepace-cache/redmi/`.
+- **Rodada visual · menu Ordenar:** PR #71 integrado. Quadro 90 conferido no Redmi nos quatro temas e recapturado após reinstalar o APK do commit. O visto acompanha a escolha, e as três ordens reorganizam a lista e fecham o menu (A-072). Faltam 10 de 20 itens.
+- **Rodada visual · sem resultados:** PR #70 integrado (`b441151`). Quadro 89 verificado no Redmi em quatro temas e dois idiomas. Limpar filtros recupera a lista com o painel aberto ou fechado (A-071). Faltam 11 de 20 itens.
+- **Rodada visual · filtros ativos:** PR #69 integrado (`3330c1f`). Quadros 87–88 comparados no Redmi. Contagem abaixo do título, Limpar e ponto da lupa validados. Texto, status e duas etiquetas conferidos em instalação de teste (A-070). Faltam 12 de 20 itens da rodada.
+- **Rodada visual · busca aberta:** PR #68 integrado (`93c3a56`). Quadro 86 ajustado e conferido no Redmi nos quatro temas. Campo e ordenar compartilham o contorno. Painel e lista respeitam a opção de remover animações (A-069).
+- **Rodada visual · biblioteca preenchida:** PR #67 integrado (`44eff22`). Cabeçalho e cartões do quadro 3 conferidos no Redmi, quatro temas e efeitos reduzidos. Capa provisória, tag e progresso documentados em A-068. Capturas locais em `.pagepace-cache/redmi/`.
 - **Rodada visual · biblioteca vazia:** quadro 4 comparado em instalação isolada no Redmi. Conferidos quatro temas, efeitos reduzidos, dois idiomas, botão + e foco na linha dos diálogos. Ao trocar idioma, a tela reabre a conexão SQLite. Evidências em `.pagepace-cache/redmi/`.
 - **Rodada visual · diálogos:** quadros 5, 6, 74 e 75 conferidos no Redmi com os quatro temas, dois idiomas e efeitos reduzidos. A-066 mantém Pronto. Evidências locais em `.pagepace-cache/redmi/`.
 - **Correção M1-T01:** retirada a segunda tela de abertura no PR #59 (A-060). Atualização instalada no Redmi, abertura única confirmada a frio em modo avião e quatro temas conferidos novamente.
@@ -32,10 +33,10 @@
 
 ## Log
 
-- **2026-12-10 · Busca sem resultados.** Quadro 89 comparado com o Redmi. Mensagem centralizada, fundo simples e ação primária. PR #69 integrado.
+- **2026-12-10 · Menu Ordenar.** Ajustados ancoragem, espaçamento e visto do quadro 90. PR #71 integrado.
+  Conferidos quatro temas, os três critérios, inglês, foco por Tab e fechamento no Redmi.
+  Próximo passo: revisar somente a janela de título ao importar. Restam 10 itens da rodada visual.
+
+- **2026-12-10 · Busca sem resultados.** Quadro 89 comparado com o Redmi. Mensagem centralizada, fundo simples e ação primária. PR #70 integrado.
   Limpar filtros recuperou a lista após uma busca com filtro de status. Verificação com teclado e Reduzir efeitos concluída.
   Próximo passo: revisar somente o menu Ordenar, usando o print já entregue. Restam 11 itens.
-
-- **2026-12-10 · Filtros ativos.** Contagem, Limpar e ponto na lupa ajustados. Fechar conserva a lista, a seleção e a rolagem das etiquetas.
-  Quadros 87–88 conferidos no Redmi, incluindo combinação de filtros. PR #68 integrado.
-  Próximo passo: obter a referência da busca sem resultados. Restam 12 itens da rodada visual.
