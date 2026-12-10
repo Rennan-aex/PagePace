@@ -1,7 +1,7 @@
 # STATE: app
 
 - **Fase atual:** M0 concluído no PR #58. O PO aprovou o plano M1–M6 em 2026-12-08. A implementação do leitor começa no M1.
-- **Próxima tarefa (copiada em 2026-12-08):** M1-T02 · Persistência da biblioteca · `todo`.
+- **Próxima tarefa (copiada em 2026-12-08):** M1-T02 · Persistência da biblioteca · `in_progress`.
   - **Requisitos:** A-031, A-056.
   - **Objetivo:** Salvar o registro do livro e publicar seu cache local.
   - **Entradas / dependências:** M1-T01, S-A5; [TELAS-biblioteca.md](ux/TELAS-biblioteca.md) §§4–5. Aplicar [DESIGN.md](DESIGN.md).
@@ -15,7 +15,7 @@
 - **Correção M1-T01:** retirada a segunda tela de abertura no PR #59 (A-060). Atualização instalada no Redmi, abertura única confirmada a frio em modo avião e quatro temas conferidos novamente.
 - **M1-T01 concluída:** APK de depuração instalado no Redmi. Abertura a frio em modo avião e quatro temas validados. Meia-noite preservada ao reabrir. `pnpm verify` e `pnpm eval --ci` verdes.
 - **M0-ARQ:** PR #58 confirmado na main em `a29b6f6`.
-- **Próximo:** conferir a integração de M1-T01 e seguir o protocolo de início para M1-T02. Para empacotar a interface Android, rode `pnpm --filter @pagepace/reader android:sync`.
+- **Sessão iniciada:** M1-T02 na base do PR #59. Verificação inicial verde. Próximo: criar a migração SQLite e publicar o cache do livro só após a escrita completa.
 - **M2:** pausa com contexto e trilha interativa (A-050); **M3:** integrar visualizador Kotlin, revisar compatibilidade/isolamento e repetir extração com rolagem (A-042/A-043/A-045); **M4:** decidir OCR em lote após as medições (pergunta 17).
 - **M5:** programa local no Windows, Tauri é o primeiro candidato (A-053); **M6:** voz padrão do Android (A-055).
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
