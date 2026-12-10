@@ -37,6 +37,11 @@ O + abre o seletor de arquivos do sistema (um ou vários). Cada PDF vira um card
 - [x] Os comandos Android de abrir e compartilhar PDF chegam à biblioteca de teste.
 - [x] O PO confirmou **Abrir com** e **Compartilhar** no Redmi.
 
+**Aceite da cópia permanente no Redmi (M1-T03)**
+- [x] Adicionar PDF, Abrir com e Compartilhar entregam o arquivo ao app.
+- [x] A importação confirma o resultado e avisa quando o mesmo PDF já está na biblioteca.
+- [x] Cópia e registro sobrevivem à remoção da origem e à reabertura. Falha e cancelamento foram simulados em testes automatizados.
+
 ### 4.1 Diálogo Título (importação e renomear: o mesmo)
 Campos: Título (sugestão preenchida), Autor (opcional, dos metadados), Tags (chips; na primeira importação mostra sugestões Livro, Artigo, Documento e "+ Nova"; depois mostra as tags existentes), nome do arquivo original em cinza ("Arquivo: …"). Na importação: nota "Cancelar remove este livro da biblioteca. O arquivo no celular continua lá." Tocar fora e voltar do Android = Cancelar. Botões: Cancelar (contorno) e Salvar (primário). Em Renomear, tocar fora fecha.
 Aceite: o campo de tags não vaza; Cancelar na importação remove o card e não apaga o arquivo.

@@ -65,3 +65,7 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-08 · M0-ARQ.** Arquitetura A-057/A-058, fases M1–M6 e README concluídos.
   O PO aprovou os planos M1–M6 no PR #58.
   Próxima tarefa M1-T01, depois da integração de M0-ARQ.
+
+- **2026-12-08 · M1-T01.** Base em `apps/reader` com Vite, Capacitor, catálogo e tokens (A-059).
+  Abertura do Android sem segunda tela (A-060), quatro temas e preferência persistida no Redmi, em modo avião.
+  Verificação local e avaliação sem regressão. Próxima tarefa M1-T02.
