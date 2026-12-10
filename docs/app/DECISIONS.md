@@ -318,3 +318,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Mostrar Leitura e Sobre desativados ou omiti-los até existirem.
 **Decisão** Layout dos quadros: título de 30 px, Ajustes gerais, filete âmbar, rótulos de grupo em maiúsculas, cartões com linhas de 56 dp, valor à direita com seta e interruptor 52x30 (trilho `--line`, âmbar ligado, bola `--ink`). A barra inferior usa o mesmo desenho da biblioteca. Leitura e Sobre ficam de fora até a M2.
 **Consequências** Paleta, Idioma e Gerenciar tags mostram o valor atual. A contagem de tags se atualiza ao abrir a aba e ao fechar Gerenciar tags.
+
+### A-081 · Tela Gerenciar tags · aceita · 2026-12-10
+
+**Contexto** No Redmi, Gerenciar tags abria uma janela com círculos de lápis e ×, a contagem embaixo do nome e Fechar. O quadro 92 mostra uma tela própria dentro de Configurações.
+**Alternativas** Manter a janela e só trocar os ícones, ou abrir uma tela com voltar.
+**Decisão** Tela do quadro 92: seta de voltar, título Tags de 26 px, Biblioteca, filete âmbar, cartão com linhas de 56 dp (nome, contagem, lápis e lixeira em `--ink2`), aviso e Nova tag primária. A barra inferior fica com Configurações ativa. A seta, o Voltar do Android e a aba Configurações retornam à lista de Configurações.
+**Consequências** Criar e renomear usam a janela de Renomear (quadro 73) com o campo Nome da tag. Excluir usa a janela do quadro 11 com o título "Excluir a tag “nome”?". Quatro textos novos em TEXTOS.md.

@@ -1424,6 +1424,7 @@ input.settings-switch:checked {
 
 .tag-manager-row {
   gap: 0;
+  padding-block: var(--s1);
   padding-inline-end: 6px;
 }
 
