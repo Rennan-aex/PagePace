@@ -104,12 +104,14 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 
 **Evidência de Renomear · 2026-12-10.** `.pagepace-cache/redmi/renomear-antes.png` e `renomear-depois.png` comparam o quadro 73 com o Redmi. As tags salvas viraram pílulas, com + Nova tracejada no fim da linha. `renomear-temas.png` reúne quatro temas, inglês e efeitos reduzidos. Salvar atualizou título e tag do cartão. O título continuou após encerrar e reabrir o app. Tocar fora e Voltar fecham sem salvar (A-076).
 
+**Evidência de Detalhes · 2026-12-10.** `.pagepace-cache/redmi/detalhes-antes.png` e `detalhes-tarde-marquee.png` comparam o quadro 13 com o Redmi. Linhas de 38 dp na ordem do quadro, valor em negrito à direita e nome de arquivo longo andando dentro da linha. `detalhes-{dia,noite,meia,en,efeitos-reduzidos}.png` cobrem quatro temas, inglês e a quebra em linhas sem movimento. Tocar em RPG fechou a janela e filtrou a lista (1 de 3). Voltar fecha (A-077).
+
 ### Importação e edição
 
 - [x] **Título ao importar · 80, Biblioteca §§4–4.1.** Importar um PDF com a preferência ligada. Conferir título sugerido, autor opcional, nome do arquivo, tags e botões sem corte. Cancelar remove o cartão e preserva o arquivo original. Conferir a informação de progresso, aviso de arquivo repetido e abertura do sumário no fluxo já disponível. Usar os quadros 62–63 e 81 para a aparência dos avisos quando o estado correspondente puder ser reproduzido.
 - [x] **Menu do livro · 7, Biblioteca §6.** Abrir ⋮ num cartão perto da barra inferior. Conferir ancoragem, divisores e leitura do item Excluir. As ações disponíveis na M1 são Tags, Renomear, Detalhes e Excluir.
 - [x] **Renomear · 73, Biblioteca §4.1.** Conferir o mesmo desenho dos campos de título e autor e a composição de tags. Salvar atualiza o cartão e mantém o título ao reabrir.
-- [ ] **Detalhes · 13, Biblioteca §6.** Conferir ordem e alinhamento dos campos. Usar um nome de arquivo longo para verificar que o valor fica dentro do espaço. Conferir que tocar em uma tag aplica o filtro.
+- [x] **Detalhes · 13, Biblioteca §6.** Conferir ordem e alinhamento dos campos. Usar um nome de arquivo longo para verificar que o valor fica dentro do espaço. Conferir que tocar em uma tag aplica o filtro.
 - [ ] **Tags do livro · 91, Biblioteca §6.** Conferir caixa de seleção, contagem, Nova tag, Criar e Pronto. Selecionar duas tags e verificar a etiqueta no cartão e a busca.
 - [ ] **Excluir · 11, Biblioteca §6.** Conferir nome, confirmação, foco e contraste do botão de perigo. Cancelar preserva o livro. Confirmar em um livro de teste remove o cartão.
 

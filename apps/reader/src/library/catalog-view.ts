@@ -1,4 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
 import {
   actions,
   button,
@@ -14,11 +15,23 @@ import {
 import { libraryDocumentIcon, libraryTopography } from "./artwork";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
+import { languageName, megabytes, shortDate } from "./details-format";
 import type { BookRecord, CatalogBook, LibraryStorage, Tag } from "./storage";
 
 const motionPreferences = registerPlugin<{ get(): Promise<{ reduced: boolean }> }>(
   "MotionPreferences",
 );
+
+// The private copy's size; null when it cannot be read (for example outside Android).
+async function fileSize(path: string) {
+  if (!path) return null;
+  try {
+    const { size } = await Filesystem.stat({ directory: Directory.Data, path });
+    return size;
+  } catch {
+    return null;
+  }
+}
 
 export function mountCatalog(
   host: HTMLElement,
@@ -29,6 +42,7 @@ export function mountCatalog(
 ) {
   const locale = document.documentElement.lang;
   const number = new Intl.NumberFormat(locale);
+  const percent = new Intl.NumberFormat(locale, { style: "percent" });
   const header = node("header", undefined, "library-header");
   const headerArtwork = libraryTopography(true);
   const ornament = node("div", undefined, "empty-library-ornament");
@@ -523,44 +537,70 @@ export function mountCatalog(
   async function showDetails(book: CatalogBook) {
     const saved = await library.read(book.id);
     if (!saved) return;
+    const size = await fileSize(book.pdfPath);
     const { dialog, body } = modal(text("menu.details"));
+    dialog.classList.add("details-dialog");
     const details = node("dl", undefined, "book-details");
-    const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
-    const rows = [
+    const row = (key: string, value: HTMLElement) => {
+      const entry = node("div", undefined, "details-row");
+      entry.append(node("dt", text(`details.${key}`)), value);
+      details.append(entry);
+    };
+    const value = (content: string) => {
+      const cell = node("dd");
+      cell.append(node("span", content, "details-value"));
+      return cell;
+    };
+    const tagValues = node("dd", undefined, "details-tags");
+    for (const { id, name } of tagsFor(book)) {
+      tagValues.append(
+        button(
+          name,
+          () => {
+            selectedTags.add(id);
+            dialog.close();
+            render();
+          },
+          "chip",
+        ),
+      );
+    }
+    // Order of frame 13: identity first, then the file facts, then reading state.
+    const rows: [string, string | null | undefined][] = [
       ["title", book.title],
       ["author", book.author],
-      ["language", saved.book?.metadata.language],
-      ["pages", book.pageCount ? number.format(book.pageCount) : null],
-      ["added", book.addedAt ? date.format(book.addedAt * 1000) : null],
       ["file", book.fileName ?? saved.book?.source.fileName],
-      ["progress", new Intl.NumberFormat(locale, { style: "percent" }).format(book.progress / 100)],
+      ["language", languageName(locale, saved.book?.metadata.language)],
+      ["tags", null],
+      ["pages", book.pageCount ? number.format(book.pageCount) : null],
+      ["size", size === null ? null : megabytes(locale, size)],
+      ["added", book.addedAt ? shortDate(locale, book.addedAt * 1000) : null],
+      ["progress", percent.format(book.progress / 100)],
     ];
-    for (const [key, value] of rows) {
-      if (value) details.append(node("dt", text(`details.${key}`)), node("dd", value));
-    }
-    const assigned = tagsFor(book);
-    if (assigned.length) {
-      const values = node("dd", undefined, "tag-options");
-      for (const { id, name } of assigned) {
-        values.append(
-          button(
-            name,
-            () => {
-              selectedTags.add(id);
-              dialog.close();
-              render();
-            },
-            "chip",
-          ),
-        );
-      }
-      details.append(node("dt", text("details.tags")), values);
+    for (const [key, content] of rows) {
+      if (key === "tags") {
+        if (tagValues.childElementCount) row(key, tagValues);
+      } else if (content) row(key, value(content));
     }
     body.append(
       details,
-      button(text("common.close"), () => dialog.close()),
+      button(text("common.close"), () => dialog.close(), "details-close"),
     );
     dialog.showModal();
+    startMarquees(details);
+  }
+
+  // A value wider than its cell scrolls back and forth, so it never leaves the dialog.
+  function startMarquees(details: HTMLElement) {
+    for (const span of details.querySelectorAll<HTMLElement>(".details-value")) {
+      const cell = span.parentElement;
+      if (!cell) continue;
+      const overflow = span.scrollWidth - cell.clientWidth;
+      if (overflow <= 1) continue;
+      cell.classList.add("marquee");
+      cell.style.setProperty("--marquee-shift", `${-Math.ceil(overflow)}px`);
+      cell.style.setProperty("--marquee-time", `${Math.max(4, overflow / 20).toFixed(1)}s`);
+    }
   }
 
   async function manageTags() {
