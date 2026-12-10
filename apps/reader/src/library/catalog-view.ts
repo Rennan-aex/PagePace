@@ -1,8 +1,13 @@
+import { registerPlugin } from "@capacitor/core";
 import { actions, button, field, icon, modal, node, popover, type Text, vectorIcon } from "../ui";
 import { libraryDocumentIcon, libraryTopography } from "./artwork";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
 import type { BookRecord, CatalogBook, LibraryStorage, Tag } from "./storage";
+
+const motionPreferences = registerPlugin<{ get(): Promise<{ reduced: boolean }> }>(
+  "MotionPreferences",
+);
 
 function message(title: string, hint: string, action?: HTMLButtonElement) {
   const box = node("div", undefined, "library-message");
@@ -32,34 +37,53 @@ export function mountCatalog(
   arrow.classList.add("library-add-arrow");
   const counts = node("p", undefined, "library-count");
   const clear = button("", clearFilters, "clear-filter");
+  let requestedSearchOpen = false;
   const searchButton = icon(
     text("lib.searchBtn"),
     "",
-    () => setSearchOpen(panel.hidden === true),
+    () => {
+      requestedSearchOpen = !requestedSearchOpen;
+      void setSearchOpen(requestedSearchOpen);
+    },
     "icon library-search",
   );
   const searchGlyph = vectorIcon("M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0zm-1.8 4.2L21 21");
   searchGlyph.classList.add("library-search-glyph");
   searchButton.append(searchGlyph);
   const panel = node("section", undefined, "search-panel");
-  const search = node("input");
+  panel.id = "library-search-panel";
+  panel.hidden = true;
+  searchButton.setAttribute("aria-controls", panel.id);
+  searchButton.setAttribute("aria-expanded", "false");
+  const panelContent = node("div", undefined, "search-panel-content");
+  const search = node("input", undefined, "search-input");
   search.type = "search";
   search.placeholder = text("search.placeholder");
   search.setAttribute("aria-label", search.placeholder);
-  const sort = icon(text("sort.label"), "↕", () => {
-    popover(
-      sort,
-      text("sort.label"),
-      orders.map((order) => {
-        const option = button(text(`sort.${order}`), () => {
-          filter.order = order;
-          render();
-        });
-        option.setAttribute("aria-pressed", String(order === filter.order));
-        return option;
-      }),
-    );
-  });
+  const sort = icon(
+    text("sort.label"),
+    "",
+    () => {
+      popover(
+        sort,
+        text("sort.label"),
+        orders.map((order) => {
+          const option = button(text(`sort.${order}`), () => {
+            filter.order = order;
+            render();
+          });
+          option.setAttribute("aria-pressed", String(order === filter.order));
+          return option;
+        }),
+      );
+    },
+    "icon search-sort",
+  );
+  const fieldGlyph = vectorIcon("M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z");
+  const sortGlyph = vectorIcon("M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4");
+  fieldGlyph.classList.add("search-tool-glyph");
+  sortGlyph.classList.add("search-tool-glyph");
+  sort.append(sortGlyph);
   const chips = node("div", undefined, "chips");
   const toolbar = node("div", undefined, "search-tools");
   const list = node("div", undefined, "pdf-books");
@@ -80,8 +104,9 @@ export function mountCatalog(
   feedback.setAttribute("role", "status");
   const title = node("h1", text("app.name"));
   header.append(title, searchButton, add, counts, clear, arrow);
-  toolbar.append(search, sort);
-  panel.append(toolbar, chips);
+  toolbar.append(fieldGlyph, search, sort);
+  panelContent.append(toolbar, chips);
+  panel.append(panelContent);
   host.append(ornament, headerArtwork, header, panel, feedback, list, empty, noResults);
 
   const selectedTags = new Set<number>();
@@ -104,26 +129,33 @@ export function mountCatalog(
     filter.query = search.value;
     render();
   });
-  setSearchOpen(false);
-
   function showIssue() {
     feedback.textContent = text("catalog.changeFailed");
   }
 
-  function setSearchOpen(open: boolean) {
+  async function setSearchOpen(open: boolean) {
+    const reducedMotion =
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      (await motionPreferences.get().then(
+        ({ reduced }) => reduced,
+        () => false,
+      ));
+    if (open !== requestedSearchOpen || panel.hidden === !open) return;
+
     const previousTop = list.getBoundingClientRect().top;
+    for (const animation of list.getAnimations()) animation.cancel();
+    for (const animation of panelContent.getAnimations()) animation.cancel();
     panel.hidden = !open;
     searchButton.setAttribute("aria-expanded", String(open));
     if (open) search.focus({ preventScroll: true });
     if (books.length) render();
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!reducedMotion) {
       const offset = previousTop - list.getBoundingClientRect().top;
       if (offset) {
         const frames = [{ transform: `translateY(${offset}px)` }, { transform: "translateY(0)" }];
         const timing = { duration: 250, easing: "ease-out" };
-        for (const animation of list.getAnimations()) animation.cancel();
         list.animate(frames, timing);
-        if (open) panel.animate(frames, timing);
+        if (open) panelContent.animate(frames, timing);
       }
     }
   }
@@ -162,7 +194,8 @@ export function mountCatalog(
         : undefined;
     const controls: HTMLButtonElement[] = [];
     function addChip(key: string, label: string, active: boolean, action: () => void) {
-      const chip = button(label, action, "chip");
+      const chip = button("", action, "chip");
+      chip.append(node("span", label, "chip-label"));
       chip.setAttribute("aria-pressed", String(active));
       chip.dataset.filter = key;
       controls.push(chip);
@@ -211,6 +244,7 @@ export function mountCatalog(
     empty.hidden = !isEmpty;
     noResults.hidden = isEmpty || selected.length !== 0;
     if (isEmpty) {
+      requestedSearchOpen = false;
       panel.hidden = true;
       searchButton.setAttribute("aria-expanded", "false");
     }

@@ -234,3 +234,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Usar uma imagem provisória que pareça uma capa ou manter um símbolo de documento. Fixar a altura ou permitir expansão do conteúdo.
 **Decisão** Manter o símbolo de documento no espaço de 72 × 104 dp. Usar a capa para definir a altura mínima do cartão e deixar o texto adicional caber. Preservar o contador de tags ao encurtar a etiqueta.
 **Consequências** A diferença em relação às capas desenhadas fica visível até a integração de miniaturas. Títulos continuam limitados a duas linhas.
+
+### A-069 · Campo de busca, alvos de toque e movimento · aceita · 2026-12-10
+
+**Contexto** O quadro 86 reúne busca e ordenação em um contorno. O Redmi não repassou a opção de remover animações para a consulta de preferência da tela web do app.
+**Alternativas** Usar controles separados ou o campo compartilhado do quadro. Consultar só a preferência web ou também a configuração nativa.
+**Decisão** Usar cápsula de 52 dp com botão Ordenar de 48 dp e etiquetas de 36 dp com área de toque de pelo menos 48 dp. Consultar a configuração nativa antes de animar o painel.
+**Consequências** A lista acompanha a abertura por 250 ms. Com animações desativadas, o painel e a lista assumem a nova posição de imediato.
