@@ -100,10 +100,12 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 
 **Evidência do título ao importar · 2026-12-10.** `.pagepace-cache/redmi/importar-titulo-antes.png` e `importar-titulo-{tema}.png` comparam o quadro 80 com o Redmi, em instalação isolada e primeira importação. Rótulos em maiúsculas, campos em `--bg`, sugestões tracejadas com + Nova na mesma linha, dica de sugestões e botões lado a lado. A janela abre sem teclado. Cancelar e Voltar removeram o cartão e mantiveram o PDF em Downloads. Salvar gravou a tag nova. Conferidos quatro temas, efeitos reduzidos, inglês, aviso de arquivo repetido e sumário (A-074). O aviso continua em texto acima da lista, como na lacuna de M1-T03.
 
+**Evidência do menu do livro · 2026-12-10.** `.pagepace-cache/redmi/menu-livro-comparacao.png` reúne o quadro 7, o Redmi antes e depois, e o menu aberto no último cartão, acima da barra inferior. Capturas `menu-livro-{tema}.png`, `menu-livro-en-efeitos-reduzidos.png` e `menu-livro-excluir.png`. Conferidos divisor antes de Excluir, cor de perigo, largura, foco por Tab e fechamento por Voltar. Tags, Renomear, Detalhes e Excluir abrem os seus diálogos, e Cancelar preserva o livro (A-075).
+
 ### Importação e edição
 
 - [x] **Título ao importar · 80, Biblioteca §§4–4.1.** Importar um PDF com a preferência ligada. Conferir título sugerido, autor opcional, nome do arquivo, tags e botões sem corte. Cancelar remove o cartão e preserva o arquivo original. Conferir a informação de progresso, aviso de arquivo repetido e abertura do sumário no fluxo já disponível. Usar os quadros 62–63 e 81 para a aparência dos avisos quando o estado correspondente puder ser reproduzido.
-- [ ] **Menu do livro · 7, Biblioteca §6.** Abrir ⋮ num cartão perto da barra inferior. Conferir ancoragem, divisores e leitura do item Excluir. As ações disponíveis na M1 são Tags, Renomear, Detalhes e Excluir.
+- [x] **Menu do livro · 7, Biblioteca §6.** Abrir ⋮ num cartão perto da barra inferior. Conferir ancoragem, divisores e leitura do item Excluir. As ações disponíveis na M1 são Tags, Renomear, Detalhes e Excluir.
 - [ ] **Renomear · 73, Biblioteca §4.1.** Conferir o mesmo desenho dos campos de título e autor e a composição de tags. Salvar atualiza o cartão e mantém o título ao reabrir.
 - [ ] **Detalhes · 13, Biblioteca §6.** Conferir ordem e alinhamento dos campos. Usar um nome de arquivo longo para verificar que o valor fica dentro do espaço. Conferir que tocar em uma tag aplica o filtro.
 - [ ] **Tags do livro · 91, Biblioteca §6.** Conferir caixa de seleção, contagem, Nova tag, Criar e Pronto. Selecionar duas tags e verificar a etiqueta no cartão e a busca.
