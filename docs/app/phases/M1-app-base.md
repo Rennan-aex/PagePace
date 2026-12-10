@@ -78,7 +78,7 @@
 
 ### M1-T06 · Planejar as rodadas de fidelidade visual
 
-- **Status:** `todo`.
+- **Status:** `done`.
 - **Requisitos:** A-023–A-025 e A-065.
 - **Objetivo:** Programar uma revisão visual para cada grupo de telas assim que seu fluxo estiver estável.
 - **Entradas / dependências:** M1-T05 com fluxo funcional verificado no Redmi, [DESIGN.md](../DESIGN.md), seções relevantes de `ux/TELAS-*.md` e protótipo local `ux/prototipos/PagePace.html`.
@@ -87,6 +87,12 @@
 - **Fora de escopo:** Aplicar as correções visuais ou alterar fluxos do app nesta etapa.
 - **Testes:** Conferir a abertura do protótipo no navegador e a matriz de grupos contra as dependências das fases. Rodar `pnpm check:docs`.
 
+- **Entrega:** [Inventário e checklists das rodadas](../ux/RODADAS-VISUAIS.md). A galeria tem 92 quadros e os quatro diálogos prioritários foram conferidos pelas capturas do navegador. A comparação com o app no Redmi fica para a primeira rodada.
+
+- [x] Inventariar telas, estados, lacunas e elementos reutilizáveis.
+- [x] Confirmar os marcos das rodadas e detalhar a primeira por tela.
+- [x] Conferir os quadros de idioma e paleta e as adaptações de ícones e ornamento aos temas.
+
 #### Marcos iniciais para as rodadas
 
 | Grupo | Quando iniciar |
@@ -94,7 +100,7 @@
 | Primeiro uso, biblioteca e configurações da M1 | Após M1-T05 e M1-T06, antes de avançar para M2. Incluir paletas, biblioteca vazia e preenchida, busca, cartões, edição, tags e diálogos já funcionais. Conferir primeiro os ícones dos diálogos de idioma e paleta. |
 | Abertura do livro e leitura dinâmica | Após M2-T04, quando abrir, ler, pausar e retomar forem verificáveis no Redmi. |
 | PDF original, seleção, notas e destaques | Após M3-T02 para visualizador e barra de seleção. Após M3-T04 para aba Notas, destaques e troca de modo. Rodar cada grupo assim que cumprir seu marco. |
-| Importação, progresso e estados do OCR | Após M4-T04, com reconhecimento, cancelamento, retomada e texto reconhecido disponíveis. |
+| Importação, progresso e estados do OCR | Após M4-T03 e M4-T04, com reconhecimento, cancelamento, retomada e texto reconhecido disponíveis. |
 | Biblioteca e leitores no Windows | Após M5-T03, com navegação, redimensionamento e atalhos testáveis no desktop. Usar as telas desenhadas como referência onde houver correspondência. |
 | Voz, variações de leitura e exportação | Após M6-T04 para os controles de leitura aprovados. Após M6-T05 para a exportação. Planejar uma rodada própria para qualquer interface de sincronização quando o fluxo estiver implementado. |
 

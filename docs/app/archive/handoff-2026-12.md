@@ -81,3 +81,7 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-09 · M1-T04.** Extração em etapas no Android, progresso e erros, sumário persistido no Book.
   Sete testes de armazenamento passaram, incluindo o N1. Redmi confirmou sumário offline. Verificação e avaliação do corpus verdes.
   Próxima tarefa M1-T05, organizar e encontrar livros na biblioteca.
+
+- **2026-12-09 · M1-T05.** Catálogo, primeiro uso, busca e tags chegaram à biblioteca Android.
+  Redmi confirmou a revisão do título após reabrir, a combinação de tags e a exclusão das cópias e dos caches.
+  Próximo passo: revisar o PR da biblioteca antes de M2-T01.
