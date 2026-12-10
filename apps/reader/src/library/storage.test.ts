@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { type Book, SCHEMA_VERSION } from "@pagepace/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { registerCopiedPdf } from "./import";
 import { type BookRecord, createLibraryStorage, libraryMigrations } from "./storage";
 
 // Vitest's Vite version predates Node's SQLite built-in.
@@ -128,5 +129,58 @@ describe("local library storage", () => {
     await Promise.all([first, second]);
     expect(await firstRead).toEqual({ record, book });
     expect(await open().read(record.id)).toEqual({ record: updatedRecord, book: updatedBook });
+  });
+
+  it("reopens the copied PDF without its source and preserves a duplicate's record", async () => {
+    const library = open();
+    const { id, title, pdfPath } = record;
+    const sourcePath = join(directory, "external.pdf");
+    const permanentPath = join(directory, pdfPath);
+    await mkdir(dirname(permanentPath));
+    await writeFile(sourcePath, "PDF bytes");
+    await writeFile(permanentPath, await readFile(sourcePath));
+
+    const finish = async (keep: boolean) => expect(keep).toBe(true);
+    expect(
+      await registerCopiedPdf({ id, title, pdfPath }, async () => library, finish, "Untitled"),
+    ).toBe("added");
+    await rm(sourcePath);
+    const reopened = open();
+    expect(
+      await registerCopiedPdf(
+        { id, title: "Second filename", pdfPath },
+        async () => reopened,
+        finish,
+        "Untitled",
+      ),
+    ).toBe("duplicate");
+    const imported = await reopened.read(id);
+    expect(imported).toEqual({ record: { ...record, pageCount: 0 }, book: null });
+    expect(await readFile(permanentPath, "utf8")).toBe("PDF bytes");
+  });
+
+  it("discards the copy if the library cannot register it", async () => {
+    const library = open();
+    const { id, title, pdfPath } = record;
+    const permanentPath = join(directory, pdfPath);
+    await mkdir(dirname(permanentPath));
+    await writeFile(permanentPath, "PDF bytes");
+    await expect(
+      registerCopiedPdf(
+        { id, title, pdfPath },
+        async () => ({
+          ...library,
+          save: async () => {
+            throw new Error("SQLite write failed");
+          },
+        }),
+        async (keep) => {
+          if (!keep) await rm(permanentPath);
+        },
+        "Untitled",
+      ),
+    ).rejects.toThrow("SQLite write failed");
+    await expect(readFile(permanentPath)).rejects.toThrow("ENOENT");
+    expect(await open().list()).toEqual([]);
   });
 });

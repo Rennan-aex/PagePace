@@ -38,7 +38,7 @@
   - [x] No Redmi, o registro e o conteúdo sintético reapareceram após encerrar o processo e reabrir, mesmo após uma atualização rejeitada pelo SQLite.
 
 ### M1-T03 · Receber e copiar PDFs
-- **Status:** `todo`
+- **Status:** `done`
 - **Requisitos:** A-052, A-056.
 - **Objetivo:** Copiar o PDF recebido para a pasta permanente.
 - **Entradas / dependências:** M1-T02, S-A8; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §4. Aplicar [DESIGN.md](../DESIGN.md).
@@ -46,6 +46,9 @@
 - **Aceite (verificável):** Seletor, Abrir com e Compartilhar produzem cópias válidas. Origem removida não impede reabertura. Falha e cancelamento limpam a cópia parcial.
 - **Fora de escopo:** Extrair conteúdo ou pedir acesso persistente à origem.
 - **Testes:** Integração com fontes e falhas simuladas. Repetir os três caminhos no Redmi.
+- [x] Seletor, Abrir com e Compartilhar receberam três PDFs no Redmi.
+- [x] Após apagar as origens e reiniciar o app, os três registros apontaram para cópias privadas idênticas às origens.
+- [x] Leitura interrompida e cancelamento descartaram os arquivos parciais nos testes Android. Falha ao salvar no banco removeu a cópia no teste de integração.
 
 ### M1-T04 · Extração por etapas e capítulos
 - **Status:** `todo`
