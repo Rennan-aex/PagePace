@@ -31,6 +31,17 @@ export function icon(label: string, glyph: string, action?: () => void, classNam
   return control;
 }
 
+export function vectorIcon(d: string, viewBox = "0 0 24 24") {
+  const namespace = "http://www.w3.org/2000/svg";
+  const graphic = document.createElementNS(namespace, "svg");
+  graphic.setAttribute("viewBox", viewBox);
+  graphic.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(namespace, "path");
+  path.setAttribute("d", d);
+  graphic.append(path);
+  return graphic;
+}
+
 export function field(label: string, value = "", required = false) {
   const input = node("input");
   input.value = value;

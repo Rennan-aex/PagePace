@@ -1,8 +1,8 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
-import firstUseTopography from "./first-use-topography.svg?raw";
-import { button, icon, modal, node } from "./ui";
+import { libraryTopography } from "./library/artwork";
+import { button, icon, modal, node, vectorIcon } from "./ui";
 import "./style.css";
 
 const themes = [
@@ -104,27 +104,25 @@ const onboardingPaths = {
 
 function onboardingIcon(label: string, symbol: keyof typeof onboardingPaths, action: () => void) {
   const control = icon(label, "", action);
-  const namespace = "http://www.w3.org/2000/svg";
-  const graphic = document.createElementNS(namespace, "svg");
-  graphic.setAttribute("viewBox", "0 0 24 24");
-  graphic.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(namespace, "path");
-  path.setAttribute("d", onboardingPaths[symbol]);
-  graphic.append(path);
-  control.append(graphic);
+  control.append(vectorIcon(onboardingPaths[symbol]));
   return control;
+}
+
+function choiceDialog(title: string) {
+  const view = modal(title);
+  view.dialog.classList.add("choice-dialog");
+  view.heading.tabIndex = -1;
+  view.heading.autofocus = true;
+  return view;
 }
 
 function firstUse(home: HTMLElement) {
   let step = 0;
   const background = node("div", undefined, "first-use-background");
   background.setAttribute("aria-hidden", "true");
-  const topography = new DOMParser().parseFromString(
-    firstUseTopography,
-    "image/svg+xml",
-  ).documentElement;
-  const { dialog, body, heading } = modal(text("set.language"));
-  dialog.classList.add("choice-dialog", "onboarding");
+  const topography = libraryTopography();
+  const { dialog, body, heading } = choiceDialog(text("set.language"));
+  dialog.classList.add("onboarding");
   const progress = node("p", undefined, "onboarding-step");
   progress.id = "onboarding-step";
   heading.before(progress);
@@ -259,8 +257,7 @@ async function start(container: HTMLElement) {
     settingsIssue,
     node("h2", text("set.group.appearance")),
     button(text("pal.title"), () => {
-      const { dialog, body } = modal(text("pal.title"));
-      dialog.classList.add("choice-dialog");
+      const { dialog, body } = choiceDialog(text("pal.title"));
       body.append(
         palette("settings-theme", (theme) => {
           applyTheme(theme);
@@ -277,8 +274,7 @@ async function start(container: HTMLElement) {
     node("p", text("set.reduce.hint")),
     node("h2", text("set.group.app")),
     button(text("set.language"), () => {
-      const { dialog, body } = modal(text("set.language"));
-      dialog.classList.add("choice-dialog");
+      const { dialog, body } = choiceDialog(text("set.language"));
       body.append(
         languages("settings-language", (value) => {
           localStorage.setItem("pagepace.language", value);
@@ -301,6 +297,22 @@ async function start(container: HTMLElement) {
   const notesTab = button(text("nav.notes"));
   notesTab.disabled = true;
   const settingsTab = button(text("nav.settings"), () => show(true));
+  const tabArtwork = [
+    [homeTab, "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],
+    [
+      notesTab,
+      "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6m-6 4h6m-6 4h4",
+    ],
+    [
+      settingsTab,
+      "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.73v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0z",
+    ],
+  ] as const;
+  for (const [tab, path] of tabArtwork) {
+    const glyph = node("span", undefined, "app-nav-glyph");
+    glyph.append(vectorIcon(path));
+    tab.prepend(glyph);
+  }
   function show(openSettings: boolean) {
     home.hidden = openSettings;
     settings.hidden = !openSettings;

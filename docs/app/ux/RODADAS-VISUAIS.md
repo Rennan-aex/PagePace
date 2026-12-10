@@ -60,7 +60,7 @@ Em cada tela, marcar a revisão só depois de conferir alinhamento, tipografia, 
 
 ### Comparação dos quatro diálogos · 2026-12-09
 
-Redmi Note 13 com 392 × 872 pixels CSS, tela física de 1080 × 2400 e fonte do Android em 90%. Comparação em Tarde com `.pagepace-cache/redmi/comparacao-tarde.png`, recortando as margens brancas das referências e a barra de status do Android. A navegação e a lista atrás dos diálogos correspondem à versão funcional da M1. O anel de foco é visível quando a opção recebe foco pelo teclado ou ao abrir o diálogo.
+Redmi Note 13 com 392 × 872 pixels CSS, tela física de 1080 × 2400 e fonte do Android em 90%. Comparação em Tarde com `.pagepace-cache/redmi/comparacao-tarde.png`, recortando as margens brancas das referências e a barra de status do Android. A navegação e a lista atrás dos diálogos correspondem à versão funcional da M1. Desde a correção A-067, a janela abre com foco no título, e a indicação de foco do teclado contorna a linha da opção. Capturas da correção em `.pagepace-cache/redmi/config-idioma-tarde-sem-anel.png` e `config-idioma-tarde-foco-teclado.png`.
 
 | Quadro | Ajustes verificados | Capturas locais em `.pagepace-cache/redmi/` |
 |---|---|---|
@@ -79,12 +79,14 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 
 ### Biblioteca
 
-- [ ] **Vazia · 4, Biblioteca §§2–3.** Conferir ícone de documento, texto e seta para o botão +. A lupa fica oculta e a orientação de importação aparece inteira. Conferir curvas e listras onde o tema permite.
+- [x] **Vazia · 4, Biblioteca §§2–3.** Conferir ícone de documento, texto e seta para o botão +. A lupa fica oculta e a orientação de importação aparece inteira. Conferir curvas e listras onde o tema permite.
 - [ ] **Preenchida e cartões · 1–3, 38, 44, 50, 56, Biblioteca §§2–2.1.** Conferir título e contador, lupa e botão +, aba ativa, espaço para capa de 72 × 104 dp, título em duas linhas, autor e páginas, etiqueta e contador de tags, progresso e menu. Usar livro com um título longo e cartão em processamento para conferir alinhamento e altura. No catálogo atual há um símbolo no lugar da miniatura. Levar a diferença para a comparação com a especificação.
 - [ ] **Busca aberta · 86, Biblioteca §2.** Tocar na lupa e conferir campo, ícone de ordenar centralizado e chips roláveis. A lista desliza junto com o painel. Com a preferência do Android para remover animações, conferir a transição sem deslocamento animado.
 - [ ] **Filtros · 87–88, Biblioteca §2.** Combinar texto, um status e duas tags. Fechar o painel preserva o resultado, mostra o ponto na lupa e exibe a contagem e Limpar. Tocar de novo no chip desmarca.
 - [ ] **Sem resultado · 89, Biblioteca §2.** Buscar um termo impossível e conferir a mensagem e o botão Limpar filtros. Limpar devolve a lista.
 - [ ] **Ordenação · 90, Biblioteca §2.** Abrir o menu junto ao ícone e comparar posição, espaço e indicação da opção selecionada. Conferir Recentes, Título e Progresso e o fechamento do menu depois da escolha.
+
+**Evidência da biblioteca vazia · 2026-12-10.** `.pagepace-cache/redmi/biblioteca-vazia-comparacao.png` reúne quadro 4, antes e depois em Tarde, em uma instalação isolada no Redmi. Capturas adicionais em `biblioteca-vazia-{tema}.png`, `biblioteca-vazia-efeitos-reduzidos.png` e `biblioteca-vazia-tarde-en.png`. O botão + abre o seletor, a aba Notas ainda fica desabilitada e a seta permanece nos temas e modos sem ornamento.
 
 ### Importação e edição
 
