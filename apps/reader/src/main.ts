@@ -1,6 +1,7 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
+import firstUseTopography from "./first-use-topography.svg?raw";
 import { button, icon, modal, node } from "./ui";
 import "./style.css";
 
@@ -12,6 +13,10 @@ const themes = [
 ] as const;
 type Theme = (typeof themes)[number];
 type Language = "pt-BR" | "en";
+const languageChoices = [
+  { id: "pt-BR", label: "lang.pt", locale: "pt-BR" },
+  { id: "en", label: "lang.en", locale: "en-US" },
+] as const;
 
 const root = document.documentElement;
 const main = document.querySelector("main");
@@ -76,42 +81,86 @@ function palette(group: string, select: (theme: Theme) => void) {
   return choices;
 }
 
-function languages(group: string, select: (value: Language) => void) {
-  const choices = node("div", undefined, "preferences");
-  choices.append(
-    radio(group, text("lang.pt"), language === "pt-BR", () => select("pt-BR")),
-    radio(group, text("lang.en"), language === "en", () => select("en")),
-  );
+function languages(group: string, select: (value: Language) => void, showCodes = false) {
+  const choices = node("div", undefined, "preferences language-options");
+  for (const { id, label, locale } of languageChoices) {
+    const choice = radio(group, text(label), language === id, () => select(id));
+    choice.lang = locale;
+    if (showCodes) {
+      const code = node("span", text(`${label}.code`), "language-code");
+      code.setAttribute("aria-hidden", "true");
+      choice.append(code);
+    }
+    choices.append(choice);
+  }
   return choices;
+}
+
+const onboardingPaths = {
+  back: "M19 12H5M11 6l-6 6 6 6",
+  next: "M5 12h14M13 6l6 6-6 6",
+  done: "M5 12l5 5L20 7",
+} as const;
+
+function onboardingIcon(label: string, symbol: keyof typeof onboardingPaths, action: () => void) {
+  const control = icon(label, "", action);
+  const namespace = "http://www.w3.org/2000/svg";
+  const graphic = document.createElementNS(namespace, "svg");
+  graphic.setAttribute("viewBox", "0 0 24 24");
+  graphic.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(namespace, "path");
+  path.setAttribute("d", onboardingPaths[symbol]);
+  graphic.append(path);
+  control.append(graphic);
+  return control;
 }
 
 function firstUse(home: HTMLElement) {
   let step = 0;
-  const background = node("div", undefined, "library-message first-use-background");
-  const { dialog, body, heading } = modal(text("onboarding.title"));
-  dialog.classList.add("onboarding");
+  const background = node("div", undefined, "first-use-background");
+  background.setAttribute("aria-hidden", "true");
+  const topography = new DOMParser().parseFromString(
+    firstUseTopography,
+    "image/svg+xml",
+  ).documentElement;
+  const { dialog, body, heading } = modal(text("set.language"));
+  dialog.classList.add("choice-dialog", "onboarding");
+  const progress = node("p", undefined, "onboarding-step");
+  progress.id = "onboarding-step";
+  heading.before(progress);
+  dialog.setAttribute("aria-describedby", progress.id);
   home.append(background);
   dialog.addEventListener("cancel", (event) => event.preventDefault());
 
   function draw() {
     heading.textContent = text(step === 0 ? "set.language" : "pal.title");
     dialog.setAttribute("aria-label", heading.textContent);
-    background.replaceChildren(
+    progress.textContent = text("onboarding.step").replace("{n}", String(step + 1));
+    const header = node("header", undefined, "library-header");
+    header.append(node("h1", text("app.name")), node("span", "+", "icon primary"));
+    const empty = node("div", undefined, "library-message");
+    empty.append(
+      node("span", "▤", "empty-icon"),
       node("h2", text("lib.empty.title")),
       node("p", text("lib.empty.hint")),
     );
+    const nav = node("div", undefined, "app-nav");
+    const homeLabel = node("span", text("nav.home"), "primary");
+    nav.append(homeLabel, node("span", text("nav.notes")), node("span", text("nav.settings")));
+    background.replaceChildren(topography, header, empty, nav);
     const controls = node("div", undefined, "onboarding-controls");
-    const back = icon(text("common.back"), "←", () => {
+    const back = onboardingIcon(text("common.back"), "back", () => {
       step--;
       draw();
-      body.querySelector<HTMLInputElement>("input:checked")?.focus();
     });
     back.disabled = step === 0;
-    const dots = node("span", step === 0 ? "● ○" : "○ ●");
+    const dots = node("span", undefined, "onboarding-dots");
     dots.setAttribute("aria-hidden", "true");
-    const next = icon(
+    dots.append(node("i"), node("i"));
+    dots.children[step]?.classList.add("current");
+    const next = onboardingIcon(
       text(step === 0 ? "common.next" : "common.done"),
-      step === 0 ? "→" : "✓",
+      step === 0 ? "next" : "done",
       () => {
         if (step === 0) {
           step++;
@@ -123,19 +172,23 @@ function firstUse(home: HTMLElement) {
           dialog.close();
         }
       },
-      "icon primary",
     );
+    next.classList.add("primary");
     const options =
       step === 0
-        ? languages("onboarding-language", (value) => {
-            language = value;
-            applyLanguage();
-            draw();
-            body.querySelector<HTMLInputElement>("input:checked")?.focus();
-          })
+        ? languages(
+            "onboarding-language",
+            (value) => {
+              language = value;
+              applyLanguage();
+              draw();
+            },
+            true,
+          )
         : palette("onboarding-theme", applyTheme);
     controls.append(back, dots, next);
     body.replaceChildren(options, controls);
+    if (dialog.open) body.querySelector<HTMLInputElement>("input:checked")?.focus();
   }
 
   draw();
@@ -207,6 +260,7 @@ async function start(container: HTMLElement) {
     node("h2", text("set.group.appearance")),
     button(text("pal.title"), () => {
       const { dialog, body } = modal(text("pal.title"));
+      dialog.classList.add("choice-dialog");
       body.append(
         palette("settings-theme", (theme) => {
           applyTheme(theme);
@@ -224,6 +278,7 @@ async function start(container: HTMLElement) {
     node("h2", text("set.group.app")),
     button(text("set.language"), () => {
       const { dialog, body } = modal(text("set.language"));
+      dialog.classList.add("choice-dialog");
       body.append(
         languages("settings-language", (value) => {
           localStorage.setItem("pagepace.language", value);

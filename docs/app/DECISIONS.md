@@ -213,3 +213,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Decisão** PO escolheu a opção A: priorizar funcionamento e corrigir problemas que dificultam uso ou acessibilidade. Revisar a fidelidade de cada grupo no marco previsto em M1-T06, começando pelas telas da M1.
 **Referências** Comparar a aparência com `ux/prototipos/PagePace.html` nas telas que ele cobre. Reutilizar ícones e o SVG topográfico do próprio protótipo onde couber, seguindo `DESIGN.md` e os tokens. Nas demais telas, usar a especificação.
 **Consequências** Cada rodada ganha uma comparação visual e um checklist por grupo. A etapa M1-T06 planeja as rodadas. A implementação fica nas respectivas fases.
+
+### A-066 · Fechamento dos diálogos de idioma e paleta · aceita · 2026-12-09
+
+**Contexto** Os quadros 74 e 75 mostram apenas título e opções. O app da M1 aplica as preferências e oferece o botão Pronto para voltar a Configurações.
+**Alternativas** Fechar ao tocar em uma opção ou conservar o fluxo da M1 com fechamento explícito.
+**Decisão** Conservar Pronto em Configurações. Assim é possível experimentar várias paletas com o diálogo aberto. Os quadros 5 e 6 orientam os dois passos do primeiro uso.
+**Consequências** O cartão de Configurações fica mais alto que o da referência estática. A troca de idioma continua a atualizar os rótulos ao fechar, e a paleta muda na hora.

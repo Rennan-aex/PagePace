@@ -96,8 +96,11 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `tags.newBtn` | Nova tag | New tag |
 | **Primeiro uso e primeira abertura** | | |
 | `onboarding.title` | Primeiro uso | First use |
-| `lang.pt` | Português (Brasil) | Portuguese (Brazil) |
+| `onboarding.step` | Passo {n} de 2 | Step {n} of 2 |
+| `lang.pt` | Português (Brasil) | Português (Brasil) |
 | `lang.en` | English (US) | English (US) |
+| `lang.pt.code` | PT-BR | PT-BR |
+| `lang.en.code` | EN-US | EN-US |
 | `pal.title` | Paleta | Palette |
 | `pal.day` | Dia | Day |
 | `pal.afternoon` | Tarde | Afternoon |
