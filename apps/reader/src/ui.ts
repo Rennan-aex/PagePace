@@ -111,10 +111,16 @@ function preventCancel(event: Event) {
   event.preventDefault();
 }
 
+export function popoverDivider() {
+  const divider = node("hr", undefined, "popover-divider");
+  divider.setAttribute("aria-hidden", "true");
+  return divider;
+}
+
 export function popover(
   anchor: HTMLElement,
   label: string,
-  items: HTMLButtonElement[],
+  items: HTMLElement[],
   { className = "", gap = 0 }: { className?: string; gap?: number } = {},
 ) {
   const dialog = node("dialog", undefined, "popover");
@@ -130,12 +136,16 @@ export function popover(
     const target = event.target;
     if (
       target === dialog ||
-      (target instanceof Node && items.some((item) => item.contains(target)))
+      (target instanceof Node &&
+        items.some((item) => item instanceof HTMLButtonElement && item.contains(target)))
     )
       dialog.close();
   });
   dialog.showModal();
-  if (dialog.getBoundingClientRect().bottom > window.innerHeight - 8) {
+  // Keep the menu clear of the bottom navigation, not only of the window edge.
+  const nav = document.querySelector<HTMLElement>("nav.app-nav");
+  const floor = nav?.getClientRects().length ? nav.getBoundingClientRect().top : window.innerHeight;
+  if (dialog.getBoundingClientRect().bottom > floor - 8) {
     dialog.style.insetBlockStart = `${Math.max(8, bounds.top - gap - dialog.offsetHeight)}px`;
   }
   return dialog;

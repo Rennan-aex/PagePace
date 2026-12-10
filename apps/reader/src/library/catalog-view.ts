@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { actions, button, field, icon, modal, node, popover, type Text, vectorIcon } from "../ui";
+import { actions, button, field, icon, modal, node, popover, popoverDivider, type Text, vectorIcon } from "../ui";
 import { libraryDocumentIcon, libraryTopography } from "./artwork";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
@@ -332,12 +332,21 @@ export function mountCatalog(
     const book = books.find((entry) => entry.id === id);
     if (!book) return;
     const later = (action: () => void) => window.setTimeout(action, 0);
-    popover(anchor, text("card.more"), [
-      button(text("tags.heading"), () => later(() => void editBook(id, "tags").catch(showIssue))),
-      button(text("menu.rename"), () => later(() => void editBook(id).catch(showIssue))),
-      button(text("menu.details"), () => later(() => void showDetails(book).catch(showIssue))),
-      button(text("common.delete"), () => later(() => confirmDelete(book)), "danger-text"),
-    ]);
+    const menu = popover(
+      anchor,
+      text("card.more"),
+      [
+        button(text("tags.heading"), () => later(() => void editBook(id, "tags").catch(showIssue))),
+        button(text("menu.rename"), () => later(() => void editBook(id).catch(showIssue))),
+        button(text("menu.details"), () => later(() => void showDetails(book).catch(showIssue))),
+        popoverDivider(),
+        button(text("common.delete"), () => later(() => confirmDelete(book)), "danger-text"),
+      ],
+      // Frame 7 opens the menu just below the three dots, over the lower edge of the button.
+      { className: "book-popover", gap: -8 },
+    );
+    menu.tabIndex = -1;
+    menu.focus({ preventScroll: true });
   }
 
   function tagEditor(selected: Set<number>, suggestions: boolean, showCounts: boolean) {
