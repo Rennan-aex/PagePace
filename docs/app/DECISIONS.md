@@ -227,3 +227,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Marcar o foco na bolinha ou na linha tocável da opção.
 **Decisão** Abrir o diálogo com foco no título. Quando o teclado alcança uma opção, desenhar o contorno de foco na linha inteira. O círculo continua indicando a seleção.
 **Consequências** Idioma e paleta seguem o mesmo padrão no primeiro uso e em Configurações.
+
+### A-068 · Capa provisória e tamanho dos cartões · aceita · 2026-12-10
+
+**Contexto** O quadro 3 desenha miniaturas. A Biblioteca da M1 ainda não recebe miniaturas do extrator. O processamento e metadados longos podem ocupar mais linhas.
+**Alternativas** Usar uma imagem provisória que pareça uma capa ou manter um símbolo de documento. Fixar a altura ou permitir expansão do conteúdo.
+**Decisão** Manter o símbolo de documento no espaço de 72 × 104 dp. Usar a capa para definir a altura mínima do cartão e deixar o texto adicional caber. Preservar o contador de tags ao encurtar a etiqueta.
+**Consequências** A diferença em relação às capas desenhadas fica visível até a integração de miniaturas. Títulos continuam limitados a duas linhas.
