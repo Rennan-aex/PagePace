@@ -383,6 +383,20 @@ export function mountCatalog(
     function refreshOptions() {
       options.replaceChildren();
       for (const { id, name } of tags) {
+        if (inline) {
+          // Frame 73 shows saved tags as chips: outlined when off, gradient when on.
+          const chip = button(
+            name,
+            () => {
+              if (!selected.delete(id)) selected.add(id);
+              chip.setAttribute("aria-pressed", String(selected.has(id)));
+            },
+            "chip tag-chip",
+          );
+          chip.setAttribute("aria-pressed", String(selected.has(id)));
+          options.append(chip);
+          continue;
+        }
         const check = node("input");
         check.type = "checkbox";
         check.checked = selected.has(id);
