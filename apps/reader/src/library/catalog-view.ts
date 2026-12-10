@@ -460,7 +460,7 @@ export function mountCatalog(
     let created = false;
     const { dialog, body } = modal(text("tags.heading"));
     dialog.classList.add("tags-dialog");
-    const list = node("div", undefined, "tag-list");
+    const list = node("div", undefined, "book-tag-list");
     list.setAttribute("role", "group");
     list.setAttribute("aria-label", text("tags.heading"));
     const countOf = (tagId: number) =>
@@ -468,11 +468,11 @@ export function mountCatalog(
     function renderList() {
       list.replaceChildren();
       for (const { id: tagId, name } of tags) {
-        const row = node("label", undefined, "tag-row");
+        const row = node("label", undefined, "book-tag-row");
         const check = node("input");
         check.type = "checkbox";
         check.checked = selected.has(tagId);
-        const count = node("span", undefined, "tag-count");
+        const count = node("span", undefined, "book-tag-count");
         const showCount = () => {
           const n = countOf(tagId);
           // The frame shows the bare number; the full phrase stays for screen readers.
@@ -489,13 +489,13 @@ export function mountCatalog(
         });
         showCount();
         count.setAttribute("aria-hidden", "true");
-        row.append(check, node("span", name, "tag-name"), count);
+        row.append(check, node("span", name, "book-tag-name"), count);
         list.append(row);
       }
       list.hidden = !tags.length;
     }
     renderList();
-    const create = node("div", undefined, "tag-create");
+    const create = node("div", undefined, "book-tag-create");
     const newName = node("input");
     newName.placeholder = text("tags.newField");
     newName.setAttribute("aria-label", text("tags.newField"));
