@@ -313,6 +313,8 @@ input[type="radio"] {
 .chip-label {
   box-sizing: border-box;
   display: block;
+  /* Centers the line inside the 36px minimum, also when Android text zoom shrinks the font. */
+  align-content: center;
   max-inline-size: 100%;
   min-block-size: 36px;
   overflow: hidden;
@@ -433,6 +435,11 @@ input[type="radio"] {
   grid-area: search;
   background-origin: border-box;
   background-repeat: no-repeat;
+}
+
+/* The shorthand in .icon[aria-expanded] resets the origin, which tiled the gradient under the transparent border. */
+.library-search[aria-expanded="true"] {
+  background: var(--hot) border-box no-repeat;
 }
 
 .library-search-glyph {

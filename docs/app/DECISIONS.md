@@ -262,3 +262,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Reutilizar a marcação de botões ativos ou usar o visto do quadro com o mesmo fundo nas três linhas.
 **Decisão** Usar o visto, manter alvos de 48 dp e ancorar o menu com 16 dp de distância do botão. O fundo é escurecido sem desfoque. A abertura põe foco no menu; Tab destaca a linha.
 **Consequências** Recentes, Título e Progresso continuam a aplicar a ordem e a fechar o menu. A marca acompanha a escolha ao reabrir.
+
+### A-073 · Botão de busca e filtros da Biblioteca · aceita · 2026-12-10
+
+**Contexto** No Redmi, o gradiente do botão de busca aberto se repetia sob a borda transparente, e o texto dos filtros ficava cerca de 2 px acima do centro.
+**Alternativas** Remover a borda do botão ou ajustar o preenchimento dos filtros em pixels.
+**Decisão** Pintar o gradiente a partir da borda, sem repetição. Centralizar a linha dos filtros com `align-content: center`, que acompanha o zoom de texto do Android.
+**Consequências** O botão mantém 48 dp e as reticências dos filtros continuam funcionando.
