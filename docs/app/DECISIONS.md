@@ -311,3 +311,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Foco inicial em Cancelar ou em Excluir.
 **Decisão** Layout do quadro 11: 320 dp, título de 1,5 rem, corpo em `--ink2`, botões de 52 dp lado a lado com peso 600. Excluir segue em `--danger-solid`. O foco abre em Cancelar, a opção segura.
 **Consequências** Excluir tag em Gerenciar tags continua com o desenho antigo até o quadro 92.
+
+### A-080 · Lista de Configurações · aceita · 2026-12-10
+
+**Contexto** No Redmi, Configurações tinha títulos de seção grandes, caixas de marcar nativas e botões de contorno em largura total. A barra inferior perdia os ícones fora da biblioteca. Os quadros 10, 43, 49, 55 e 61 mostram cabeçalho com curvas, grupos em cartão e interruptores.
+**Alternativas** Mostrar Leitura e Sobre desativados ou omiti-los até existirem.
+**Decisão** Layout dos quadros: título de 30 px, Ajustes gerais, filete âmbar, rótulos de grupo em maiúsculas, cartões com linhas de 56 dp, valor à direita com seta e interruptor 52x30 (trilho `--line`, âmbar ligado, bola `--ink`). A barra inferior usa o mesmo desenho da biblioteca. Leitura e Sobre ficam de fora até a M2.
+**Consequências** Paleta, Idioma e Gerenciar tags mostram o valor atual. A contagem de tags se atualiza ao abrir a aba e ao fechar Gerenciar tags.
