@@ -248,3 +248,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Usar um botão para a contagem inteira ou separar a contagem da ação Limpar.
 **Decisão** Manter a contagem na linha da coleção, dar a Limpar um alvo de 48 dp e posicionar o indicador de 11 dp dentro da lupa quando o painel está fechado. Preservar a rolagem das etiquetas ao reabrir.
 **Consequências** A lista filtrada e a contagem continuam visíveis ao fechar o painel. Só Limpar remove todos os critérios de uma vez.
+
+### A-071 · Estado sem resultados da Biblioteca · aceita · 2026-12-10
+
+**Contexto** O quadro 89 usa fundo sem ornamento na área dos resultados e destaca Limpar filtros. A altura disponível muda com o teclado e com a abertura do painel.
+**Alternativas** Posicionar o aviso a uma distância fixa do topo, como no quadro estático, ou usar o espaço disponível abaixo dos controles.
+**Decisão** Centralizar a mensagem no espaço útil, um pouco acima do meio, e usar a ação primária de 52 dp. Manter o ornamento restrito ao cabeçalho.
+**Consequências** Limpar filtros continua acessível com o teclado aberto. A mesma ação restaura a coleção quando o painel está aberto ou fechado.
