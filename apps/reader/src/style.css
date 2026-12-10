@@ -1116,27 +1116,26 @@ dialog.book-popover {
   gap: var(--s4);
 }
 
-.tag-list {
+.book-tag-list {
   max-block-size: calc(5 * 56px);
   overflow-y: auto;
   border-block-start: 1px solid var(--line);
-  margin-block-end: var(--s2);
   overscroll-behavior: contain;
 }
 
-.tag-row {
+.book-tag-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s4);
   min-block-size: 56px;
 }
 
-.tag-row + .tag-row {
+.book-tag-row + .book-tag-row {
   border-block-start: 1px solid var(--line);
 }
 
-.tag-row input[type="checkbox"] {
+.book-tag-row input[type="checkbox"] {
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -1149,12 +1148,12 @@ dialog.book-popover {
 }
 
 /* Painting under the transparent border avoids a seam at the gradient edge. */
-.tag-row input[type="checkbox"]:checked {
+.book-tag-row input[type="checkbox"]:checked {
   border-color: transparent;
   background: var(--hot) border-box no-repeat;
 }
 
-.tag-row input[type="checkbox"]:checked::after {
+.book-tag-row input[type="checkbox"]:checked::after {
   inline-size: 5px;
   block-size: 10px;
   margin-block-start: -2px;
@@ -1164,25 +1163,25 @@ dialog.book-popover {
   content: "";
 }
 
-.tag-name {
+.book-tag-name {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tag-count {
+.book-tag-count {
   color: var(--ink2);
   font-size: 0.75rem;
 }
 
-.tag-create {
+.book-tag-create {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s2);
 }
 
-.tag-create input {
+.book-tag-create input {
   box-sizing: border-box;
   min-inline-size: 0;
   block-size: 52px;
@@ -1192,14 +1191,14 @@ dialog.book-popover {
   background: var(--bg);
 }
 
-.tags-dialog .tag-create .primary,
+.tags-dialog .book-tag-create .primary,
 .tags-dialog .form-actions > .primary {
   min-block-size: 52px;
   background: var(--hot) border-box no-repeat;
   font-weight: 600;
 }
 
-.tags-dialog .tag-create .primary {
+.tags-dialog .book-tag-create .primary {
   padding-inline: var(--s5);
 }
 
