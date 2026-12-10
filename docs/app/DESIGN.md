@@ -7,6 +7,7 @@ Leia ANTES de qualquer tarefa de interface. Detalhe por tela: `docs/app/ux/TELAS
 2. A spec não cobre algo? Escolha a opção mais conservadora dos tokens e registre em `docs/app/ux/LACUNAS.md` (data, tela, dúvida). Nunca improvise em silêncio.
 3. Mudou uma decisão de UX? ADR curta (até 12 linhas) e atualize este arquivo (orçamento: 8 KB).
 4. O PO revisa o visual no celular. Toda tarefa de UI termina com o checklist da tela (TELAS-*.md) marcado e a lista do que o PO deve olhar.
+5. Antes de mexer em uma tela, peça ao PO capturas de referência da tela e dos estados em trabalho. Use essas capturas na comparação visual.
 
 ## 1. Princípios
 1. Calma: leitura profunda. Nada pisca, nada chama atenção sem motivo.

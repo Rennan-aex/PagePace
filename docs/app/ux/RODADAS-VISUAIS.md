@@ -1,0 +1,97 @@
+# Rodadas de fidelidade visual do PagePace
+
+A primeira rodada cobre o primeiro uso, a biblioteca e as configurações que já funcionam na M1. Começa após M1-T05 e M1-T06, antes de M2. Compare cada estado com o quadro correspondente de `ux/prototipos/PagePace.html` e use as regras de `DESIGN.md`, os textos de `ux/TEXTOS.md` e as cores de `ux/tokens.css`. Quando faltar um quadro, use a seção indicada de `ux/TELAS-*.md`.
+
+## Inventário do protótipo
+
+A galeria contém 92 quadros de 390 × 844 pixels CSS. A numeração segue a ordem de cima para baixo. Ela inclui variantes do mesmo desenho e conceitos históricos de abertura.
+
+| Quadros | Telas e estados desenhados |
+|---|---|
+| 1–7 | Biblioteca limpa bege e escura, carregada bege, vazia, primeiro uso de idioma e paleta, menu do livro. |
+| 8–15 | Escolha do modo na primeira leitura, preparação da dinâmica, Configurações normal e com efeitos reduzidos, Excluir, Detalhes, Capa e Letra de foco. |
+| 16–20 | Leitor dinâmico parado, contagem, lendo, fim de trecho e ajustes. |
+| 21–28 | PDF com barra visível, rolando, seleção, cor de destaque, criação e visualização de nota, fim da dinâmica por trecho e escaneado em processamento. |
+| 29–37 | Notas de todos os livros e de um livro, busca, abrir nota, exclusão com Desfazer e vazio. Destaques em lista, abertos e vazios. |
+| 38–61 | Seis quadros em cada tema, Dia, Tarde, Noite e Meia-noite. Biblioteca, primeira leitura, leitor dinâmico, seleção do PDF, Notas e Configurações. |
+| 62–69 | Biblioteca em espera, estados de importação (duplicata, senha e arquivo danificado), diálogo de senha, busca no PDF, menu do PDF, ajustes de página, erro de página e sumário. |
+| 70–81 | Modo, velocidade e trecho por livro. Renomear, paleta, idioma, contagem em Configurações, Sobre, Licenças, fim do livro, título na primeira importação e importação múltipla. |
+| 82–85 | Conceito do ícone, abertura do sistema e dois conceitos de abertura do app. O quadro 83 é a referência de abertura segundo A-060. |
+| 86–92 | Painel de busca, filtro por tag, aviso de filtro com painel fechado, nenhum resultado, ordenação, tags do livro e gerenciamento de tags. |
+
+## Referências visuais de idioma e paleta
+
+Os quatro prints do navegador confirmam os quadros 5, 6, 74 e 75. Compare somente a área de 390 × 844 px de cada quadro. A legenda acima e a margem branca externa pertencem à galeria do navegador. As capturas ficam na pasta local ignorada `.pagepace-cache/prints/`.
+
+| Quadro | Captura | O que comparar |
+|---|---|---|
+| 5 | `primeiro-uso-idioma.png` | Cartão sobre a biblioteca vazia desfocada, título e etapa, opção selecionada em âmbar, códigos alinhados à direita, dois pontos centrais, voltar desativado e avançar ativo. |
+| 6 | `primeiro-uso-paleta.png` | Mesmo cartão, quatro linhas com círculos de seleção à esquerda e quatro amostras sobrepostas à direita. A opção Tarde aparece selecionada. A ação ativa usa a marca de conclusão. |
+| 74 | `config-paleta.png` | Cartão sobre Configurações desfocadas, título, separadores, círculos de seleção e as quatro amostras à direita de cada opção. |
+| 75 | `config-idioma.png` | Cartão sobre Configurações desfocadas, título, linhas separadas e círculo âmbar na opção selecionada. Os códigos de idioma aparecem apenas no quadro do primeiro uso. |
+
+Os quadros 74 e 75 exibem apenas título e opções. O app atual tem o botão Pronto nesses dois diálogos. Registrar a diferença ao comparar e preservar o fluxo nesta rodada de planejamento.
+
+## Elementos reutilizáveis
+
+| Elemento | Origem e adaptação |
+|---|---|
+| Ícones de ação e navegação | Priorizar os quadros 5–6 e 74–75. Reaproveitar as setas de voltar e avançar e a marca de conclusão do primeiro uso. Nos diálogos de Configurações, usar como referência o círculo de seleção e as amostras. As opções de idioma e paleta não trazem um globo ou uma paleta desenhada. A seta da linha de Configurações pode ser reutilizada. Em seguida, avaliar documento, lupa, adição, ordenação, menu e navegação dos quadros 4, 7, 86 e 90 e lápis e lixeira do 92. Preservar a forma dos desenhos vetoriais, aplicar `currentColor` vinculado a `--ink`, `--on-amber` ou `--danger` segundo o estado, manter área de toque de 48 dp e usar nomes acessíveis do catálogo. |
+| Curvas topográficas | O SVG (desenho vetorial) `.topo` tem dois conjuntos de curvas, no formato 390 × 844 nos quadros 4–6 e 390 × 210 nos cabeçalhos, por exemplo 38 e 44. Reusar a geometria, restaurar o atributo padrão `viewBox` do arquivo exportado e dimensionar com o cabeçalho de cerca de 190 px e transição suave para o fundo. Aplicar os tokens de ornamento `--orn` e `--ornA`, com contraste máximo de 1,25:1, ocultar no Meia-noite, em Reduzir efeitos e nos leitores. As listras ficam no primeiro uso e na biblioteca vazia quando os efeitos estão ligados. |
+| Controles e superfícies | Reusar a composição do diálogo, campo, linha de preferência, amostras, interruptor, chip (etiqueta tocável), cartão, barra de progresso e aviso temporário. Aplicar os tamanhos e raios de `DESIGN.md`, adaptar fundo, borda, texto e perigo aos quatro temas. Em Reduzir efeitos, manter o desfoque dos diálogos e usar âmbar chapado, sem ruído ou ornamento. |
+
+## Marcos de revisão
+
+| Grupo | Marco funcional | Referências e comparação |
+|---|---|---|
+| Primeiro uso, biblioteca e configurações | M1-T05 verificada no Redmi e planejamento M1-T06 concluído. Rodar antes de M2. | Quadros e seções na lista por tela abaixo. |
+| Abertura de livro e leitura dinâmica | Após M2-T04, com escolha do modo, leitura, pausa, fim e retomada verificáveis no Redmi. | Quadros 8–9, 15–20, 70–72 e 79, `TELAS-biblioteca.md` §5 e `TELAS-leitor-dinamico.md` §§1–4. Conferir prévias e comandos, contagem e retorno das barras, palavra central e ausência de ornamento, fim e retomada na posição. |
+| PDF original e seleção | Após M3-T02, com PDF, zoom, rolagem, seleção e cópia estáveis. | Quadros 21–24, 65–69, `TELAS-leitor-pdf.md` §§1–2. Conferir encaixe das barras, alinhamento da seleção no zoom e rolagem, comandos legíveis e estados de erro e sumário quando disponíveis. |
+| Notas, destaques e troca de modo | Após M3-T04, com busca de notas, retorno ao trecho e troca de modo preservando a referência de página. | Quadros 24–27 e 29–37, `TELAS-notas-config.md` §§1–2, `TELAS-leitor-pdf.md` §§2–3 e `TELAS-leitor-dinamico.md` §5. Conferir cores, vazio/busca, abrir e editar, exclusão com Desfazer, retorno à página e alinhamento do destaque. |
+| Importação e reconhecimento de texto em escaneados | Após M4-T04 e M4-T03, com camada de texto selecionável, progresso, cancelamento e retomada verificados. M4-T04 depende de M4-T02 e M3-T02. | Quadros 28, 62–64 e 81, `TELAS-biblioteca.md` §4 e `TELAS-leitor-pdf.md` §4. Conferir contador de páginas, distinção de espera, erro e sucesso, ação de cancelar/retomar e alinhamento do texto reconhecido sob zoom. Usar a especificação para as transições sem quadro próprio. |
+| Biblioteca e leitores no Windows | Após M5-T03, com os dois leitores, navegação e atalhos testáveis no desktop. | Quadros 1–3, 16–24 e 29–34 para padrões compartilhados, `TELAS-biblioteca.md` §2, `TELAS-leitor-dinamico.md` §§1–3, `TELAS-leitor-pdf.md` §§1–3 e `TELAS-notas-config.md` §1. Conferir redimensionamento, navegação com teclado, controles de leitura e abertura de notas com ponteiro. |
+| Voz, variações de leitura e exportação | Após M6-T04 para controles de leitura aprovados e após M6-T05 para exportação de notas. A sincronização ganha revisão própria quando o fluxo estiver implementado. | Quadros 15, 20 e 29–34, `TELAS-leitor-dinamico.md` §§3–4 e `TELAS-notas-config.md` §§1–2. Conferir controles de voz implementados e letra de foco centrada. Para exportação, comparar estados de progresso, sucesso e cancelamento com a especificação disponível e verificar a referência de página no arquivo. |
+
+## Primeira rodada no Redmi
+
+Começar pelos ícones e controles dos diálogos de idioma e paleta. Usar uma instalação de teste no Redmi Note 13, dois PDFs sintéticos de tamanhos diferentes, um título longo e duas tags. Antes de implementar cada tela ou grupo, pedir à pessoa responsável capturas das telas de referência e dos estados em trabalho. Usar as quatro capturas já conferidas como referência inicial dos diálogos. No Redmi, conferir a largura real e registrar diferenças de moldura, barras do Android e escala de fonte. A comparação com o app no aparelho ocorre durante a rodada visual.
+
+Em cada tela, marcar a revisão só depois de conferir alinhamento, tipografia, textos nos dois idiomas, alvos de toque, contraste, tema e cortes de conteúdo. Repetir biblioteca e Configurações nos quatro temas e com efeitos reduzidos. Registrar evidência por tela com o quadro, o tema e a captura. Para estados sem quadro próprio, citar a seção da especificação junto à captura.
+
+### Primeiro uso
+
+- [ ] **Idioma · 5, Biblioteca §1.** Em uma instalação de teste, conferir o fundo da biblioteca vazia, o cartão central, o idioma inicial do aparelho, o idioma selecionado, os dois indicadores de etapa e as setas. O botão de voltar fica desativado no primeiro passo. Os nomes e códigos dos dois idiomas cabem sem cortar.
+- [ ] **Paleta · 6, Biblioteca §1.** Conferir as quatro opções com quatro amostras por opção, o estado selecionado, o botão de voltar e a marca de conclusão. Tocar em cada paleta aplica o tema na hora. Concluir e reabrir mantém as preferências e abre a biblioteca direto.
+- [ ] **Abertura do sistema · 83, Configurações §6.** Em uma abertura a frio, conferir o ícone central e a transição para a primeira tela do app. Deve aparecer uma única tela de abertura.
+
+### Biblioteca
+
+- [ ] **Vazia · 4, Biblioteca §§2–3.** Conferir ícone de documento, texto e seta para o botão +. A lupa fica oculta e a orientação de importação aparece inteira. Conferir curvas e listras onde o tema permite.
+- [ ] **Preenchida e cartões · 1–3, 38, 44, 50, 56, Biblioteca §§2–2.1.** Conferir título e contador, lupa e botão +, aba ativa, espaço para capa de 72 × 104 dp, título em duas linhas, autor e páginas, etiqueta e contador de tags, progresso e menu. Usar livro com um título longo e cartão em processamento para conferir alinhamento e altura. No catálogo atual há um símbolo no lugar da miniatura. Levar a diferença para a comparação com a especificação.
+- [ ] **Busca aberta · 86, Biblioteca §2.** Tocar na lupa e conferir campo, ícone de ordenar centralizado e chips roláveis. A lista desliza junto com o painel. Com a preferência do Android para remover animações, conferir a transição sem deslocamento animado.
+- [ ] **Filtros · 87–88, Biblioteca §2.** Combinar texto, um status e duas tags. Fechar o painel preserva o resultado, mostra o ponto na lupa e exibe a contagem e Limpar. Tocar de novo no chip desmarca.
+- [ ] **Sem resultado · 89, Biblioteca §2.** Buscar um termo impossível e conferir a mensagem e o botão Limpar filtros. Limpar devolve a lista.
+- [ ] **Ordenação · 90, Biblioteca §2.** Abrir o menu junto ao ícone e comparar posição, espaço e indicação da opção selecionada. Conferir Recentes, Título e Progresso e o fechamento do menu depois da escolha.
+
+### Importação e edição
+
+- [ ] **Título ao importar · 80, Biblioteca §§4–4.1.** Importar um PDF com a preferência ligada. Conferir título sugerido, autor opcional, nome do arquivo, tags e botões sem corte. Cancelar remove o cartão e preserva o arquivo original. Conferir a informação de progresso, aviso de arquivo repetido e abertura do sumário no fluxo já disponível. Usar os quadros 62–63 e 81 para a aparência dos avisos quando o estado correspondente puder ser reproduzido.
+- [ ] **Menu do livro · 7, Biblioteca §6.** Abrir ⋮ num cartão perto da barra inferior. Conferir ancoragem, divisores e leitura do item Excluir. As ações disponíveis na M1 são Tags, Renomear, Detalhes e Excluir.
+- [ ] **Renomear · 73, Biblioteca §4.1.** Conferir o mesmo desenho dos campos de título e autor e a composição de tags. Salvar atualiza o cartão e mantém o título ao reabrir.
+- [ ] **Detalhes · 13, Biblioteca §6.** Conferir ordem e alinhamento dos campos. Usar um nome de arquivo longo para verificar que o valor fica dentro do espaço. Conferir que tocar em uma tag aplica o filtro.
+- [ ] **Tags do livro · 91, Biblioteca §6.** Conferir caixa de seleção, contagem, Nova tag, Criar e Pronto. Selecionar duas tags e verificar a etiqueta no cartão e a busca.
+- [ ] **Excluir · 11, Biblioteca §6.** Conferir nome, confirmação, foco e contraste do botão de perigo. Cancelar preserva o livro. Confirmar em um livro de teste remove o cartão.
+
+### Configurações
+
+- [ ] **Lista de preferências · 10, 43, 49, 55, 61, Configurações §3.** Conferir ordem e hierarquia dos grupos funcionais Biblioteca, Aparência e Aplicativo, rolagem, estados do interruptor e aba ativa. Testar Perguntar o título ao importar ligado e desligado. Leitura, Contagem, Sobre e Licenças têm desenho, mas os controles ainda não estão disponíveis no app da M1.
+- [ ] **Reduzir efeitos · 12, DESIGN §5.** Ligar, voltar à biblioteca e conferir cor chapada, retirada de curvas, listras e ruído e manutenção do desfoque dos diálogos. Reabrir o app para conferir persistência. Repetir em Meia-noite, que não tem curvas mesmo com a preferência desligada.
+- [ ] **Diálogo Paleta · 74, Configurações §3.** Conferir título, círculos, quatro amostras e opção ativa. Trocar pelos quatro temas, voltar à biblioteca e reabrir para conferir a persistência. Comparar com o primeiro uso.
+- [ ] **Diálogo Idioma · 75, Configurações §3.** Conferir seleção, espaçamento e texto dos dois idiomas. Trocar, fechar o diálogo e conferir os rótulos da biblioteca e da navegação. Reabrir e conferir a preferência.
+- [ ] **Gerenciar tags · 92, Configurações §4.** Conferir contagem de livros, ícones de editar e excluir, Nova tag e retorno à navegação. Testar criar, renomear e excluir uma tag com livro associado. O livro permanece. Para os diálogos de criar, renomear e confirmar a exclusão de tag, usar o desenho comum e a especificação.
+
+## Limites das referências
+
+- Os quadros estáticos orientam a forma e a composição. A preferência de reduzir movimento do Android, a persistência, as transições e as combinações de busca precisam ser conferidas no app.
+- O menu do protótipo inclui troca de capa, destaques e ajustes de leitura. A primeira rodada compara as ações que já existem. Usar os quadros 8–9, 14–20 e 70–72 quando os respectivos fluxos estiverem disponíveis.
+- Os quadros 63, 64 e 81 mostram estados adicionais de importação. Se senha, retomada de OCR ou importação em lote não estiverem disponíveis na versão de teste, registrar a condição e verificar no marco funcional correspondente. O seletor do Android é referência do sistema.
