@@ -112,7 +112,7 @@ public class PdfImportPlugin extends Plugin {
 
     private void copy(PluginCall call, Uri source, CopyJob job) {
         try {
-            String title = displayTitle(source);
+            String fileName = displayName(source);
             var resolver = getContext().getContentResolver();
             try (var partial = new PdfCopy(directory)) {
                 String id;
@@ -130,7 +130,8 @@ public class PdfImportPlugin extends Plugin {
             }
             JSObject record = new JSObject();
             record.put("id", job.published.id());
-            record.put("title", title);
+            record.put("title", fileName.replaceFirst("(?i)\\.pdf$", "").trim());
+            if (!fileName.isEmpty()) record.put("fileName", fileName);
             record.put("pdfPath", "pdfs/" + job.published.path().getFileName());
             call.resolve(record);
         } catch (IOException | RuntimeException error) {
@@ -141,12 +142,12 @@ public class PdfImportPlugin extends Plugin {
         }
     }
 
-    private String displayTitle(Uri source) {
+    private String displayName(Uri source) {
         try (Cursor cursor = getContext().getContentResolver().query(
             source, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null
         )) {
             if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) {
-                return cursor.getString(0).replaceFirst("(?i)\\.pdf$", "").trim();
+                return cursor.getString(0);
             }
         } catch (RuntimeException ignored) {
             // Some providers support opening a stream without exposing metadata.

@@ -29,6 +29,15 @@ async function open(): Promise<LibraryStorage> {
     async write(path, data) {
       await Filesystem.writeFile({ ...fileOptions, path, data, recursive: true });
     },
+    async remove(path) {
+      try {
+        await Filesystem.deleteFile({ directory: Directory.Data, path });
+      } catch (error) {
+        if (!(error instanceof Object && "code" in error && error.code === "OS-PLUG-FILE-0008")) {
+          throw error;
+        }
+      }
+    },
   });
 }
 

@@ -59,7 +59,7 @@ describe("local library storage", () => {
     await rm(directory, { recursive: true, force: true });
   });
 
-  function open(failWrite = false) {
+  function open(failWrite = false, failRemove?: string) {
     db?.close();
     const database = new sqlite.DatabaseSync(join(directory, "library.sqlite"));
     db = database;
@@ -83,6 +83,10 @@ describe("local library storage", () => {
       },
       {
         read: (path) => readFile(join(directory, path), "utf8"),
+        async remove(path) {
+          if (path === failRemove) throw new Error("Injected file removal failure");
+          await rm(join(directory, path), { force: true });
+        },
         async write(path, contents) {
           const file = join(directory, path);
           await mkdir(dirname(file), { recursive: true });
@@ -101,10 +105,76 @@ describe("local library storage", () => {
     expect(await open().read(record.id)).toEqual({ record, book: null });
     await open().save(record, book);
     const reopened = open();
-    expect(await reopened.list()).toEqual([record]);
+    expect(await reopened.list()).toMatchObject([record]);
     expect(await reopened.read(record.id)).toEqual({ record, book });
     await reopened.save(updatedRecord);
     expect(await open().read(record.id)).toEqual({ record: updatedRecord, book });
+  });
+
+  it("migrates an existing version-one catalog with safe defaults", async () => {
+    const previous = new sqlite.DatabaseSync(join(directory, "library.sqlite"));
+    const initial = libraryMigrations[0];
+    if (!initial) throw new Error("Missing initial migration");
+    previous.exec(`${initial.statements.join("\n")} PRAGMA user_version = 1;`);
+    previous
+      .prepare("INSERT INTO library_books VALUES (?, ?, ?, ?, ?, NULL);")
+      .run(record.id, record.title, record.author, record.pageCount, record.pdfPath);
+    previous.close();
+
+    expect(await open().list()).toEqual([{ ...record, addedAt: 0, progress: 0, tagIds: [] }]);
+  });
+
+  it("preserves catalog edits across extraction and reopens tags and original filename", async () => {
+    const library = open();
+    await library.save({ ...record, fileName: "original.pdf", pageCount: 0 });
+    await library.saveTag("História");
+    const [tag] = await library.listTags();
+    if (!tag) throw new Error("Missing tag");
+    await library.edit(record.id, {
+      title: "Meu título",
+      author: "Minha autora",
+      tagIds: [tag.id],
+    });
+    await saveExtractedBook(library, record, book);
+    const reopened = open();
+    expect(await reopened.list()).toMatchObject([
+      {
+        title: "Meu título",
+        author: "Minha autora",
+        pageCount: 1,
+        tagIds: [tag.id],
+        fileName: "original.pdf",
+      },
+    ]);
+    await reopened.saveTag("Pesquisa", tag.id);
+    expect(await reopened.listTags()).toEqual([{ id: tag.id, name: "Pesquisa" }]);
+    await reopened.removeTag(tag.id);
+    expect(await reopened.listTags()).toEqual([]);
+    expect(await reopened.list()).toMatchObject([{ tagIds: [] }]);
+  });
+
+  it("resumes deletion of both cached editions and the private PDF after a failure", async () => {
+    const source = join(directory, "external.pdf");
+    const pdf = join(directory, record.pdfPath);
+    await mkdir(dirname(pdf));
+    await writeFile(source, "Original");
+    await writeFile(pdf, "Private copy");
+    const library = open(false, record.pdfPath);
+    await library.save(record, book);
+    await library.save(updatedRecord, updatedBook);
+
+    await expect(library.remove(record.id)).rejects.toThrow("Injected file removal failure");
+    expect(await library.list()).toEqual([]);
+    await expect(library.save(record, book)).rejects.toThrow("Book removal is pending");
+    const reopened = open();
+    await reopened.finishRemovals();
+    expect(await reopened.read(record.id)).toBeNull();
+    expect(existsSync(pdf)).toBe(false);
+    expect(existsSync(join(directory, "books", `${record.id}.0.json`))).toBe(false);
+    expect(existsSync(join(directory, "books", `${record.id}.1.json`))).toBe(false);
+    expect(await readFile(source, "utf8")).toBe("Original");
+    await reopened.save(record);
+    expect(await reopened.list()).toHaveLength(1);
   });
 
   it("keeps a partial file invisible after a failed first save", async () => {

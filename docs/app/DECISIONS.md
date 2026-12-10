@@ -198,3 +198,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Decisão** O worker recebe a URL local e o hash da cópia. PDF.js lê por URL com suporte a intervalos de 64 KiB. Uma extração por vez emite progresso e grava o Book no armazenamento da A-061. A tela reabre pelo cache salvo.
 **Dependências** `@pagepace/extractor` do workspace (MIT) e `pdfjs-dist` 6.4.299 (Apache-2.0, ~33 MB descompactado, A-034). Reuso confirmado no WebView do Redmi. O build inclui ~1,9 MB de código dos workers e ~3,5 MB de fontes, mapas e WASM para uso offline.
 **Consequências** Rebus reabriu offline com 23 entradas. A extração mediu 36,0 ms/página e 319,4 MB de pico amostrado; o pico ficou acima de 300 MB. Medir junto à rolagem em M3.
+
+### A-064 · Catálogo e exclusão recuperável · aceita · 2026-12-09
+
+**Contexto** M1-T05 aplica A-021/A-022. A extração pode terminar depois de uma edição e cada livro tem um PDF e até dois arquivos de cache.
+**Alternativas** Gravar preferências no Book do extrator ou persistir metadados editáveis e tags no catálogo. Excluir arquivos diretamente ou guardar a exclusão em andamento por livro.
+**Decisão** O SQLite registra edições locais, associações de tags e exclusões pendentes. A extração completa páginas e cache preservando título e autor confirmados. Importar e excluir compartilham uma fila para proteger cópias de mesmo hash.
+**Consequências** A exclusão interrompida sai da lista e retoma a limpeza antes da próxima cópia. O PDF de origem fica fora da operação. O contrato do Book continua o mesmo.

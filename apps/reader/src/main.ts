@@ -1,7 +1,7 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
-import type { ImportText } from "./library/import-android";
+import { button, icon, modal, node } from "./ui";
 import "./style.css";
 
 const themes = [
@@ -10,68 +10,251 @@ const themes = [
   { id: "noite", label: "pal.night", dark: true },
   { id: "meia", label: "pal.midnight", dark: true },
 ] as const;
-
 type Theme = (typeof themes)[number];
-type TextKey = Theme["label"] | "app.name" | "pal.title" | ImportText;
+type Language = "pt-BR" | "en";
 
-const language = navigator.language.toLowerCase().startsWith("en") ? "en" : "pt-BR";
-const texts = new Map<string, string>();
+const root = document.documentElement;
+const main = document.querySelector("main");
+if (!main) throw new Error("Missing reader root");
+const texts = new Map<string, Record<Language, string>>();
 for (const match of catalog.matchAll(/^\| `([\w.]+)` \| ([^|]+) \| ([^|]+) \|/gm)) {
   const [, key, portuguese, english] = match;
-  if (key && portuguese && english) {
-    texts.set(key, (language === "en" ? english : portuguese).trim());
-  }
+  if (key && portuguese && english)
+    texts.set(key, { "pt-BR": portuguese.trim(), en: english.trim() });
 }
+const savedLanguage = localStorage.getItem("pagepace.language");
+let language: Language =
+  savedLanguage === "en" || savedLanguage === "pt-BR"
+    ? savedLanguage
+    : navigator.language.toLowerCase().startsWith("en")
+      ? "en"
+      : "pt-BR";
+let selectedTheme =
+  themes.find(({ id }) => id === localStorage.getItem("pagepace.theme")) ?? themes[1];
 
-function text(key: TextKey): string {
-  const value = texts.get(key);
+function text(key: string): string {
+  const value = texts.get(key)?.[language];
   if (!value) throw new Error(`Missing catalog entry: ${key}`);
   return value;
 }
 
-function element(selector: string): Element {
-  const value = document.querySelector(selector);
-  if (!value) throw new Error(`Missing element: ${selector}`);
-  return value;
+function applyLanguage() {
+  root.lang = language;
+  document.title = text("app.name");
 }
-
-const root = document.documentElement;
-const preferenceKey = "pagepace.theme";
 
 function applyTheme(theme: Theme) {
-  root.className = `t-${theme.id}`;
+  selectedTheme = theme;
+  for (const { id } of themes) root.classList.toggle(`t-${id}`, id === theme.id);
   root.style.colorScheme = theme.dark ? "dark" : "light";
-  void SystemBars.setStyle({ style: theme.dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+  if (Capacitor.isNativePlatform()) {
+    void SystemBars.setStyle({ style: theme.dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+  }
 }
 
-root.lang = language;
-document.title = text("app.name");
-const title = document.createElement("h1");
-title.textContent = document.title;
-element("main").prepend(title);
-element("#palette-title").textContent = text("pal.title");
+function radio(group: string, name: string, checked: boolean, action: () => void) {
+  const input = node("input");
+  input.type = "radio";
+  input.name = group;
+  input.checked = checked;
+  input.addEventListener("change", action);
+  const label = node("label", undefined, "radio-option");
+  label.append(input, node("span", name));
+  return label;
+}
 
-const savedTheme = localStorage.getItem(preferenceKey);
-const selectedTheme = themes.find(({ id }) => id === savedTheme) ?? themes[1];
-const selector = element("#themes");
-for (const theme of themes) {
-  const label = document.createElement("label");
-  const radio = document.createElement("input");
-  radio.type = "radio";
-  radio.name = "theme";
-  radio.value = theme.id;
-  radio.checked = theme === selectedTheme;
-  radio.addEventListener("change", () => {
-    applyTheme(theme);
-    localStorage.setItem(preferenceKey, theme.id);
+function palette(group: string, select: (theme: Theme) => void) {
+  const choices = node("div", undefined, "preferences");
+  for (const theme of themes) {
+    const choice = radio(group, text(theme.label), theme === selectedTheme, () => select(theme));
+    const swatches = node("span", undefined, `swatches t-${theme.id}`);
+    swatches.setAttribute("aria-hidden", "true");
+    swatches.append(node("i"), node("i"), node("i"), node("i"));
+    choice.append(swatches);
+    choices.append(choice);
+  }
+  return choices;
+}
+
+function languages(group: string, select: (value: Language) => void) {
+  const choices = node("div", undefined, "preferences");
+  choices.append(
+    radio(group, text("lang.pt"), language === "pt-BR", () => select("pt-BR")),
+    radio(group, text("lang.en"), language === "en", () => select("en")),
+  );
+  return choices;
+}
+
+function firstUse(home: HTMLElement) {
+  let step = 0;
+  const background = node("div", undefined, "library-message first-use-background");
+  const { dialog, body, heading } = modal(text("onboarding.title"));
+  dialog.classList.add("onboarding");
+  home.append(background);
+  dialog.addEventListener("cancel", (event) => event.preventDefault());
+
+  function draw() {
+    heading.textContent = text(step === 0 ? "set.language" : "pal.title");
+    dialog.setAttribute("aria-label", heading.textContent);
+    background.replaceChildren(
+      node("h2", text("lib.empty.title")),
+      node("p", text("lib.empty.hint")),
+    );
+    const controls = node("div", undefined, "onboarding-controls");
+    const back = icon(text("common.back"), "←", () => {
+      step--;
+      draw();
+      body.querySelector<HTMLInputElement>("input:checked")?.focus();
+    });
+    back.disabled = step === 0;
+    const dots = node("span", step === 0 ? "● ○" : "○ ●");
+    dots.setAttribute("aria-hidden", "true");
+    const next = icon(
+      text(step === 0 ? "common.next" : "common.done"),
+      step === 0 ? "→" : "✓",
+      () => {
+        if (step === 0) {
+          step++;
+          draw();
+        } else {
+          localStorage.setItem("pagepace.language", language);
+          localStorage.setItem("pagepace.theme", selectedTheme.id);
+          localStorage.setItem("pagepace.onboarded", "true");
+          dialog.close();
+        }
+      },
+      "icon primary",
+    );
+    const options =
+      step === 0
+        ? languages("onboarding-language", (value) => {
+            language = value;
+            applyLanguage();
+            draw();
+            body.querySelector<HTMLInputElement>("input:checked")?.focus();
+          })
+        : palette("onboarding-theme", applyTheme);
+    controls.append(back, dots, next);
+    body.replaceChildren(options, controls);
+  }
+
+  draw();
+  dialog.showModal();
+  return new Promise<void>((resolve) =>
+    dialog.addEventListener(
+      "close",
+      () => {
+        background.remove();
+        resolve();
+      },
+      { once: true },
+    ),
+  );
+}
+
+function preference(label: string, checked: boolean, change: (value: boolean) => void) {
+  const input = node("input");
+  input.type = "checkbox";
+  input.checked = checked;
+  input.addEventListener("change", () => change(input.checked));
+  const wrapper = node("label", undefined, "preference");
+  wrapper.append(node("span", label), input);
+  return wrapper;
+}
+
+async function start(container: HTMLElement) {
+  applyLanguage();
+  applyTheme(selectedTheme);
+  root.classList.toggle(
+    "reduce-effects",
+    localStorage.getItem("pagepace.reduceEffects") === "true",
+  );
+  const home = node("div");
+  const settings = node("section", undefined, "settings");
+  settings.hidden = true;
+  container.append(home, settings);
+  if (localStorage.getItem("pagepace.onboarded") !== "true") await firstUse(home);
+  const ask = () => localStorage.getItem("pagepace.askTitle") !== "false";
+  let tags: (() => Promise<void>) | undefined;
+  if (Capacitor.getPlatform() === "android") {
+    try {
+      const { mountPdfImport } = await import("./library/import-android");
+      ({ manageTags: tags } = await mountPdfImport(home, text, ask));
+    } catch (error) {
+      console.error("Could not open local library", error);
+      home.append(node("p", text("catalog.openFailed")));
+    }
+  } else {
+    home.append(node("h1", text("app.name")), node("h2", text("lib.empty.title")));
+  }
+
+  const settingsIssue = node("p");
+  settingsIssue.setAttribute("role", "alert");
+  const manage = button(text("tags.manage"), () => {
+    void tags?.().catch(() => {
+      settingsIssue.textContent = text("catalog.openFailed");
+    });
   });
-  label.append(radio, text(theme.label));
-  selector.append(label);
-}
-applyTheme(selectedTheme);
+  manage.disabled = !tags;
+  settings.append(
+    node("h1", text("nav.settings")),
+    node("h2", text("set.group.library")),
+    preference(text("set.askTitle"), ask(), (value) =>
+      localStorage.setItem("pagepace.askTitle", String(value)),
+    ),
+    manage,
+    settingsIssue,
+    node("h2", text("set.group.appearance")),
+    button(text("pal.title"), () => {
+      const { dialog, body } = modal(text("pal.title"));
+      body.append(
+        palette("settings-theme", (theme) => {
+          applyTheme(theme);
+          localStorage.setItem("pagepace.theme", theme.id);
+        }),
+        button(text("common.done"), () => dialog.close()),
+      );
+      dialog.showModal();
+    }),
+    preference(text("set.reduce"), root.classList.contains("reduce-effects"), (value) => {
+      root.classList.toggle("reduce-effects", value);
+      localStorage.setItem("pagepace.reduceEffects", String(value));
+    }),
+    node("p", text("set.reduce.hint")),
+    node("h2", text("set.group.app")),
+    button(text("set.language"), () => {
+      const { dialog, body } = modal(text("set.language"));
+      body.append(
+        languages("settings-language", (value) => {
+          localStorage.setItem("pagepace.language", value);
+        }),
+        button(text("common.done"), () => dialog.close()),
+      );
+      dialog.addEventListener(
+        "close",
+        () => {
+          if (language !== localStorage.getItem("pagepace.language")) location.reload();
+        },
+        { once: true },
+      );
+      dialog.showModal();
+    }),
+  );
 
-if (Capacitor.getPlatform() === "android") {
-  void import("./library/import-android")
-    .then(({ mountPdfImport }) => mountPdfImport(element("main"), text))
-    .catch((error: unknown) => console.error("Could not start PDF import", error));
+  const nav = node("nav", undefined, "app-nav");
+  const homeTab = button(text("nav.home"), () => show(false));
+  const notesTab = button(text("nav.notes"));
+  notesTab.disabled = true;
+  const settingsTab = button(text("nav.settings"), () => show(true));
+  function show(openSettings: boolean) {
+    home.hidden = openSettings;
+    settings.hidden = !openSettings;
+    homeTab.setAttribute("aria-pressed", String(!openSettings));
+    settingsTab.setAttribute("aria-pressed", String(openSettings));
+  }
+  nav.append(homeTab, notesTab, settingsTab);
+  container.append(nav);
+  show(false);
 }
+
+void start(main);

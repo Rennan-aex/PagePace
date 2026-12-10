@@ -35,7 +35,7 @@ export async function extractPrivatePdf(
       const request: ExtractionRequest = {
         url: Capacitor.convertFileSrc(uri),
         sha256: record.id,
-        fileName: `${record.title}.pdf`,
+        fileName: record.fileName ?? `${record.title}.pdf`,
       };
       worker.postMessage(request);
     });

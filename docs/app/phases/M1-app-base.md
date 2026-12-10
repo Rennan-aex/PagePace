@@ -64,7 +64,7 @@
 - [x] Medição no Redmi: 3.561 ms de extração (36,0 ms/página), pico amostrado de 319,4 MB (311.921 KiB de PSS do app e do renderizador WebView, 25 amostras). O pico ficou acima de 300 MB (A-045). Medição com rolagem fica em M3.
 
 ### M1-T05 · Primeiro uso e catálogo
-- **Status:** `todo`
+- **Status:** `done`
 - **Requisitos:** A-021–A-025.
 - **Objetivo:** Organizar livros importados e achar um título na biblioteca.
 - **Entradas / dependências:** M1-T04; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§1–6; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§3–4. Aplicar [DESIGN.md](../DESIGN.md).
@@ -72,6 +72,9 @@
 - **Aceite (verificável):** Busca encontra título, autor e tag. Selecionar duas tags exige ambas. Remover um livro libera seus arquivos locais.
 - **Fora de escopo:** Modos de leitura e OCR.
 - **Testes:** Testes de busca, filtros e exclusão. Checklist de primeiro uso e renomear no celular.
+- [x] Busca por título, autor e tag. Duas tags exigem ambas. Busca e filtro permanecem ao fechar o painel.
+- [x] Primeiro uso aplica as paletas e só aparece uma vez. Metadados editados sobrevivem à reabertura.
+- [x] Excluir e cancelar importação removem a cópia privada e os caches. Os PDFs de origem continuam no aparelho.
 
 ## Checklist manual do PO ao fim da fase
 

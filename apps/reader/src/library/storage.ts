@@ -6,16 +6,35 @@ export interface BookRecord {
   author: string | null;
   pageCount: number;
   pdfPath: string;
+  fileName?: string;
+}
+
+export interface CatalogBook extends BookRecord {
+  addedAt: number;
+  tagIds: number[];
+  progress: number;
+}
+
+export interface Tag {
+  id: number;
+  name: string;
 }
 
 export interface LibraryStorage {
-  list(): Promise<BookRecord[]>;
+  list(): Promise<CatalogBook[]>;
   read(id: string): Promise<{ record: BookRecord; book: Book | null } | null>;
   save(record: BookRecord, book?: Book): Promise<void>;
+  edit(id: string, edit: Pick<CatalogBook, "title" | "author" | "tagIds">): Promise<void>;
+  remove(id: string): Promise<void>;
+  finishRemovals(): Promise<void>;
+  listTags(): Promise<Tag[]>;
+  saveTag(name: string, id?: number): Promise<void>;
+  removeTag(id: number): Promise<void>;
 }
 
 type CacheSlot = 0 | 1;
-type BookRow = BookRecord & { cacheSlot: CacheSlot | null };
+type BookRow = BookRecord & { cacheSlot: CacheSlot | null; deleting: number };
+type CatalogRow = BookRecord & Omit<CatalogBook, "tagIds"> & { tagIds: string };
 type SqlValue = string | number | null;
 type LibraryDatabase = {
   query(sql: string, values?: SqlValue[]): Promise<{ values?: unknown[] }>;
@@ -24,6 +43,7 @@ type LibraryDatabase = {
 type BookCache = {
   read(path: string): Promise<string>;
   write(path: string, contents: string): Promise<void>;
+  remove(path: string): Promise<void>;
 };
 
 export const libraryMigrations = [
@@ -40,7 +60,39 @@ export const libraryMigrations = [
       );`,
     ],
   },
+  {
+    toVersion: 2,
+    statements: [
+      "ALTER TABLE library_books ADD COLUMN fileName TEXT;",
+      "ALTER TABLE library_books ADD COLUMN addedAt INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE library_books ADD COLUMN tagIds TEXT NOT NULL DEFAULT '[]';",
+      "ALTER TABLE library_books ADD COLUMN progress INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE library_books ADD COLUMN edited INTEGER NOT NULL DEFAULT 0;",
+      "ALTER TABLE library_books ADD COLUMN deleting INTEGER NOT NULL DEFAULT 0;",
+      `CREATE TABLE library_tags (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        normalizedName TEXT NOT NULL UNIQUE
+      );`,
+    ],
+  },
+  {
+    toVersion: 3,
+    statements: [
+      `CREATE TRIGGER library_remove_tag AFTER DELETE ON library_tags
+        BEGIN
+          UPDATE library_books
+          SET tagIds = (SELECT json_group_array(value) FROM json_each(tagIds) WHERE value <> OLD.id)
+          WHERE EXISTS (SELECT 1 FROM json_each(tagIds) WHERE value = OLD.id);
+        END;`,
+    ],
+  },
 ];
+
+function withFileName<T extends { fileName?: string | null }>(row: T): T {
+  if (row.fileName === null) delete row.fileName;
+  return row;
+}
 
 function cachePath(id: string, slot: CacheSlot): string {
   return `books/${id}.${slot}.json`;
@@ -57,35 +109,48 @@ export function createLibraryStorage(db: LibraryDatabase, cache: BookCache): Lib
 
   async function find(id: string): Promise<BookRow | undefined> {
     const result = await db.query(
-      "SELECT id, title, author, pageCount, pdfPath, cacheSlot FROM library_books WHERE id = ?;",
+      "SELECT id, title, author, pageCount, pdfPath, fileName, cacheSlot, deleting FROM library_books WHERE id = ?;",
       [id],
     );
     return result.values?.[0] as BookRow | undefined;
+  }
+
+  async function removeFiles({ id, pdfPath }: Pick<BookRecord, "id" | "pdfPath">) {
+    await cache.remove(cachePath(id, 0));
+    await cache.remove(cachePath(id, 1));
+    await cache.remove(pdfPath);
+    await db.run("DELETE FROM library_books WHERE id = ? AND deleting = 1;", [id]);
   }
 
   return {
     list: () =>
       serialize(async () => {
         const result = await db.query(
-          "SELECT id, title, author, pageCount, pdfPath FROM library_books ORDER BY id;",
+          `SELECT id, title, author, pageCount, pdfPath, fileName, addedAt, tagIds, progress
+           FROM library_books WHERE deleting = 0 ORDER BY addedAt DESC, rowid DESC;`,
         );
-        return (result.values ?? []) as BookRecord[];
+        return ((result.values ?? []) as CatalogRow[]).map(({ tagIds, ...row }) => ({
+          ...withFileName(row),
+          tagIds: JSON.parse(tagIds) as number[],
+        }));
       }),
     read: (id) =>
       serialize(async () => {
         const row = await find(sha256Schema.parse(id));
-        if (!row) return null;
-        const { cacheSlot, ...record } = row;
+        if (!row || row.deleting) return null;
+        const { cacheSlot, deleting: _, ...raw } = row;
+        const record = withFileName(raw);
         if (cacheSlot === null) return { record, book: null };
 
         const book = parseBook(JSON.parse(await cache.read(cachePath(record.id, cacheSlot))));
         if (book.id !== record.id) throw new Error("Cached Book has a different id");
         return { record, book };
       }),
-    save: ({ id, title, author, pageCount, pdfPath }, book) =>
+    save: ({ id, title, author, pageCount, pdfPath, fileName }, book) =>
       serialize(async () => {
         sha256Schema.parse(id);
         const previous = await find(id);
+        if (previous?.deleting) throw new Error("Book removal is pending");
         let slot = previous?.cacheSlot ?? null;
         if (book !== undefined) {
           const validated = parseBook(book);
@@ -95,16 +160,77 @@ export function createLibraryStorage(db: LibraryDatabase, cache: BookCache): Lib
           await cache.write(cachePath(id, slot), JSON.stringify(validated));
         }
         await db.run(
-          `INSERT INTO library_books (id, title, author, pageCount, pdfPath, cacheSlot)
-           VALUES (?, ?, ?, ?, ?, ?)
+          `INSERT INTO library_books (id, title, author, pageCount, pdfPath, cacheSlot, fileName, addedAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, unixepoch())
            ON CONFLICT(id) DO UPDATE SET
-             title = excluded.title,
-             author = excluded.author,
+             title = CASE WHEN edited = 0 OR ? = 0 THEN excluded.title ELSE title END,
+             author = CASE WHEN edited = 0 OR ? = 0 THEN excluded.author ELSE author END,
              pageCount = excluded.pageCount,
              pdfPath = excluded.pdfPath,
+             fileName = COALESCE(excluded.fileName, fileName),
              cacheSlot = excluded.cacheSlot;`,
-          [id, title, author, pageCount, pdfPath, slot],
+          [
+            id,
+            title,
+            author,
+            pageCount,
+            pdfPath,
+            slot,
+            fileName ?? null,
+            Number(!!book),
+            Number(!!book),
+          ],
         );
+      }),
+    edit: (id, { title, author, tagIds }) =>
+      serialize(async () => {
+        await db.run(
+          "UPDATE library_books SET title = ?, author = ?, tagIds = ?, edited = 1 WHERE id = ? AND deleting = 0;",
+          [title, author, JSON.stringify(tagIds), sha256Schema.parse(id)],
+        );
+      }),
+    remove: (id) =>
+      serialize(async () => {
+        const row = await find(sha256Schema.parse(id));
+        if (!row) return;
+        await db.run("UPDATE library_books SET deleting = 1 WHERE id = ?;", [id]);
+        await removeFiles(row);
+      }),
+    finishRemovals: () =>
+      serialize(async () => {
+        const { values } = await db.query(
+          "SELECT id, pdfPath FROM library_books WHERE deleting = 1;",
+        );
+        for (const row of (values ?? []) as Pick<BookRecord, "id" | "pdfPath">[]) {
+          await removeFiles(row);
+        }
+      }),
+    listTags: () =>
+      serialize(async () => {
+        const result = await db.query("SELECT id, name FROM library_tags ORDER BY id;");
+        return (result.values ?? []) as Tag[];
+      }),
+    saveTag: (name, id) =>
+      serialize(async () => {
+        const trimmed = name.trim();
+        if (!trimmed) return;
+        const normalized = trimmed.normalize("NFC").toLowerCase();
+        if (id === undefined) {
+          await db.run("INSERT INTO library_tags (name, normalizedName) VALUES (?, ?);", [
+            trimmed,
+            normalized,
+          ]);
+        } else {
+          await db.run("UPDATE library_tags SET name = ?, normalizedName = ? WHERE id = ?;", [
+            trimmed,
+            normalized,
+            id,
+          ]);
+        }
+      }),
+    removeTag: (id) =>
+      serialize(async () => {
+        await db.run("DELETE FROM library_tags WHERE id = ?;", [id]);
       }),
   };
 }
