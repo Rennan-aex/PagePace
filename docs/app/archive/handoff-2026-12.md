@@ -113,3 +113,6 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-09 · M1-T05.** Catálogo, primeiro uso, busca e tags chegaram à biblioteca Android.
   Redmi confirmou a revisão do título após reabrir, a combinação de tags e a exclusão das cópias e dos caches.
   Próximo passo: revisar o PR da biblioteca antes de M2-T01.
+
+- **2026-12-10 · Excluir.** Quadro 11: janela mais estreita, corpo em `--ink2`, botões lado a lado e foco em Cancelar (A-079).
+  Conferido no Redmi em quatro temas, inglês e efeitos reduzidos; Cancelar preserva, Excluir remove. Próximo passo: lista de Configurações.
