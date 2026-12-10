@@ -1,13 +1,14 @@
 # STATE: app
 
 - **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** continuar a primeira rodada visual da M1 por Reduzir efeitos (quadro 12). Encerrar ao terminar esse item.
-  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md` §5 e o print `configuracoes-reduzir-efeitos.png` em `.pagepace-cache/prints/`.
-  - **Primeiro passo:** ligar Reduzir efeitos no Redmi e capturar biblioteca, diálogos e Configurações.
-  - **Aceite:** cor chapada, sem curvas, listras e ruído, desfoque dos diálogos mantido, persistência ao reabrir; repetir em Meia-noite.
+- **Próxima tarefa:** continuar a primeira rodada visual da M1 por Gerenciar tags (quadro 92). Encerrar ao terminar esse item.
+  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `TELAS-notas-config.md` §4 e o print `gerenciar-tags.png` em `.pagepace-cache/prints/`.
+  - **Primeiro passo:** abrir Configurações > Gerenciar tags no Redmi e capturar a lista, criar, renomear e excluir.
+  - **Aceite:** contagem de livros, ícones de editar e excluir, Nova tag e retorno à navegação; excluir uma tag com livro mantém o livro; quatro temas e efeitos reduzidos.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **Rodada visual · Configurações:** branch `codex/settings-list-visual`. Quadros 10, 43, 49, 55 e 61: cabeçalho com curvas, grupos em cartão, interruptores 52x30 e barra inferior com ícones (A-080). Conferido no Redmi em quatro temas, inglês e efeitos reduzidos; Perguntar o título desligado importa direto, ligado abre a janela Título. PR aguardando o visto do PO. Faltam 3 de 20 itens.
+- **Rodada visual · Reduzir efeitos:** branch `codex/reduce-effects-visual`, só documentação. Quadro 12 conferido no Redmi: sem curvas, listras, ruído nem gradiente na biblioteca, busca, menu e sete diálogos; desfoque mantido; persiste ao reabrir; Meia-noite conferida. Faltam 2 de 20 itens (Gerenciar tags e Abertura do sistema).
+- **Rodada visual · Configurações:** PR #79 integrado (`463c460`). Quadros 10, 43, 49, 55 e 61 conferidos no Redmi (A-080).
 - **Rodada visual · Excluir:** PR #78 integrado (`aa67c2e`). Quadro 11 conferido no Redmi (A-079).
 - **Rodada visual · Tags do livro:** PR #77 integrado (`01eeb59`). Quadro 91 conferido no Redmi (A-078).
 - **Rodada visual · Detalhes:** PR #76 integrado (`dd65276`). Quadro 13: linhas de 38 dp na ordem do quadro, valor à direita, Tamanho novo e marquee no valor longo (A-077). Conferido no Redmi em quatro temas, inglês e efeitos reduzidos; tocar numa tag filtra.
@@ -41,8 +42,8 @@
 
 ## Log
 
+- **2026-12-10 · Reduzir efeitos.** Quadro 12 conferido no Redmi sem mudança de código: cor chapada, sem curvas, listras e ruído, desfoque dos diálogos mantido.
+  Persistência ao reabrir e Meia-noite conferidas. Próximo passo: Gerenciar tags.
+
 - **2026-12-10 · Configurações.** Quadros 10, 43, 49, 55 e 61: cabeçalho, grupos em cartão, interruptores e barra inferior (A-080).
   Conferido no Redmi em quatro temas, inglês e efeitos reduzidos; o interruptor do título funciona nos dois estados. Próximo passo: Reduzir efeitos.
-
-- **2026-12-10 · Excluir.** Quadro 11: janela mais estreita, corpo em `--ink2`, botões lado a lado e foco em Cancelar (A-079).
-  Conferido no Redmi em quatro temas, inglês e efeitos reduzidos; Cancelar preserva, Excluir remove. Próximo passo: lista de Configurações.
