@@ -61,3 +61,7 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 - **2026-12-08 · M0-D3.** PO escolheu guardar uma cópia local do PDF (1A).
   A-056 e o relatório registram espaço, riscos de acesso e tratamento de falhas. Pergunta 13 respondida.
   PR #57 integrado em `425eadc`. A etapa seguinte foi M0-ARQ.
+
+- **2026-12-08 · M0-ARQ.** Arquitetura A-057/A-058, fases M1–M6 e README concluídos.
+  O PO aprovou os planos M1–M6 no PR #58.
+  Próxima tarefa M1-T01, depois da integração de M0-ARQ.

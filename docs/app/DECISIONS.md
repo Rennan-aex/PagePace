@@ -176,3 +176,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Prolongar a segunda abertura ou exibir a primeira tela assim que estiver pronta.
 **Decisão** Manter a abertura do Android e retirar a tela própria, conforme orientação do PO.
 **Consequências** O fundo do sistema pode aparecer brevemente na transição. A-030 continua valendo para o ícone e a abertura do Android.
+
+### A-061 · Publicação local do conteúdo do livro · aceita · 2026-12-09
+
+**Contexto** M1-T02 aplica A-031 e A-056. O S-A5 mediu custo alto ao ler o `Book` pela ponte do SQLite.
+**Alternativas** Guardar o conteúdo no banco ou usar arquivos privados e publicar no banco só a referência ao arquivo concluído.
+**Decisão** Usar SQLite 8.1.1 conforme A-044, `@pagepace/schema` do workspace (MIT, roda no WebView) e `@capacitor/filesystem` 9.0.0 ([MIT e compatível com Capacitor 9](https://github.com/ionic-team/capacitor-filesystem/releases/tag/v9.0.0), 436.184 bytes no npm descompactado), via ponte do WebView no Android.
+**Consequências** A escrita alterna entre dois arquivos privados por livro. Só um fica visível pelo registro, que é atualizado após a escrita voltar com sucesso. A fila do armazenamento protege leituras simultâneas. Arquivos da versão anterior ou incompleta podem ocupar o segundo espaço até a próxima escrita. O app desativa o backup automático da biblioteca no Android.

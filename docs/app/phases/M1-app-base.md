@@ -24,7 +24,7 @@
   - [x] `pnpm verify`, incluindo `pnpm check:design`, e `pnpm eval --ci` passaram.
 
 ### M1-T02 · Persistência da biblioteca
-- **Status:** `todo`
+- **Status:** `done`
 - **Requisitos:** A-031, A-056.
 - **Objetivo:** Salvar o registro do livro e publicar seu cache local.
 - **Entradas / dependências:** M1-T01, S-A5; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§4–5. Aplicar [DESIGN.md](../DESIGN.md).
@@ -32,6 +32,10 @@
 - **Aceite (verificável):** Registro e Book sobrevivem à reabertura. Falha de escrita mantém os dados anteriores consistentes.
 - **Fora de escopo:** Interface de busca e OCR.
 - **Testes:** Integração com banco vazio/reaberto e falhas injetadas. Conferência no Redmi.
+- **Validação:**
+  - [x] O banco vazio foi migrado. O registro e o `Book` reaparecem ao reabrir.
+  - [x] Falhas de arquivo e SQLite preservam a versão anterior nos testes de integração.
+  - [x] No Redmi, o registro e o conteúdo sintético reapareceram após encerrar o processo e reabrir, mesmo após uma atualização rejeitada pelo SQLite.
 
 ### M1-T03 · Receber e copiar PDFs
 - **Status:** `todo`
