@@ -26,6 +26,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | **Biblioteca** | | |
 | `lib.count` | Coleção · {n} documentos | Collection · {n} documents |
 | `lib.countOne` | Coleção · 1 documento | Collection · 1 document |
+| `lib.countEmpty` | Coleção · vazia | Collection · empty |
 | `lib.filtered` | {n} de {m} · Limpar | {n} of {m} · Clear |
 | `lib.add` | Adicionar PDF | Add PDF |
 | `lib.searchBtn` | Buscar e filtrar | Search and filter |

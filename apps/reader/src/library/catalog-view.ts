@@ -1,4 +1,5 @@
-import { actions, button, field, icon, modal, node, popover, type Text } from "../ui";
+import { actions, button, field, icon, modal, node, popover, type Text, vectorIcon } from "../ui";
+import { libraryDocumentIcon, libraryTopography } from "./artwork";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
 import type { BookRecord, CatalogBook, LibraryStorage, Tag } from "./storage";
@@ -20,7 +21,15 @@ export function mountCatalog(
   const locale = document.documentElement.lang;
   const number = new Intl.NumberFormat(locale);
   const header = node("header", undefined, "library-header");
-  const counts = node("p");
+  const ornament = node("div", undefined, "empty-library-ornament");
+  const stripes = vectorIcon("M0 188L390 104M0 641L390 683", "0 0 390 844");
+  stripes.setAttribute("preserveAspectRatio", "none");
+  stripes.classList.add("library-stripes");
+  ornament.hidden = true;
+  ornament.append(libraryTopography(), stripes);
+  const arrow = vectorIcon("M6 54C10 30 30 18 56 10M42 6l16 4-8 14", "0 0 64 60");
+  arrow.classList.add("library-add-arrow");
+  const counts = node("p", undefined, "library-count");
   const clear = button("", clearFilters, "clear-filter");
   const searchButton = icon(text("lib.searchBtn"), "⌕", () => setSearchOpen(panel.hidden === true));
   const panel = node("section", undefined, "search-panel");
@@ -45,11 +54,14 @@ export function mountCatalog(
   const chips = node("div", undefined, "chips");
   const toolbar = node("div", undefined, "search-tools");
   const list = node("div", undefined, "pdf-books");
-  const empty = message(text("lib.empty.title"), text("lib.empty.hint"));
-  empty.classList.add("library-empty");
-  const documentIcon = node("span", "▤", "empty-icon");
-  documentIcon.setAttribute("aria-hidden", "true");
-  empty.prepend(documentIcon);
+  const empty = node("div", undefined, "library-message library-empty");
+  const documentIcon = node("span", undefined, "empty-icon");
+  documentIcon.append(libraryDocumentIcon());
+  empty.append(
+    documentIcon,
+    node("h2", text("lib.empty.title"), "empty-library-title"),
+    node("p", text("lib.empty.hint"), "empty-library-hint"),
+  );
   const noResults = message(
     text("lib.noResult.title"),
     text("lib.noResult.hint"),
@@ -58,10 +70,10 @@ export function mountCatalog(
   const feedback = node("p");
   feedback.setAttribute("role", "status");
   const title = node("h1", text("app.name"));
-  header.append(title, searchButton, add, counts, clear);
+  header.append(title, searchButton, add, counts, clear, arrow);
   toolbar.append(search, sort);
   panel.append(toolbar, chips);
-  host.append(header, panel, feedback, list, empty, noResults);
+  host.append(ornament, header, panel, feedback, list, empty, noResults);
 
   const selectedTags = new Set<number>();
   const filter: CatalogFilter = { query: "", status: null, tags: selectedTags, order: "recent" };
@@ -160,21 +172,26 @@ export function mountCatalog(
 
   function render() {
     const selected = selectBooks(books, tags, filter, locale);
+    const isEmpty = books.length === 0;
     const active = Boolean(filter.query.trim() || filter.status || selectedTags.size);
-    searchButton.hidden = books.length === 0;
+    host.classList.toggle("library-is-empty", isEmpty);
+    ornament.hidden = !isEmpty;
+    searchButton.hidden = isEmpty;
     searchButton.classList.toggle("has-filters", active && panel.hidden === true);
     clear.hidden = !active;
     counts.hidden = active;
-    counts.textContent = text(books.length === 1 ? "lib.countOne" : "lib.count").replace(
-      "{n}",
-      number.format(books.length),
-    );
+    counts.textContent = isEmpty
+      ? text("lib.countEmpty")
+      : text(books.length === 1 ? "lib.countOne" : "lib.count").replace(
+          "{n}",
+          number.format(books.length),
+        );
     clear.textContent = text("lib.filtered")
       .replace("{n}", number.format(selected.length))
       .replace("{m}", number.format(books.length));
-    empty.hidden = books.length !== 0;
-    noResults.hidden = books.length === 0 || selected.length !== 0;
-    if (!books.length) {
+    empty.hidden = !isEmpty;
+    noResults.hidden = isEmpty || selected.length !== 0;
+    if (isEmpty) {
       panel.hidden = true;
       searchButton.setAttribute("aria-expanded", "false");
     }

@@ -220,3 +220,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Fechar ao tocar em uma opção ou conservar o fluxo da M1 com fechamento explícito.
 **Decisão** Conservar Pronto em Configurações. Assim é possível experimentar várias paletas com o diálogo aberto. Os quadros 5 e 6 orientam os dois passos do primeiro uso.
 **Consequências** O cartão de Configurações fica mais alto que o da referência estática. A troca de idioma continua a atualizar os rótulos ao fechar, e a paleta muda na hora.
+
+### A-067 · Foco de teclado nos diálogos de escolha · aceita · 2026-12-10
+
+**Contexto** Ao abrir o diálogo de idioma, a opção selecionada podia exibir um segundo anel por receber também o foco do teclado.
+**Alternativas** Marcar o foco na bolinha ou na linha tocável da opção.
+**Decisão** Abrir o diálogo com foco no título. Quando o teclado alcança uma opção, desenhar o contorno de foco na linha inteira. O círculo continua indicando a seleção.
+**Consequências** Idioma e paleta seguem o mesmo padrão no primeiro uso e em Configurações.

@@ -3,6 +3,10 @@
 Entradas já concluídas tiradas de `docs/app/STATE.md` em 2026-12-06 para caber no orçamento
 de 8 KB. O histórico completo está no git (commits e PRs).
 
+- **2026-12-09 · M1-T06.** Inventário, reaproveitamento dos elementos e primeira rodada por tela publicados na documentação.
+  Conferidos no navegador, via capturas, os diálogos de idioma e paleta.
+  Próximo passo: colocar o app e as referências lado a lado no Redmi, começando por esses diálogos.
+
 - **2026-12-09 · Planejamento visual.** Opção A registrada na A-065. A etapa M1-T06 indica quando entra cada rodada.
   A biblioteca vem primeiro. O protótipo é a referência para telas desenhadas e pode fornecer ícones e o SVG topográfico.
   Próximo passo: conferir o protótipo no navegador e detalhar a primeira rodada na M1-T06.

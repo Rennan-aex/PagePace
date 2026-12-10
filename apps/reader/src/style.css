@@ -117,7 +117,9 @@ button[aria-pressed="true"],
 }
 
 :root:not(.t-meia, .reduce-effects)
-  :is(.library-header, .library-message):not(:where(.first-use-background *))::before {
+  :is(.library-header, .library-message):not(
+    :where(.first-use-background *, .library-is-empty *)
+  )::before {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -240,6 +242,71 @@ input[type="radio"] {
   color: var(--ink2);
 }
 
+.library-is-empty .library-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title add" "count add";
+  row-gap: var(--s1);
+  margin-inline: var(--s1);
+  margin-block-end: 0;
+  padding-block-start: var(--s1);
+  padding-block-end: var(--s4);
+  border-block-end: 1px solid var(--amber);
+}
+
+.library-is-empty .library-header h1 {
+  grid-area: title;
+}
+
+.library-is-empty .library-count {
+  grid-area: count;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+:where(.library-is-empty) .library-header .primary {
+  grid-area: add;
+  border: 0;
+  border-radius: 50%;
+  background-repeat: no-repeat;
+}
+
+.library-add-arrow {
+  display: none;
+}
+
+.library-is-empty .library-add-arrow {
+  position: absolute;
+  inset-block-start: 48px;
+  inset-inline-end: 40px;
+  display: block;
+  inline-size: 64px;
+  block-size: 60px;
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.library-empty {
+  min-block-size: 0;
+  margin-block-start: clamp(var(--s6), 18dvh, 156px);
+  padding-block: 0;
+}
+
+.empty-library-title {
+  font-size: 1.5rem;
+}
+
+.empty-library-hint {
+  max-inline-size: 32ch;
+  margin-block: var(--s2) 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 .book-card {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) auto;
@@ -287,8 +354,24 @@ input[type="radio"] {
   font-size: 1.5rem;
 }
 
-:root:not(.t-meia, .reduce-effects)
-  :is(.library-empty, .first-use-background .library-message)::after {
+.library-empty .empty-icon {
+  inline-size: 104px;
+  block-size: 104px;
+  margin-block-end: var(--s6);
+  border-width: 1px;
+}
+
+.empty-document-glyph {
+  inline-size: 46px;
+  block-size: 46px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root:not(.t-meia, .reduce-effects) .first-use-background .library-message::after {
   position: absolute;
   z-index: -1;
   inset: 50% 0 0;
@@ -366,6 +449,58 @@ input[type="radio"] {
 .app-nav button {
   border-color: transparent;
   padding-inline: var(--s1);
+}
+
+.app-nav-glyph {
+  display: none;
+}
+
+:where(main:has(> :not([hidden]) > .library-is-empty)) > .app-nav {
+  padding-inline: 0;
+}
+
+:where(main:has(> :not([hidden]) > .library-is-empty)) > .app-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  min-block-size: 56px;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font-size: 0.75rem;
+}
+
+:where(main:has(> :not([hidden]) > .library-is-empty)) > .app-nav button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+:where(main:has(> :not([hidden]) > .library-is-empty)) > .app-nav .app-nav-glyph {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 30px;
+  border-radius: var(--r-btn);
+}
+
+:where(main:has(> :not([hidden]) > .library-is-empty))
+  > .app-nav
+  [aria-pressed="true"]
+  .app-nav-glyph {
+  background: var(--hot);
+  color: var(--on-amber);
+}
+
+.app-nav-glyph svg {
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 dialog {
@@ -545,6 +680,10 @@ dialog.popover {
   font-size: 1.5rem;
 }
 
+.choice-dialog h2:focus {
+  outline: none;
+}
+
 .choice-dialog.onboarding {
   inline-size: min(324px, calc(100% - 2 * var(--s4)));
   padding-block-end: var(--s5);
@@ -579,7 +718,7 @@ dialog.popover {
   font-weight: 600;
 }
 
-.choice-dialog:not(.onboarding) .language-options .radio-option {
+:where(.choice-dialog:not(.onboarding) .language-options) .radio-option {
   min-block-size: calc(var(--tap) + var(--s4));
 }
 
@@ -597,6 +736,16 @@ dialog.popover {
   background: var(--hot);
 }
 
+.radio-option input:focus-visible {
+  outline: none;
+}
+
+.radio-option:has(input:focus-visible) {
+  border-radius: var(--s1);
+  outline: 2px solid var(--amber-ink);
+  outline-offset: -2px;
+}
+
 .language-code {
   flex: none;
   margin-inline-start: auto;
@@ -606,7 +755,8 @@ dialog.popover {
   min-block-size: 64dvh;
 }
 
-.first-use-topography {
+.library-topography,
+.library-stripes {
   position: fixed;
   inset: 0;
   inline-size: 100%;
@@ -614,7 +764,17 @@ dialog.popover {
   pointer-events: none;
 }
 
-:root:is(.t-meia, .reduce-effects) .first-use-topography {
+.library-stripes {
+  fill: none;
+  stroke: var(--ornA);
+  stroke-width: 1;
+}
+
+.empty-library-ornament .library-topography {
+  mask-image: linear-gradient(var(--ink) 18%, transparent 39% 60%, var(--ink) 84%);
+}
+
+:root:is(.t-meia, .reduce-effects) :is(.library-topography, .empty-library-ornament) {
   display: none;
 }
 

@@ -14,6 +14,8 @@ let db: SQLiteDBConnection | undefined;
 
 async function open(): Promise<LibraryStorage> {
   if (!db) {
+    // A WebView reload leaves the previous native SQLite connection open.
+    await connection.checkConnectionsConsistency();
     await connection.addUpgradeStatement(databaseName, libraryMigrations);
     const version = libraryMigrations.at(-1)?.toVersion ?? 1;
     db = await connection.createConnection(databaseName, false, "no-encryption", version, false);
