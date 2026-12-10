@@ -342,17 +342,23 @@ export function mountCatalog(
 
   function tagEditor(selected: Set<number>, suggestions: boolean, showCounts: boolean) {
     const editor = node("fieldset", undefined, "tag-editor");
-    editor.append(node("legend", text("tags.heading")));
+    // The title dialog shows "+ New" as the last chip; the tags dialog keeps its own button.
+    const inline = !showCounts;
+    editor.append(node("legend", text(inline ? "title.tags" : "tags.heading")));
     const options = node("div", undefined, "tag-options");
     const tagName = field(text("tags.newField"));
     tagName.wrapper.hidden = true;
     const suggestionNames = suggestions
       ? ["tag.book", "tag.article", "tag.document"].map(text)
       : [];
-    const showNew = button(text("tag.new"), () => {
-      tagName.wrapper.hidden = false;
-      tagName.input.focus();
-    });
+    const showNew = button(
+      text("tag.new"),
+      () => {
+        tagName.wrapper.hidden = false;
+        tagName.input.focus();
+      },
+      inline ? "chip" : undefined,
+    );
     const proposed = new Set<string>();
     function refreshOptions() {
       options.replaceChildren();
@@ -392,9 +398,13 @@ export function mountCatalog(
         chip.setAttribute("aria-pressed", String(proposed.has(name)));
         options.append(chip);
       }
+      if (inline) options.append(showNew);
     }
     refreshOptions();
-    editor.append(options, showNew, tagName.wrapper);
+    editor.append(options);
+    if (suggestionNames.length) editor.append(node("p", text("title.suggestions"), "dialog-note"));
+    if (!inline) editor.append(showNew);
+    editor.append(tagName.wrapper);
     return {
       editor,
       async save() {
@@ -420,7 +430,9 @@ export function mountCatalog(
     const book = (await library.list()).find((entry) => entry.id === id);
     if (!book) return;
     const editingTagsOnly = mode === "tags";
-    const { dialog, body } = modal(text(editingTagsOnly ? "tags.heading" : "title.heading"));
+    const { dialog, body, heading } = modal(
+      text(editingTagsOnly ? "tags.heading" : "title.heading"),
+    );
     const titleField = field(text("title.heading"), book.title, true);
     const author = field(text("title.author"), book.author ?? "");
     const options = tagEditor(
@@ -447,15 +459,21 @@ export function mountCatalog(
     if (!editingTagsOnly) fields.push(titleField.wrapper, author.wrapper);
     fields.push(options.editor);
     if (book.fileName && !editingTagsOnly) {
-      fields.push(node("p", text("title.file").replace("{file}", book.fileName)));
+      fields.push(node("p", text("title.file").replace("{file}", book.fileName), "dialog-note"));
     }
-    if (mode === "import") fields.push(node("p", text("title.cancelNote")));
+    if (mode === "import") fields.push(node("p", text("title.cancelNote"), "dialog-note"));
     form.prepend(...fields);
     body.append(form);
+    if (!editingTagsOnly) dialog.classList.add("title-dialog");
     const closed = new Promise<string>((resolve) => {
       dialog.addEventListener("close", () => resolve(dialog.returnValue), { once: true });
     });
     dialog.showModal();
+    if (!editingTagsOnly) {
+      // Opening on the heading keeps the keyboard closed, so the whole dialog stays visible.
+      heading.tabIndex = -1;
+      heading.focus();
+    }
     if ((await closed) !== "saved" && mode === "import") await removeBook(id);
   }
 

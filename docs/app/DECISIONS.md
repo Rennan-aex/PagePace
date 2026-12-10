@@ -269,3 +269,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Remover a borda do botão ou ajustar o preenchimento dos filtros em pixels.
 **Decisão** Pintar o gradiente a partir da borda, sem repetição. Centralizar a linha dos filtros com `align-content: center`, que acompanha o zoom de texto do Android.
 **Consequências** O botão mantém 48 dp e as reticências dos filtros continuam funcionando.
+
+### A-074 · Janela de título ao importar · aceita · 2026-12-10
+
+**Contexto** No Redmi, a janela abria com o teclado sobre os botões, rótulos simples, sugestões como botões grandes e Cancelar e Salvar empilhados. O quadro 80 mostra outra composição.
+**Alternativas** Ajustar todos os diálogos de formulário ou só a janela de título, usada na importação e em Renomear.
+**Decisão** Só a janela de título: rótulos em maiúsculas, campos em `--bg`, sugestões tracejadas de 36 dp com + Nova na mesma linha, dica de sugestões e botões lado a lado. Abre com foco no título da janela, sem teclado. Tags, Excluir e os outros diálogos ficam para os seus itens da rodada.
+**Consequências** Renomear herda o mesmo desenho (quadro 73). Cancelar, Voltar e tocar fora continuam removendo o livro importado.
