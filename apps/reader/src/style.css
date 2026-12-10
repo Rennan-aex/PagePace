@@ -79,3 +79,37 @@ input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: var(--s1);
 }
+
+.pdf-import {
+  margin-block-end: var(--s6);
+}
+
+.pdf-import button {
+  min-block-size: var(--tap);
+  padding-inline: var(--s4);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.pdf-import .pdf-import-add {
+  min-block-size: 52px;
+  border-color: transparent;
+  background: var(--hot);
+  color: var(--on-amber);
+}
+
+.pdf-import button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: var(--s1);
+}
+
+.pdf-import p {
+  margin-block: var(--s2);
+}
+
+.pdf-import p:empty {
+  display: none;
+}

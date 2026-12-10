@@ -16,7 +16,7 @@
 - **M1-T01 concluída:** APK de depuração instalado no Redmi. Abertura a frio em modo avião e quatro temas validados. Meia-noite preservada ao reabrir. `pnpm verify` e `pnpm eval --ci` verdes.
 - **M0-ARQ:** PR #58 confirmado na main em `a29b6f6`.
 - **M1-T02 concluída:** migração SQLite, cache privado do `Book` e publicação após escrita completa (A-061). Quatro testes passaram. No Redmi, o registro e o conteúdo sobreviveram à falha de atualização e ao encerramento do processo.
-- **Sessão iniciada:** M1-T02 integrada no PR #60 (`445c89f`), `pnpm verify` verde. Ligar as três entradas Android à cópia privada, publicar o registro depois da cópia e testar falha, cancelamento e reabertura no Redmi.
+- **M1-T03 em andamento:** M1-T02 integrada no PR #60 (`445c89f`). Seletor e comandos Android ligados à cópia em blocos e ao SQLite (A-062). APK compila, testes Android de limpeza passaram e `pnpm eval --ci` ficou verde. Próximo: validar as três entradas e a cópia privada no Redmi.
 - **M2:** pausa com contexto e trilha interativa (A-050); **M3:** integrar visualizador Kotlin, revisar compatibilidade/isolamento e repetir extração com rolagem (A-042/A-043/A-045); **M4:** decidir OCR em lote após as medições (pergunta 17).
 - **M5:** programa local no Windows, Tauri é o primeiro candidato (A-053); **M6:** voz padrão do Android (A-055).
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).

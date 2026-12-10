@@ -183,3 +183,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Guardar o conteúdo no banco ou usar arquivos privados e publicar no banco só a referência ao arquivo concluído.
 **Decisão** Usar SQLite 8.1.1 conforme A-044, `@pagepace/schema` do workspace (MIT, roda no WebView) e `@capacitor/filesystem` 9.0.0 ([MIT e compatível com Capacitor 9](https://github.com/ionic-team/capacitor-filesystem/releases/tag/v9.0.0), 436.184 bytes no npm descompactado), via ponte do WebView no Android.
 **Consequências** A escrita alterna entre dois arquivos privados por livro. Só um fica visível pelo registro, que é atualizado após a escrita voltar com sucesso. A fila do armazenamento protege leituras simultâneas. Arquivos da versão anterior ou incompleta podem ocupar o segundo espaço até a próxima escrita. O app desativa o backup automático da biblioteca no Android.
+
+### A-062 · Cópia Android em blocos e publicação por hash · aceita · 2026-12-09
+
+**Contexto** M1-T03 aplica A-052 e A-056 para receber permissões temporárias do seletor e dos comandos de outros apps.
+**Alternativas** Transportar todos os bytes pela ponte do WebView ou copiar em blocos no Android e transportar só o resultado.
+**Decisão** Um plugin Capacitor copia na pasta privada, calcula SHA-256 durante a escrita e renomeia a cópia temporária ao concluir. O TypeScript registra o caminho relativo no SQLite depois da cópia. O mesmo hash preserva o registro existente.
+**Consequências** Falha e cancelamento descartam os dados parciais. Uma parada entre a renomeação e o registro pode deixar uma cópia inteira que será reaproveitada na próxima importação do mesmo PDF. A etapa seguinte completa autor e páginas no mesmo registro.

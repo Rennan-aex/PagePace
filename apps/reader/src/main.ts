@@ -1,6 +1,7 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
+import type { ImportText } from "./library/import-android";
 import "./style.css";
 
 const themes = [
@@ -11,7 +12,7 @@ const themes = [
 ] as const;
 
 type Theme = (typeof themes)[number];
-type TextKey = Theme["label"] | "app.name" | "pal.title";
+type TextKey = Theme["label"] | "app.name" | "pal.title" | ImportText;
 
 const language = navigator.language.toLowerCase().startsWith("en") ? "en" : "pt-BR";
 const texts = new Map<string, string>();
@@ -73,4 +74,7 @@ if (Capacitor.getPlatform() === "android") {
   void import("./library/android")
     .then(({ openAndroidLibrary }) => openAndroidLibrary())
     .catch((error: unknown) => console.error("Could not open the local library", error));
+  void import("./library/import-android")
+    .then(({ mountPdfImport }) => mountPdfImport(element("main"), text))
+    .catch((error: unknown) => console.error("Could not start PDF import", error));
 }

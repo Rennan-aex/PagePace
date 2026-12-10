@@ -52,6 +52,12 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `toast.wait` | Aguarde um momento | Please wait a moment |
 | `toast.duplicate` | Este livro já está na biblioteca | This book is already in your library |
 | `toast.added` | {n} livros adicionados | {n} books added |
+| `import.addedOne` | 1 livro adicionado | 1 book added |
+| `import.copying` | Guardando PDF… | Saving PDF… |
+| `import.cancelled` | Importação cancelada | Import cancelled |
+| `import.failed` | Não foi possível guardar o PDF. Tente de novo. | Could not save the PDF. Try again. |
+| `import.noSpace` | Não há espaço para guardar o PDF. | There is not enough space to save the PDF. |
+| `import.untitled` | Sem título | Untitled |
 | `toast.noteDeleted` | Nota excluída | Note deleted |
 | `toast.highlightDeleted` | Destaque excluído | Highlight deleted |
 | `pwd.title` | PDF protegido | Protected PDF |
