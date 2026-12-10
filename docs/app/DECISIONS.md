@@ -283,3 +283,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Copiar as linhas de 44 dp do quadro 7 ou manter os alvos de 48 dp do menu Ordenar.
 **Decisão** Seguir o quadro 7 com alvos de 48 dp: largura 236, borda 1, cantos 16, rótulos 500 e divisor `--line` antes de Excluir. Abre 8 dp acima do fim do botão e sobe quando passaria da barra inferior. Foco no menu, como em A-072.
 **Consequências** As ações ausentes na M1 (modo, velocidade, trecho, destaques e capa) entram com o primeiro divisor quando existirem.
+
+### A-076 · Tags na janela Renomear · aceita · 2026-12-10
+
+**Contexto** No Redmi, Renomear mostrava as tags salvas como caixas de marcar em linha de 48 dp, com + Nova em outra linha. O quadro 73 mostra tags em pílulas, com + Nova no fim da mesma linha.
+**Alternativas** Pílulas também na janela Tags ou só na janela de título (importação e Renomear).
+**Decisão** Só na janela de título: tags salvas viram pílulas de 36 dp com contorno `--line` contínuo e peso 500. Selecionada = gradiente (âmbar chapado com efeitos reduzidos). Sugestões continuam tracejadas.
+**Consequências** A janela Tags mantém as caixas de marcar com contagem até o seu item da rodada (quadro 92).

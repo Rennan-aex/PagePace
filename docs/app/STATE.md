@@ -1,13 +1,14 @@
 # STATE: app
 
 - **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** continuar a primeira rodada visual da M1 por Renomear (quadro 73). Encerrar ao terminar esse item.
-  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §4.1 e `.pagepace-cache/prints/renomear.png`.
-  - **Primeiro passo:** abrir ⋮ > Renomear num cartão e capturar a janela atual no Redmi.
-  - **Aceite:** mesmo desenho de título, autor e tags do quadro 80. Salvar atualiza o cartão e o título continua ao reabrir.
+- **Próxima tarefa:** continuar a primeira rodada visual da M1 por Detalhes (quadro 13). Encerrar ao terminar esse item.
+  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md), `DESIGN.md`, Biblioteca §6 e `.pagepace-cache/prints/biblioteca-detalhes.png`.
+  - **Primeiro passo:** abrir ⋮ > Detalhes num cartão com nome de arquivo longo e capturar a janela atual no Redmi.
+  - **Aceite:** ordem e alinhamento dos campos do quadro 13, valor longo dentro do espaço e tocar numa tag aplica o filtro.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **Rodada visual · menu do livro:** branch `codex/library-book-menu`. Quadro 7 ajustado: divisor antes de Excluir, borda 1, cantos 16, largura 236 e abertura que sobe antes da barra inferior. Conferido no Redmi em quatro temas, inglês e efeitos reduzidos (A-075). PR aguardando o visto do PO. Faltam 8 de 20 itens.
+- **Rodada visual · Renomear:** branch `codex/library-rename-dialog`. Quadro 73: tags salvas em pílulas de 36 dp, selecionada em gradiente, + Nova tracejada no fim da linha. Conferido no Redmi em quatro temas, inglês e efeitos reduzidos. Salvar e reabrir mantêm título e tag (A-076). PR aguardando o visto do PO. Faltam 7 de 20 itens.
+- **Rodada visual · menu do livro:** PR #74 integrado (`9d79c92`). Quadro 7 conferido no Redmi (A-075).
 - **Rodada visual · título ao importar:** PR #73 integrado (`b6fba88`). Quadro 80 conferido no Redmi (A-074).
 - **Ajuste · busca da Biblioteca:** PR #72 integrado (`48ad3ad`). Gradiente do botão de busca e centro dos filtros (A-073).
 - **Rodada visual · menu Ordenar:** PR #71 integrado. Quadro 90 conferido no Redmi nos quatro temas e recapturado após reinstalar o APK do commit. O visto acompanha a escolha, e as três ordens reorganizam a lista e fecham o menu (A-072). Faltam 10 de 20 itens.
@@ -36,8 +37,8 @@
 
 ## Log
 
+- **2026-12-10 · Renomear.** Quadro 73: tags salvas em pílulas com contorno contínuo, selecionada em gradiente (A-076).
+  Conferido no Redmi em quatro temas, inglês, salvar e reabrir. Próximo passo: Detalhes (quadro 13).
+
 - **2026-12-10 · Menu do livro.** Quadro 7: divisor antes de Excluir, borda fina, largura 236 e ancoragem acima da barra inferior (A-075).
   Conferido no Redmi em quatro temas, inglês e efeitos reduzidos. Próximo passo: Renomear (quadro 73).
-
-- **2026-12-10 · Título ao importar.** Quadro 80: rótulos, campos, sugestões tracejadas e botões lado a lado; abre sem teclado (A-074).
-  Conferido no Redmi em quatro temas, inglês, cancelar e salvar. Próximo passo: menu do livro (quadro 7).
