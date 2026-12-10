@@ -990,6 +990,41 @@ dialog.book-popover {
   font-weight: 600;
 }
 
+/* Frame 11: a narrower card than the forms, muted body and side-by-side actions. */
+.delete-dialog {
+  inline-size: min(320px, calc(100% - 2 * var(--s6)));
+  padding: var(--s5);
+}
+
+.delete-dialog h2 {
+  margin-block-end: var(--s4);
+  font-size: 1.5rem;
+}
+
+.delete-dialog .dialog-body {
+  gap: var(--s5);
+}
+
+.delete-dialog .dialog-body > p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.delete-dialog .form-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.delete-dialog .form-actions > :not(button) {
+  grid-column: 1 / -1;
+}
+
+.delete-dialog .form-actions > button {
+  min-block-size: 52px;
+  font-weight: 600;
+}
+
 .details-dialog {
   padding: var(--s6);
 }
