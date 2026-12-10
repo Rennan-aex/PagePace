@@ -15,6 +15,7 @@ import {
 import { libraryDocumentIcon, libraryTopography } from "./artwork";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
+import { languageName, megabytes, shortDate } from "./details-format";
 import type { BookRecord, CatalogBook, LibraryStorage, Tag } from "./storage";
 
 const motionPreferences = registerPlugin<{ get(): Promise<{ reduced: boolean }> }>(
@@ -42,17 +43,6 @@ export function mountCatalog(
   const locale = document.documentElement.lang;
   const number = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, { style: "percent" });
-  const megabytes = new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit: "megabyte",
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  const dateParts = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
   const header = node("header", undefined, "library-header");
   const headerArtwork = libraryTopography(true);
   const ornament = node("div", undefined, "empty-library-ornament");
@@ -580,11 +570,11 @@ export function mountCatalog(
       ["title", book.title],
       ["author", book.author],
       ["file", book.fileName ?? saved.book?.source.fileName],
-      ["language", languageName(saved.book?.metadata.language)],
+      ["language", languageName(locale, saved.book?.metadata.language)],
       ["tags", null],
       ["pages", book.pageCount ? number.format(book.pageCount) : null],
-      ["size", size === null ? null : megabytes.format(Math.max(size / 1e6, 0.1))],
-      ["added", book.addedAt ? shortDate(book.addedAt * 1000) : null],
+      ["size", size === null ? null : megabytes(locale, size)],
+      ["added", book.addedAt ? shortDate(locale, book.addedAt * 1000) : null],
       ["progress", percent.format(book.progress / 100)],
     ];
     for (const [key, content] of rows) {
@@ -592,32 +582,12 @@ export function mountCatalog(
         if (tagValues.childElementCount) row(key, tagValues);
       } else if (content) row(key, value(content));
     }
-    body.append(details, button(text("common.close"), () => dialog.close(), "details-close"));
+    body.append(
+      details,
+      button(text("common.close"), () => dialog.close(), "details-close"),
+    );
     dialog.showModal();
     startMarquees(details);
-  }
-
-  function languageName(code: string | null | undefined) {
-    if (!code) return null;
-    try {
-      const name = new Intl.DisplayNames(locale, { type: "language" }).of(code);
-      return name ? name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) : code;
-    } catch {
-      return code;
-    }
-  }
-
-  // Frame 13 writes dates as "17 nov 2026": drop the "de" joiners and the abbreviation dot.
-  function shortDate(time: number) {
-    return dateParts
-      .formatToParts(time)
-      .map(({ type, value }) => {
-        if (type === "month") return value.replace(/\.$/, "");
-        if (type === "literal" && /^\s*(de)?\s*$/.test(value)) return " ";
-        return value;
-      })
-      .join("")
-      .trim();
   }
 
   // A value wider than its cell scrolls back and forth, so it never leaves the dialog.

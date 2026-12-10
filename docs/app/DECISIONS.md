@@ -290,3 +290,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Pílulas também na janela Tags ou só na janela de título (importação e Renomear).
 **Decisão** Só na janela de título: tags salvas viram pílulas de 36 dp com contorno `--line` contínuo e peso 500. Selecionada = gradiente (âmbar chapado com efeitos reduzidos). Sugestões continuam tracejadas.
 **Consequências** A janela Tags mantém as caixas de marcar com contagem até o seu item da rodada (quadro 92).
+
+### A-077 · Janela Detalhes do livro · aceita · 2026-12-10
+
+**Contexto** No Redmi, Detalhes empilhava rótulo e valor, sem divisores, com Arquivo depois de Adicionado e sem Tamanho. O quadro 13 mostra linhas de 38 dp com rótulo à esquerda e valor em negrito à direita.
+**Alternativas** Valor longo em várias linhas ou numa só linha com marquee (Biblioteca §6).
+**Decisão** Ordem do quadro 13: Título, Autor, Arquivo, Idioma, Tags, Páginas, Tamanho, Adicionado, Progresso. Linhas divididas por `--line`. Valor longo numa linha, indo até o fim e voltando. Com efeitos reduzidos, sem movimento: o valor quebra em linhas. Tamanho vem da cópia privada; Idioma só aparece depois da extração.
+**Consequências** Progresso mostra só a porcentagem até o leitor gravar a página atual.

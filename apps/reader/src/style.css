@@ -1017,6 +1017,7 @@ dialog.book-popover {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
+  box-sizing: border-box;
   gap: var(--s4);
   min-block-size: 38px;
   padding-block: var(--s1);
@@ -1027,7 +1028,7 @@ dialog.book-popover {
 }
 
 .book-details dt {
-  color: var(--ink2);
+  color: var(--ink);
 }
 
 .book-details dd {
@@ -1083,7 +1084,7 @@ dialog.book-popover {
   min-block-size: 36px;
   max-inline-size: 100%;
   padding: var(--s1) var(--s3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--ink);
   background: transparent;
   font-size: 0.8125rem;
   font-weight: 500;

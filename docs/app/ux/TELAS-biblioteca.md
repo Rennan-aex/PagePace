@@ -64,7 +64,7 @@ Linhas com o valor atual: Modo de leitura · Dinâmica; Velocidade · 300 ppm; T
 - Modo, Velocidade, Tamanho do trecho: diálogos curtos (radio ou campo numérico), por livro. Velocidade usa o mesmo componente da primeira abertura.
 - Tags: caixas com contagem por tag, campo "Nova tag" + Criar, botão Pronto.
 - Trocar capa: se a capa é a 1ª página, só "Escolher nova capa"; se já é outra, também "Voltar à capa padrão".
-- Detalhes: Título, Autor, Idioma, Tags (tocáveis: fecha e filtra), Páginas, Tamanho, Adicionado, Arquivo, Progresso. Valores longos usam marquee.
+- Detalhes (quadro 13): Título, Autor, Arquivo, Idioma, Tags (tocáveis: fecha e filtra), Páginas, Tamanho, Adicionado, Progresso. Valores longos usam marquee; com efeitos reduzidos, quebram em linhas (A-077).
 - Excluir: diálogo "Excluir este livro?" (remove o livro e as notas do PagePace, não desfaz), Cancelar e Excluir (vermelho chapado).
 Aceite: o texto longo nunca vaza do Detalhes; o ⋮ cabe sem encostar na barra inferior.
 
