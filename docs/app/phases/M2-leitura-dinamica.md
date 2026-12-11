@@ -8,7 +8,7 @@
 ## Tarefas
 
 ### M2-T01 · Divisão em trechos e paginação
-- **Status:** `done` (A-083; corte da página aguarda a pergunta 5)
+- **Status:** `done` (A-083)
 - **Requisitos:** A-012, A-015, A-029; pergunta 5.
 - **Objetivo:** Mapear o texto do Book aos três tipos de trecho e à página original.
 - **Entradas / dependências:** M1-T04, SEG; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §§1, 3. Aplicar [DESIGN.md](../DESIGN.md).
@@ -18,7 +18,7 @@
 - **Testes:** Teste com frase cruzando página, nota e bloco sem texto. Conferência de ordem no Redmi.
 
 ### M2-T02 · Ritmo e reprodução
-- **Status:** `todo`
+- **Status:** `done` (A-084; pesos aguardam a pergunta 4)
 - **Requisitos:** A-026, A-027, A-048, A-051; pergunta 4.
 - **Objetivo:** Exibir uma palavra por vez com ritmo proporcional.
 - **Entradas / dependências:** M2-T01, S-A7; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §§1, 4. Aplicar [DESIGN.md](../DESIGN.md).

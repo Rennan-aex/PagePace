@@ -1500,7 +1500,12 @@ input.settings-switch:checked {
 }
 
 :root:not(.reduce-effects)
-  :is(.onboarding-controls .primary, .library-no-results-action, .tag-manager-new)::before {
+  :is(
+    .onboarding-controls .primary,
+    .library-no-results-action,
+    .tag-manager-new,
+    .dyn-play
+  )::before {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -1696,4 +1701,232 @@ input.settings-switch:checked {
 
 .swatches i:nth-child(4) {
   background: var(--amber);
+}
+
+/* Dynamic reader (M2-T02, TELAS-leitor-dinamico §§1, 4; DESIGN §8). No ornament. */
+.dyn-reader {
+  --dyn-top-inset: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --dyn-bottom-inset: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.dyn-passage {
+  container-type: inline-size;
+}
+
+/* The current word (or its focus letter) keeps the horizontal center. */
+.dyn-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  font: 40px / 1.25 var(--f-read);
+  white-space: nowrap;
+}
+
+.dyn-center {
+  max-inline-size: 100cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dyn-focus .dyn-center {
+  color: var(--focus-letter);
+}
+
+.dyn-side {
+  display: flex;
+  overflow: hidden;
+}
+
+.dyn-before {
+  justify-content: flex-end;
+}
+
+.dyn-before .dyn-neighbor {
+  padding-inline-end: var(--s2);
+}
+
+.dyn-after .dyn-neighbor {
+  padding-inline-start: var(--s2);
+}
+
+.dyn-neighbor {
+  opacity: 0.1;
+}
+
+.dyn-neighbor.near {
+  opacity: 0.3;
+}
+
+.dyn-bar {
+  position: absolute;
+  inset-inline: 0;
+  padding: var(--s2);
+  transition: transform 250ms ease-out;
+}
+
+.dyn-top {
+  top: var(--dyn-top-inset);
+  display: flex;
+}
+
+.dyn-back {
+  border: 0;
+  background: none;
+}
+
+.dyn-back svg,
+.dyn-end-arrow {
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dyn-bottom {
+  bottom: var(--dyn-bottom-inset);
+  display: grid;
+  justify-items: center;
+  padding-block-end: var(--s5);
+}
+
+.dyn-progress-label {
+  margin-block: var(--s1);
+  color: var(--ink2);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.dyn-track-row,
+.dyn-steps {
+  display: flex;
+  gap: var(--s1);
+  align-items: center;
+  max-inline-size: 100%;
+}
+
+.dyn-track-row {
+  inline-size: 100%;
+}
+
+.dyn-track {
+  flex: 1;
+  block-size: 3px;
+  border: 0;
+  background: var(--line);
+  appearance: none;
+}
+
+.dyn-track::-webkit-progress-bar {
+  background: var(--line);
+}
+
+.dyn-track::-webkit-progress-value {
+  background: var(--amber);
+}
+
+.dyn-control,
+.dyn-play {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap);
+  block-size: var(--tap);
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.dyn-play {
+  position: relative;
+  inline-size: 52px;
+  block-size: 52px;
+  border: 0;
+  background: var(--hot);
+  color: var(--on-amber);
+}
+
+.dyn-play-icon {
+  position: relative;
+  inline-size: var(--s5);
+  block-size: var(--s5);
+  background: currentColor;
+  clip-path: polygon(30% 10%, 90% 50%, 30% 90%);
+}
+
+.dyn-skip .dyn-play-icon {
+  clip-path: polygon(
+    15% 10%,
+    70% 50%,
+    15% 90%,
+    15% 10%,
+    75% 10%,
+    90% 10%,
+    90% 90%,
+    75% 90%,
+    75% 50%,
+    75% 10%
+  );
+}
+
+.dyn-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  margin: auto;
+  border: 2px solid var(--amber);
+  border-radius: 50%;
+  font-size: 1.5rem;
+}
+
+.dyn-reader:is([data-state="countdown"], [data-state="reading"]) .dyn-top {
+  transform: translateY(calc(-100% - var(--dyn-top-inset)));
+}
+
+.dyn-reader:is([data-state="countdown"], [data-state="reading"]) .dyn-bottom {
+  transform: translateY(calc(100% + var(--dyn-bottom-inset)));
+}
+
+.dyn-reader:is([data-state="countdown"], [data-state="reading"]) .dyn-neighbor,
+.dyn-reader[data-state="countdown"] .dyn-words {
+  visibility: hidden;
+}
+
+.dyn-reader.dyn-still .dyn-bar {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dyn-bar {
+    transition: none;
+  }
+}
+
+.dyn-end-actions {
+  display: grid;
+  gap: var(--s3);
+  margin-block-start: var(--s4);
+}
+
+.dyn-end-actions .primary {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  justify-content: center;
+  min-block-size: 52px;
 }

@@ -337,5 +337,12 @@ Ver `OPEN-QUESTIONS.md`.
 
 **Contexto** A M2-T01 liga o texto do `Book` aos trechos Frase, Parágrafo e Página (A-004, A-005) e à página do PDF (A-029). O `Book` não guarda em que caractere um parágrafo muda de página.
 **Alternativas** Página do PagePace igual à do PDF ou por número de palavras; palavra com só o intervalo de páginas do bloco ou com página estimada.
-**Decisão** `apps/reader/src/reading/passages.ts`: palavra = `splitWords` do texto do bloco, id `blocoId:índice`, offsets no texto do bloco. Pula nota, referência, legenda, figura, tabela, equação, código, nota de margem, bloco sem texto e chamada de nota (A-015). Frase = segmentador dentro do bloco; parágrafo = bloco. Página = 250 palavras; o corte no meio da frase segue a pergunta 5 (provisório: termina a frase). Bloco em duas páginas: página estimada pela altura das caixas, com `pageEstimated`. Livro `mixed` ou `unknown` usa as regras do português.
+**Decisão** `apps/reader/src/reading/passages.ts`: palavra = `splitWords` do texto do bloco, id `blocoId:índice`, offsets no texto do bloco. Pula nota, referência, legenda, figura, tabela, equação, código, nota de margem, bloco sem texto e chamada de nota (A-015). Frase = segmentador dentro do bloco; parágrafo = bloco. Página = 250 palavras; quando as 250 caem no meio da frase, a página termina a frase (pergunta 5, escolha do PO). Bloco em duas páginas: página estimada pela altura das caixas, com `pageEstimated`. Livro `mixed` ou `unknown` usa as regras do português.
 **Consequências** Mesmo `Book` gera o mesmo plano no PC e no Redmi (mesmo hash em três livros). Rebus (38.533 palavras) leva 204 ms no Redmi.
+
+### A-084 · Ritmo e reprodução do leitor dinâmico · provisória · 2026-12-11
+
+**Contexto** A M2-T02 liga o relógio da leitura aos estados da tela. A pergunta 4 (pesos do ritmo) pede testes de uso.
+**Decisão** `reading/rhythm.ts`: palavra comum pesa 1; acima de 6 letras soma 0,08 por letra (até 0,8); vírgula, ponto e vírgula, dois-pontos ou travessão +0,5; fim de frase +1; fim de parágrafo +1,5 (no lugar do da frase). As durações são proporcionais aos pesos e a média no livro é exatamente 60.000 ÷ velocidade. `reading/playback.ts`: prazos absolutos desde o início da leitura, no máximo uma troca por quadro (S-A7). Contagem 3, 2, 1 em 1,5 s na primeira vez da sessão e 0,5 s sem número depois (A-051). Fim do trecho para (padrão) ou segue sozinho. Letra de foco: letra central sem pontuação; com número par, a da esquerda.
+**Limites** Padrão provisório Frase e 400 ppm (pergunta 19). Até a M2-T04, a entrada expandida da biblioteca abre o leitor.
+**Consequências** No Redmi, 1.600 palavras a 800 ppm: desvio acumulado 0,0006%, p95 de 14,2 ms, nenhum quadro acima de 50 ms (pior 33,5 ms).

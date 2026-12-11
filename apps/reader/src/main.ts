@@ -2,6 +2,7 @@ import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
 import { libraryTopography } from "./library/artwork";
+import { FOCUS_LETTER_KEY } from "./reading/dynamic-view";
 import { button, icon, modal, node, vectorIcon } from "./ui";
 import "./style.css";
 
@@ -352,6 +353,16 @@ async function start(container: HTMLElement) {
   );
   settings.append(
     settingsHeader,
+    ...settingsGroup(
+      "settings-reading",
+      text("set.group.reading"),
+      switchRow(
+        text("focus.title"),
+        localStorage.getItem(FOCUS_LETTER_KEY) === "true",
+        (value) => localStorage.setItem(FOCUS_LETTER_KEY, String(value)),
+        text("focus.desc"),
+      ),
+    ),
     ...settingsGroup(
       "settings-library",
       text("set.group.library"),

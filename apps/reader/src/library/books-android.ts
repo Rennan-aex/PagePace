@@ -1,5 +1,6 @@
 import type { Book } from "@pagepace/schema";
-import { node } from "../ui";
+import { openDynamicReader } from "../reading/dynamic-view";
+import { button, node, type Text } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
@@ -15,22 +16,7 @@ const failureText = {
 
 type BookFailure = ExtractionFailure | "reopen" | "save";
 
-export type BooksText =
-  | (typeof failureText)[BookFailure]
-  | "card.processing"
-  | "common.retry"
-  | "import.extracting"
-  | "import.organizing"
-  | "import.pending"
-  | "import.savingBook"
-  | "import.noChapters"
-  | "pdf.menu.toc";
-
-export function mountBooks(
-  library: LibraryStorage,
-  text: (key: BooksText) => string,
-  changed: () => void,
-) {
+export function mountBooks(library: LibraryStorage, text: Text, changed: () => void) {
   let queue: Promise<void> = Promise.resolve();
 
   function add(initial: BookRecord, extractNow = false) {
@@ -55,7 +41,17 @@ export function mountBooks(
     details.append(summary, content);
     cardBody.append(details, retry);
 
-    function showChapters({ toc }: Book) {
+    function showChapters(book: Book) {
+      const { toc } = book;
+      // Until M2-T04 brings the "Como você quer ler?" dialog, the expanded entry opens
+      // the dynamic reader with the default speed and passage (LACUNAS 2026-12-11).
+      content.append(
+        button(
+          text("open.dynamic"),
+          () => openDynamicReader(book, record.title, text),
+          "primary book-dynamic",
+        ),
+      );
       const heading = document.createElement("h2");
       heading.textContent = text("pdf.menu.toc");
       content.append(heading);
