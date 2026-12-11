@@ -130,6 +130,16 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `chunk.page.desc` | Uma página inteira por vez. | One full page at a time. |
 | `open.start` | Começar a ler | Start reading |
 | `open.other` | Escolher outro modo | Choose another mode |
+| `open.preview.1` | Ler com calma deixa a ideia acesa | Clear words reach the eye |
+| `open.preview.2` | Uma frase surge por vez com calma | Focus stays sharp and clear |
+| `open.preview.3` | O livro segue o seu ritmo | Reading feels quiet and light |
+| `skip.label` | Páginas a pular | Pages to skip |
+| `skip.hint` | Marque as páginas que você não quer ler, como título e prefácio. | Mark the pages you don't want to read, such as the title and preface. |
+| `skip.none` | Nenhuma | None |
+| `skip.one` | 1 página | 1 page |
+| `skip.count` | {n} páginas | {n} pages |
+| `skip.page` | Página {n} | Page {n} |
+| `skip.noText` | Sem texto | No text |
 | `focus.title` | Letra de foco | Focus letter |
 | `focus.desc` | Destaca a letra central de cada palavra. | Highlights the center letter of each word. |
 | `focus.whole` | Palavra inteira | Whole word |
@@ -183,6 +193,10 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `dyn.stop` | Parar | Stop |
 | `dyn.continue` | Continuar | Continue |
 | `dyn.endOfChunk.hint` | Parar espera o seu toque em ▶. Continuar segue sozinho para o próximo trecho. | Stop waits for you to tap ▶. Continue moves on to the next chunk by itself. |
+| `resume.label` | Retomar em | Resume at |
+| `resume.passage` | Trecho | Chunk |
+| `resume.word` | Palavra | Word |
+| `resume.hint` | Ao reabrir o livro, a leitura volta ao início do trecho ou à palavra exata. | When you reopen the book, reading goes back to the start of the chunk or to the exact word. |
 | `book.end.title` | Fim do livro | End of book |
 | `book.end.body` | Você chegou à última página de {title}. | You reached the last page of {title}. |
 | `book.end.library` | Voltar à biblioteca | Back to library |

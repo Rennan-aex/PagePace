@@ -1,5 +1,14 @@
 import type { Book } from "@pagepace/schema";
+import {
+  type BookReading,
+  DEFAULT_PASSAGE_KEY,
+  DEFAULT_SPEED_KEY,
+  defaultSettings,
+  parseBookReading,
+} from "../reading/book-reading";
 import { openDynamicReader } from "../reading/dynamic-view";
+import { buildReadingPlan } from "../reading/passages";
+import { openPreparation } from "../reading/preparation-view";
 import { button, node, type Text } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
@@ -41,16 +50,51 @@ export function mountBooks(library: LibraryStorage, text: Text, changed: () => v
     details.append(summary, content);
     cardBody.append(details, retry);
 
+    // The first opening asks "Como você quer ler?"; later ones resume the dynamic
+    // reader at the saved position (TELAS-biblioteca §5, A-029).
+    async function openReading(book: Book) {
+      const defaults = defaultSettings(
+        localStorage.getItem(DEFAULT_SPEED_KEY),
+        localStorage.getItem(DEFAULT_PASSAGE_KEY),
+      );
+      let stored: string | null = null;
+      try {
+        stored = await library.readReading(record.id);
+      } catch {
+        stored = null;
+      }
+      const save = (reading: BookReading, percent: number) => {
+        void library
+          .saveReading(record.id, JSON.stringify(reading), percent)
+          .catch(() => undefined);
+      };
+      const open = (reading: BookReading) =>
+        openDynamicReader(book, record.title, text, {
+          reading,
+          pageCount: record.pageCount,
+          save,
+          closed: changed,
+        });
+      const reading = parseBookReading(stored, defaults);
+      if (reading) {
+        open(reading);
+        return;
+      }
+      openPreparation(text, {
+        title: record.title,
+        plan: buildReadingPlan(book),
+        pageCount: record.pageCount,
+        defaults,
+        start: open,
+      });
+    }
+
     function showChapters(book: Book) {
       const { toc } = book;
-      // Until M2-T04 brings the "Como você quer ler?" dialog, the expanded entry opens
-      // the dynamic reader with the default speed and passage (LACUNAS 2026-12-11).
+      // The library has no reading entry on the card yet: the expanded entry keeps
+      // the provisional "Leitura dinâmica" button (LACUNAS 2026-12-11).
       content.append(
-        button(
-          text("open.dynamic"),
-          () => openDynamicReader(book, record.title, text),
-          "primary book-dynamic",
-        ),
+        button(text("open.dynamic"), () => void openReading(book), "primary book-dynamic"),
       );
       const heading = document.createElement("h2");
       heading.textContent = text("pdf.menu.toc");

@@ -30,6 +30,9 @@ export interface LibraryStorage {
   listTags(): Promise<Tag[]>;
   saveTag(name: string, id?: number): Promise<void>;
   removeTag(id: number): Promise<void>;
+  /** Serialized dynamic reading state of a book (M2-T04), or null before the first reading. */
+  readReading(id: string): Promise<string | null>;
+  saveReading(id: string, reading: string, progress: number): Promise<void>;
 }
 
 type CacheSlot = 0 | 1;
@@ -86,6 +89,10 @@ export const libraryMigrations = [
           WHERE EXISTS (SELECT 1 FROM json_each(tagIds) WHERE value = OLD.id);
         END;`,
     ],
+  },
+  {
+    toVersion: 4,
+    statements: ["ALTER TABLE library_books ADD COLUMN reading TEXT;"],
   },
 ];
 
@@ -231,6 +238,23 @@ export function createLibraryStorage(db: LibraryDatabase, cache: BookCache): Lib
     removeTag: (id) =>
       serialize(async () => {
         await db.run("DELETE FROM library_tags WHERE id = ?;", [id]);
+      }),
+    readReading: (id) =>
+      serialize(async () => {
+        const result = await db.query(
+          "SELECT reading FROM library_books WHERE id = ? AND deleting = 0;",
+          [sha256Schema.parse(id)],
+        );
+        const row = result.values?.[0] as { reading: string | null } | undefined;
+        return row?.reading ?? null;
+      }),
+    saveReading: (id, reading, progress) =>
+      serialize(async () => {
+        const percent = Math.min(100, Math.max(0, Math.round(progress)));
+        await db.run(
+          "UPDATE library_books SET reading = ?, progress = ? WHERE id = ? AND deleting = 0;",
+          [reading, percent, sha256Schema.parse(id)],
+        );
       }),
   };
 }

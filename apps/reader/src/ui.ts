@@ -151,3 +151,22 @@ export function popover(
   }
   return dialog;
 }
+
+export function switchRow(
+  label: string,
+  checked: boolean,
+  change: (value: boolean) => void,
+  hint?: string,
+) {
+  const input = node("input", undefined, "settings-switch");
+  input.type = "checkbox";
+  input.setAttribute("role", "switch");
+  input.checked = checked;
+  input.addEventListener("change", () => change(input.checked));
+  const copy = node("span", undefined, "settings-row-text");
+  copy.append(node("span", label));
+  if (hint) copy.append(node("small", hint, "settings-hint"));
+  const row = node("label", undefined, "settings-row");
+  row.append(copy, input);
+  return row;
+}

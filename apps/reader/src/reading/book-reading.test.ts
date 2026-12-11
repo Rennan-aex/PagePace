@@ -76,7 +76,12 @@ describe("stored reading", () => {
   it("round-trips and repairs invalid fields", () => {
     const stored = {
       mode: "dynamic",
-      settings: { speedWpm: 300, passageKind: "page", letterSize: "huge", continueAtChunkEnd: true },
+      settings: {
+        speedWpm: 300,
+        passageKind: "page",
+        letterSize: "huge",
+        continueAtChunkEnd: true,
+      },
       skippedPages: [3, 1, 3, -1, 2.5, "x"],
       wordId: "p1:2",
     };
@@ -87,7 +92,10 @@ describe("stored reading", () => {
     expect(parseBookReading(null, defaults)).toBeNull();
     expect(parseBookReading("{", defaults)).toBeNull();
     expect(
-      parseBookReading(JSON.stringify({ settings: { speedWpm: 9000, letterSize: "xl" } }), defaults),
+      parseBookReading(
+        JSON.stringify({ settings: { speedWpm: 9000, letterSize: "xl" } }),
+        defaults,
+      ),
     ).toEqual({
       mode: "dynamic",
       settings: { ...defaults, speedWpm: MAX_SPEED_WPM },
@@ -101,7 +109,9 @@ describe("skipped pages", () => {
   it("leaves the marked pages out of the session and rebuilds the passages", () => {
     const full = plan(4);
     const session = withoutPages(full, [0, 2], { pageWordBudget: 6 });
-    expect(session.plan.words.map((word) => word.page)).toEqual([1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3]);
+    expect(session.plan.words.map((word) => word.page)).toEqual([
+      1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3,
+    ]);
     expect(session.origin).toEqual([6, 7, 8, 9, 10, 11, 18, 19, 20, 21, 22, 23]);
     expect(session.plan.paragraphs).toEqual([
       { kind: "paragraph", startWord: 0, endWord: 6 },

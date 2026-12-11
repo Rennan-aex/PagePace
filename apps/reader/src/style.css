@@ -2044,3 +2044,217 @@ input.settings-switch:checked {
   justify-content: center;
   min-block-size: 52px;
 }
+
+/* M2-T04: letter sizes of the dynamic reader (DESIGN §3; Medium is 40 px). */
+.dyn-reader[data-size="small"] .dyn-words {
+  font-size: 32px;
+}
+
+.dyn-reader[data-size="large"] .dyn-words {
+  font-size: 48px;
+}
+
+.dyn-reader[data-size="huge"] .dyn-words {
+  font-size: 56px;
+}
+
+/* Long settings dialogs scroll inside the 90dvh limit. */
+dialog.dyn-settings {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dyn-settings .dialog-body > .primary {
+  inline-size: 100%;
+  min-block-size: 52px;
+  margin-block-start: var(--s4);
+}
+
+.segmented-compact .segmented-option {
+  padding-inline: var(--s1);
+  font-size: 0.875rem;
+}
+
+/* Numeric field: typed value plus − and + (DESIGN §4: field 52 dp, ink 1.5). */
+.number-field {
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
+  align-items: center;
+  gap: var(--s2);
+}
+
+.number-step {
+  inline-size: var(--tap);
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+.number-box {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--s2);
+  box-sizing: border-box;
+  min-block-size: 52px;
+  padding: var(--s2) var(--s3);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-field);
+  background: var(--card);
+}
+
+.number-box:focus-within {
+  outline: 2px solid var(--amber-ink);
+  outline-offset: 2px;
+}
+
+.number-field .number-box input {
+  inline-size: 5ch;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-align: end;
+  appearance: textfield;
+}
+
+.number-box input:focus-visible {
+  outline: none;
+}
+
+.number-box input::-webkit-inner-spin-button,
+.number-box input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.number-unit {
+  overflow: hidden;
+  color: var(--ink2);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Rows inside the settings dialogs (skip pages, focus letter switch). */
+.dyn-settings .dialog-body > .settings-row {
+  margin-block-start: var(--s3);
+  padding-inline: 0;
+  border-block: 1px solid var(--line);
+}
+
+.dyn-settings .dialog-body > .settings-row + .settings-row {
+  margin-block-start: 0;
+  border-block-start: 0;
+}
+
+.skip-dialog .skip-list {
+  max-block-size: calc(6 * 56px);
+}
+
+.skip-page-text {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.skip-page-snippet {
+  overflow: hidden;
+  color: var(--ink2);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skip-dialog .dialog-body > .primary {
+  inline-size: 100%;
+  min-block-size: 52px;
+  margin-block-start: var(--s4);
+}
+
+/* "Como você quer ler?" (TELAS-biblioteca §5). */
+.open-book-title {
+  margin-block: calc(-1 * var(--s2)) var(--s4);
+  overflow: hidden;
+  color: var(--ink2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open-card {
+  display: grid;
+  gap: var(--s3);
+  margin-block-end: var(--s4);
+  padding: var(--s3);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-card);
+}
+
+.open-preview {
+  display: grid;
+  place-items: center;
+  min-block-size: 72px;
+  border-radius: var(--r-field);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.open-preview-word {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  inline-size: 100%;
+  font: 28px / 1.25 var(--f-read);
+  white-space: nowrap;
+}
+
+.open-preview-word .dyn-part:first-child {
+  text-align: end;
+}
+
+.open-preview-letter {
+  color: var(--focus-letter);
+}
+
+.open-card-text,
+.open-focus-text {
+  display: grid;
+  gap: var(--s1);
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.open-card-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.open-card-desc {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
+.open-focus {
+  display: grid;
+  gap: var(--s2);
+}
+
+.open-focus-option {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-card);
+  background: none;
+}
+
+.open-focus-option[aria-checked="true"] {
+  border-color: var(--amber-ink);
+  outline: 1.5px solid var(--amber-ink);
+  outline-offset: -3px;
+}
+
+.open-focus-option .open-preview-word {
+  font-size: 20px;
+}

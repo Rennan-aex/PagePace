@@ -124,6 +124,21 @@ describe("local library storage", () => {
     expect(await open().list()).toEqual([{ ...record, addedAt: 0, progress: 0, tagIds: [] }]);
   });
 
+  it("keeps the reading state and progress of a book across reopening and re-extraction", async () => {
+    const library = open();
+    await library.save(record, book);
+    expect(await library.readReading(record.id)).toBeNull();
+    await library.saveReading(record.id, '{"wordId":"example:1"}', 42.4);
+    await open().save(updatedRecord, updatedBook);
+    const reopened = open();
+    expect(await reopened.readReading(record.id)).toBe('{"wordId":"example:1"}');
+    expect(await reopened.list()).toMatchObject([{ id: record.id, progress: 42 }]);
+    await reopened.saveReading(record.id, "{}", 140);
+    expect(await reopened.list()).toMatchObject([{ progress: 100 }]);
+    await reopened.remove(record.id);
+    expect(await reopened.readReading(record.id)).toBeNull();
+  });
+
   it("preserves catalog edits across extraction and reopens tags and original filename", async () => {
     const library = open();
     await library.save({ ...record, fileName: "original.pdf", pageCount: 0 });

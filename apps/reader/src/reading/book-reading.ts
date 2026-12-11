@@ -25,6 +25,9 @@ export interface BookReading {
   wordId: string | null;
 }
 
+/** Global preference (A-027): off by default; unset until the first dynamic reading. */
+export const FOCUS_LETTER_KEY = "pagepace.focusLetter";
+
 export const MIN_SPEED_WPM = 100;
 export const MAX_SPEED_WPM = 1000;
 export const SPEED_STEP_WPM = 25;
