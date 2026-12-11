@@ -38,7 +38,7 @@
 - **Testes:** Testes de limites da trilha e posição. Verificar as duas pausas com palavras longas no Redmi.
 
 ### M2-T04 · Preparação e retomada
-- **Status:** `todo`
+- **Status:** `done` (A-087)
 - **Requisitos:** A-027, A-029.
 - **Objetivo:** Salvar os ajustes, páginas a pular e posição do livro.
 - **Entradas / dependências:** M2-T03; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §5; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §§1–4. Aplicar [DESIGN.md](../DESIGN.md).

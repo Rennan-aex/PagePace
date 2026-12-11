@@ -1,13 +1,34 @@
-// M2-T02/T03: dynamic reader screen (TELAS-leitor-dinamico §§1-4; DESIGN §8).
+// M2-T02/T03/T04: dynamic reader screen (TELAS-leitor-dinamico §§1-4; DESIGN §8).
 // Paused (simple or context pause), countdown, reading, end of passage and end
-// of book, with the interactive track. The other reading settings and the
-// saved position come in M2-T04.
+// of book, with the interactive track, the reading settings of the book, the
+// pages to skip and the saved position.
 
 import { registerPlugin } from "@capacitor/core";
 import type { Book } from "@pagepace/schema";
-import { button, icon, modal, node, type Text, vectorIcon } from "../ui";
+import { button, icon, modal, node, switchRow, type Text, vectorIcon } from "../ui";
+import {
+  type BookReading,
+  DEFAULT_PASSAGE_KEY,
+  DEFAULT_SPEED_KEY,
+  defaultSettings,
+  FOCUS_LETTER_KEY,
+  LETTER_SIZES,
+  type LetterSize,
+  RESUME_AT_KEY,
+  type ReaderSettings,
+  type ResumeAt,
+  readingProgress,
+  resumeAtFrom,
+  resumePosition,
+} from "./book-reading";
 import { focusParts } from "./focus";
-import { buildReadingPlan, type Passage, type PassageKind, passagesOf } from "./passages";
+import {
+  buildReadingPlan,
+  type Passage,
+  type PassageKind,
+  passagesOf,
+  withoutPages,
+} from "./passages";
 import {
   centerShift,
   contextPage,
@@ -21,18 +42,33 @@ import {
   trackPosition,
 } from "./pause";
 import { Playback, type PlaybackSession, type PlaybackSnapshot } from "./playback";
+import { passageOptions } from "./preparation-view";
 import { devicePresence, type ReadingPresence } from "./presence";
-import { DEFAULT_SPEED_WPM, wordDurations, wordWeights } from "./rhythm";
-
-/** Global preference (A-027): off by default. */
-export const FOCUS_LETTER_KEY = "pagepace.focusLetter";
+import {
+  segmented,
+  settingsHint,
+  settingsLabel,
+  skipPagesRow,
+  speedField,
+} from "./reading-settings-view";
+import { wordDurations, wordWeights } from "./rhythm";
 
 export interface DynamicReaderOptions {
+  /** Saved state of the book; without it the global defaults apply. */
+  reading?: BookReading;
+  /** PDF page count, for the skip list and the library progress (A-029). */
+  pageCount?: number;
+  /** Overrides the global resume preference (a restart keeps the exact word). */
+  resumeAt?: ResumeAt;
+  /** Called on every pause, end and exit with the state to keep. */
+  save?: (reading: BookReading, progress: number) => void;
+  /** Called after the reader leaves the screen (the library refreshes its progress). */
+  closed?: () => void;
+  presence?: ReadingPresence;
+  /** Overrides of the book settings and of the pause (S-A7 rehearsal hook). */
   speedWpm?: number;
   passageKind?: PassageKind;
   continueAtChunkEnd?: boolean;
-  presence?: ReadingPresence;
-  /** Overrides the stored pause preference (S-A7 rehearsal hook). */
   pauseMode?: PauseMode;
 }
 
@@ -40,7 +76,7 @@ const GEAR_PATH =
   "M18.94 10.08L21.39 10.57L21.39 13.43L18.94 13.92L18.26 15.55L19.65 17.63L17.63 19.65L15.55 18.26L13.92 18.94L13.43 21.39L10.57 21.39L10.08 18.94L8.45 18.26L6.37 19.65L4.35 17.63L5.74 15.55L5.06 13.92L2.61 13.43L2.61 10.57L5.06 10.08L5.74 8.45L4.35 6.37L6.37 4.35L8.45 5.74L10.08 5.06L10.57 2.61L13.43 2.61L13.92 5.06L15.55 5.74L17.63 4.35L19.65 6.37L18.26 8.45ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0Z";
 
 /** The numbered countdown shows once per app session (A-051). */
-const session: PlaybackSession = { numberedCountdownSeen: false };
+const countdownSession: PlaybackSession = { numberedCountdownSeen: false };
 
 const motionPreferences = registerPlugin<{ get(): Promise<{ reduced: boolean }> }>(
   "MotionPreferences",
@@ -77,12 +113,43 @@ export function openDynamicReader(
   text: Text,
   options: DynamicReaderOptions = {},
 ) {
-  const plan = buildReadingPlan(book);
-  const kind = options.passageKind ?? "paragraph";
+  const base: ReaderSettings =
+    options.reading?.settings ??
+    defaultSettings(
+      localStorage.getItem(DEFAULT_SPEED_KEY),
+      localStorage.getItem(DEFAULT_PASSAGE_KEY),
+    );
+  const settings: ReaderSettings = {
+    ...base,
+    ...(options.speedWpm !== undefined && { speedWpm: options.speedWpm }),
+    ...(options.passageKind !== undefined && { passageKind: options.passageKind }),
+    ...(options.continueAtChunkEnd !== undefined && {
+      continueAtChunkEnd: options.continueAtChunkEnd,
+    }),
+  };
+  const pageCount = options.pageCount ?? book.source.pageCount;
+  const fullPlan = buildReadingPlan(book);
+  let skippedPages = options.reading?.skippedPages ?? [];
+  let session = withoutPages(fullPlan, skippedPages);
+  // Every page skipped would leave nothing to read: the session keeps them all.
+  if (session.plan.words.length === 0) {
+    skippedPages = [];
+    session = withoutPages(fullPlan, skippedPages);
+  }
+  const plan = session.plan;
+  const kind = settings.passageKind;
   const passages = passagesOf(plan, kind);
-  const durations = wordDurations(wordWeights(plan), options.speedWpm ?? DEFAULT_SPEED_WPM);
+  const durations = wordDurations(wordWeights(plan), settings.speedWpm);
   const presence = options.presence ?? devicePresence();
-  const focusLetter = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
+  let focusLetter = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
+  const resumeAt = options.resumeAt ?? resumeAtFrom(localStorage.getItem(RESUME_AT_KEY));
+  const startPosition = resumePosition(
+    fullPlan,
+    session,
+    passages,
+    options.reading?.wordId ?? null,
+    resumeAt,
+  );
   const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let pauseMode = options.pauseMode ?? pauseModeFrom(localStorage.getItem(PAUSE_MODE_KEY));
 
@@ -91,6 +158,7 @@ export function openDynamicReader(
   screen.setAttribute("aria-label", text("open.dynamic"));
   screen.classList.toggle("dyn-focus", focusLetter);
   screen.dataset.pause = pauseMode;
+  screen.dataset.size = settings.letterSize;
 
   const top = node("div", undefined, "dyn-bar dyn-top");
   const back = icon(text("common.back"), "", close, "icon dyn-back");
@@ -181,7 +249,9 @@ export function openDynamicReader(
       setText(wordCenter, parts.letter);
       setText(wordAfter, parts.after);
     } else {
+      setText(wordBefore, "");
       setText(wordCenter, value);
+      setText(wordAfter, "");
     }
   }
 
@@ -232,7 +302,31 @@ export function openDynamicReader(
     play.classList.toggle("dyn-skip", state === "chunkEnd");
     play.setAttribute("aria-label", text(state === "chunkEnd" ? "dyn.nextChunk" : "dyn.play"));
     play.disabled = state === "bookEnd";
+    persist(position, state === "bookEnd");
     if (state === "bookEnd") showEnd();
+  }
+
+  let lastSaved = "";
+  function currentReading(position: number): BookReading {
+    return {
+      mode: "dynamic",
+      settings,
+      skippedPages,
+      wordId: plan.words[position]?.id ?? null,
+    };
+  }
+
+  // Opening alone saves nothing: a finished book reopened at its last word
+  // keeps its 100% until the reader moves or changes a setting.
+  let opened = false;
+  function persist(position: number, finished: boolean) {
+    if (!options.save) return;
+    const reading = currentReading(position);
+    const key = JSON.stringify([reading.settings, reading.skippedPages, reading.wordId]);
+    if (!opened) lastSaved = key;
+    if (key === lastSaved && !(finished && opened)) return;
+    lastSaved = key;
+    options.save(reading, readingProgress(plan, position, pageCount, finished));
   }
 
   function paintContext(position: number, current: Passage) {
@@ -316,41 +410,129 @@ export function openDynamicReader(
   }
 
   function openSettings() {
-    const { dialog, body } = modal(text("dyn.settings"));
+    const { dialog, body, heading } = modal(text("dyn.settings"));
     dialog.classList.add("dyn-settings");
-    const group = node("div", undefined, "segmented");
-    group.setAttribute("role", "radiogroup");
-    group.setAttribute("aria-label", text("dyn.pause"));
-    const choices = (["simple", "context"] as const).map((mode) => {
-      const choice = button(
-        text(`dyn.pause.${mode}`),
-        () => {
-          setPauseMode(mode);
-          for (const other of choices) other.setAttribute("aria-checked", String(other === choice));
-        },
-        "segmented-option",
-      );
-      choice.setAttribute("role", "radio");
-      choice.setAttribute("aria-checked", String(mode === pauseMode));
-      return choice;
+    heading.tabIndex = -1;
+    heading.autofocus = true;
+    const speed = speedField(text, settings.speedWpm);
+    const passage = segmented<PassageKind>(text("chunk.label"), passageOptions(text), kind);
+    const size = segmented<LetterSize>(
+      text("dyn.letterSize"),
+      LETTER_SIZES.map((value) => ({ value, label: text(`size.${value}`) })),
+      settings.letterSize,
+      (value) => {
+        settings.letterSize = value;
+        screen.dataset.size = value;
+        paint(playback.snapshot);
+      },
+    );
+    size.group.classList.add("segmented-compact");
+    const focus = switchRow(text("focus.title"), focusLetter, (value) => {
+      focusLetter = value;
+      localStorage.setItem(FOCUS_LETTER_KEY, String(value));
+      screen.classList.toggle("dyn-focus", value);
+      paint(playback.snapshot);
     });
-    group.append(...choices);
+    focus.classList.add("dyn-settings-switch");
+    const chunkEnd = segmented<"stop" | "continue">(
+      text("dyn.endOfChunk"),
+      [
+        { value: "stop", label: text("dyn.stop") },
+        { value: "continue", label: text("dyn.continue") },
+      ],
+      settings.continueAtChunkEnd ? "continue" : "stop",
+    );
+    const pauseChoice = segmented<PauseMode>(
+      text("dyn.pause"),
+      [
+        { value: "simple", label: text("dyn.pause.simple") },
+        { value: "context", label: text("dyn.pause.context") },
+      ],
+      pauseMode,
+      setPauseMode,
+    );
+    const resume = segmented<ResumeAt>(
+      text("resume.label"),
+      [
+        { value: "passage", label: text("resume.passage") },
+        { value: "word", label: text("resume.word") },
+      ],
+      resumeAtFrom(localStorage.getItem(RESUME_AT_KEY)),
+      (value) => localStorage.setItem(RESUME_AT_KEY, value),
+    );
+    const skip = skipPagesRow(text, fullPlan, pageCount, skippedPages);
     const done = button(text("common.done"), () => dialog.close(), "primary");
     body.append(
-      node("p", text("dyn.pause"), "dyn-settings-label"),
-      group,
-      node("p", text("dyn.pause.hint"), "dyn-settings-hint"),
+      settingsLabel(text("speed.label")),
+      speed.wrapper,
+      settingsHint(text("speed.hint")),
+      settingsLabel(text("chunk.label")),
+      passage.group,
+      settingsLabel(text("dyn.letterSize")),
+      size.group,
+      focus,
+      settingsLabel(text("dyn.endOfChunk")),
+      chunkEnd.group,
+      settingsHint(text("dyn.endOfChunk.hint")),
+      settingsLabel(text("dyn.pause")),
+      pauseChoice.group,
+      settingsHint(text("dyn.pause.hint")),
+      settingsLabel(text("resume.label")),
+      resume.group,
+      settingsHint(text("resume.hint")),
+      skip.row,
       done,
     );
-    dialog.addEventListener("close", () => gear.focus({ preventScroll: true }), { once: true });
+    dialog.addEventListener(
+      "close",
+      () => {
+        const next: ReaderSettings = {
+          ...settings,
+          speedWpm: speed.value,
+          passageKind: passage.value,
+          continueAtChunkEnd: chunkEnd.value === "continue",
+        };
+        const position = playback.snapshot.position;
+        const changed =
+          next.speedWpm !== settings.speedWpm ||
+          next.passageKind !== settings.passageKind ||
+          next.continueAtChunkEnd !== settings.continueAtChunkEnd ||
+          JSON.stringify(skip.value) !== JSON.stringify(skippedPages);
+        if (!changed) {
+          persist(position, playback.snapshot.state === "bookEnd");
+          gear.focus({ preventScroll: true });
+          return;
+        }
+        // Speed, passage and skipped pages rebuild the session at the same word.
+        const reading: BookReading = {
+          mode: "dynamic",
+          settings: next,
+          skippedPages: skip.value,
+          wordId: plan.words[position]?.id ?? null,
+        };
+        restart(reading);
+      },
+      { once: true },
+    );
     dialog.showModal();
+  }
+
+  function restart(reading: BookReading) {
+    const progress = readingProgress(plan, playback.snapshot.position, pageCount, false);
+    close();
+    // The new session opens without saving, so its settings are kept here.
+    options.save?.(reading, progress);
+    const { speedWpm: _s, passageKind: _p, continueAtChunkEnd: _c, ...rest } = options;
+    const next = openDynamicReader(book, title, text, { ...rest, reading, resumeAt: "word" });
+    next.focusSettings();
   }
 
   const playback = new Playback({
     durations,
     passages,
-    session,
-    continueAtChunkEnd: options.continueAtChunkEnd ?? false,
+    session: countdownSession,
+    position: startPosition,
+    continueAtChunkEnd: settings.continueAtChunkEnd,
     onChange: paint,
     onWord(position, time) {
       if (newRun) lastRun = { positions: [], times: [], plannedMs: [] };
@@ -411,6 +593,7 @@ export function openDynamicReader(
   window.addEventListener("pagepace-back", onBack);
 
   function close() {
+    persist(playback.snapshot.position, playback.snapshot.state === "bookEnd");
     playback.destroy();
     void presence.setActive(false);
     document.removeEventListener("visibilitychange", onVisibility);
@@ -421,6 +604,7 @@ export function openDynamicReader(
     screen.remove();
     if (app) app.inert = false;
     returnFocus?.focus({ preventScroll: true });
+    options.closed?.();
   }
 
   // The library stays behind the reader, out of reach of taps and focus.
@@ -429,6 +613,7 @@ export function openDynamicReader(
   returnFocus?.blur();
   document.body.append(screen);
   paint(playback.snapshot);
+  opened = true;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) screen.classList.add("dyn-still");
   else {
     void motionPreferences.get().then(
@@ -445,5 +630,5 @@ export function openDynamicReader(
     close();
     openDynamicReader(book, title, text, { ...options, ...next });
   };
-  return { close, playback };
+  return { close, playback, focusSettings: () => gear.focus({ preventScroll: true }) };
 }

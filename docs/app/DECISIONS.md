@@ -359,3 +359,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Contexto** A pergunta 20 (pausa padrão) ficou aberta na A-085. Depois da A-084, o PO mudou de ideia sobre o trecho padrão (pergunta 19).
 **Decisão** Livro novo pausa na pausa simples (opção 1A). O trecho padrão de livro novo volta a ser Parágrafo, como na A-004; `dynamic-view.ts` abre em Parágrafo e Configurações mostra "Tamanho do trecho · Parágrafo".
 **Consequências** Substitui a escolha de Frase da A-084. A M2-T04 grava esses padrões nos ajustes.
+
+### A-087 · Preparação, ajustes por livro e retomada · aceita · 2026-12-11
+
+**Contexto** A M2-T04 liga "Como você quer ler?" (TELAS-biblioteca §5), os ajustes de leitura completos (TELAS-leitor-dinamico §3), as páginas a pular e a posição salva (A-027, A-029).
+**Decisão** Cada livro guarda, numa coluna `reading` do SQLite (migração 4), velocidade, trecho, tamanho da letra, "ao fim de cada trecho", páginas a pular e a palavra atual (pelo id estável `bloco:índice`). Livro novo copia os padrões de Configurações (Velocidade padrão e Tamanho do trecho). Letra de foco, Pausa e "Retomar em" (Trecho, padrão, ou Palavra) valem para todos os livros e ficam no aparelho. As páginas marcadas saem da sessão e as páginas PagePace são refeitas sem elas; se a palavra salva cair numa página pulada, a leitura abre na próxima palavra mantida. Velocidade de 100 a 1.000 ppm, passos de 25. Progresso na biblioteca: página atual do PDF sobre o total, até 99%; só o fim do livro grava 100%.
+**Limites** O cartão "Leitura padrão" fica fora até o visualizador do M3, e o botão provisório "Leitura dinâmica" da entrada expandida continua sendo a porta do livro. Abrir o leitor não grava nada; só mover, mudar ajuste, chegar ao fim ou sair depois de mudar.
+**Consequências** No Redmi, Rebus com 6 páginas puladas abriu na página 7, retomou no trecho e na palavra após fechar o app, e chegou a "Fim do livro" com 100%.

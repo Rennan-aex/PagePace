@@ -2,8 +2,15 @@ import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
 import { libraryTopography } from "./library/artwork";
-import { FOCUS_LETTER_KEY } from "./reading/dynamic-view";
-import { button, icon, modal, node, vectorIcon } from "./ui";
+import {
+  DEFAULT_PASSAGE_KEY,
+  DEFAULT_SPEED_KEY,
+  defaultSettings,
+  FOCUS_LETTER_KEY,
+} from "./reading/book-reading";
+import { passageOptions } from "./reading/preparation-view";
+import { segmented, settingsHint, speedField } from "./reading/reading-settings-view";
+import { button, icon, modal, node, switchRow, vectorIcon } from "./ui";
 import "./style.css";
 
 const themes = [
@@ -214,25 +221,6 @@ function settingsGroup(id: string, title: string, ...rows: HTMLElement[]) {
   return [label, group];
 }
 
-function switchRow(
-  label: string,
-  checked: boolean,
-  change: (value: boolean) => void,
-  hint?: string,
-) {
-  const input = node("input", undefined, "settings-switch");
-  input.type = "checkbox";
-  input.setAttribute("role", "switch");
-  input.checked = checked;
-  input.addEventListener("change", () => change(input.checked));
-  const copy = node("span", undefined, "settings-row-text");
-  copy.append(node("span", label));
-  if (hint) copy.append(node("small", hint, "settings-hint"));
-  const row = node("label", undefined, "settings-row");
-  row.append(copy, input);
-  return row;
-}
-
 function linkRow(label: string, action: () => void) {
   const value = node("span", undefined, "settings-value");
   const row = button("", action, "settings-row");
@@ -345,6 +333,64 @@ async function start(container: HTMLElement) {
     dialog.showModal();
   });
   languageRow.value.textContent = text(language === "en" ? "lang.en" : "lang.pt");
+  // Defaults for books opened for the first time (TELAS-notas-config, A-086).
+  const readingDefaults = () =>
+    defaultSettings(
+      localStorage.getItem(DEFAULT_SPEED_KEY),
+      localStorage.getItem(DEFAULT_PASSAGE_KEY),
+    );
+  const speedRow = linkRow(text("set.defaultSpeed"), () => {
+    const { dialog, body } = choiceDialog(text("set.defaultSpeed"));
+    const speed = speedField(text, readingDefaults().speedWpm);
+    body.append(
+      speed.wrapper,
+      settingsHint(text("speed.hint")),
+      button(text("common.done"), () => dialog.close()),
+    );
+    dialog.addEventListener(
+      "close",
+      () => {
+        localStorage.setItem(DEFAULT_SPEED_KEY, String(speed.value));
+        showReadingDefaults();
+      },
+      { once: true },
+    );
+    dialog.showModal();
+  });
+  const passageRow = linkRow(text("chunk.label"), () => {
+    const { dialog, body } = choiceDialog(text("chunk.label"));
+    const passage = segmented(
+      text("chunk.label"),
+      passageOptions(text),
+      readingDefaults().passageKind,
+      (value) => {
+        localStorage.setItem(DEFAULT_PASSAGE_KEY, value);
+        showReadingDefaults();
+      },
+    );
+    body.append(
+      passage.group,
+      button(text("common.done"), () => dialog.close()),
+    );
+    dialog.showModal();
+  });
+  function showReadingDefaults() {
+    const defaults = readingDefaults();
+    speedRow.value.textContent = text("speed.short").replace(
+      "{n}",
+      number.format(defaults.speedWpm),
+    );
+    passageRow.value.textContent = text(`chunk.${defaults.passageKind}`);
+  }
+  showReadingDefaults();
+  // The reader and "Como você quer ler?" also change the focus letter.
+  const focusRow = switchRow(
+    text("focus.title"),
+    localStorage.getItem(FOCUS_LETTER_KEY) === "true",
+    (value) => localStorage.setItem(FOCUS_LETTER_KEY, String(value)),
+    text("focus.desc"),
+  );
+  const focusSwitch = focusRow.querySelector("input") as HTMLInputElement;
   const settingsHeader = node("header", undefined, "settings-header");
   settingsHeader.append(
     libraryTopography(true),
@@ -356,12 +402,9 @@ async function start(container: HTMLElement) {
     ...settingsGroup(
       "settings-reading",
       text("set.group.reading"),
-      switchRow(
-        text("focus.title"),
-        localStorage.getItem(FOCUS_LETTER_KEY) === "true",
-        (value) => localStorage.setItem(FOCUS_LETTER_KEY, String(value)),
-        text("focus.desc"),
-      ),
+      speedRow.row,
+      passageRow.row,
+      focusRow,
     ),
     ...settingsGroup(
       "settings-library",
@@ -411,7 +454,10 @@ async function start(container: HTMLElement) {
     tab.prepend(glyph);
   }
   function show(openSettings: boolean) {
-    if (openSettings) showTagCount();
+    if (openSettings) {
+      showTagCount();
+      focusSwitch.checked = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
+    }
     home.hidden = openSettings;
     settings.hidden = !openSettings;
     tagScreen.hidden = true;
