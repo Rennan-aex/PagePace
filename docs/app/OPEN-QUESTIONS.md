@@ -22,4 +22,6 @@
 
 19. **Tamanho do trecho padrão. Respondida em 2026-12-11: Frase (A-084).** A-004 diz Parágrafo, mas a tela de Configurações (`ux/TELAS-notas-config.md` §3) e o menu do livro mostram Frase. Qual vale para um livro novo? Provisório na M2-T02: Frase, como nas telas. Decidir antes da M2-T04.
 
+20. **Pausa padrão do leitor dinâmico (M2-T03, A-085).** Ao pausar, o livro novo mostra a pausa simples (vizinhas na mesma linha) ou a pausa com contexto (página em volta da palavra)? Provisório: Simples, como no protótipo. A escolha da pessoa fica salva no aparelho.
+
 Respondidas nas ADRs: figuras/recorte no modo normal (A-017 — a leitura padrão passou a ser o PDF original) e Bionic/régua de foco no modo normal (A-032).

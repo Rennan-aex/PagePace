@@ -28,7 +28,7 @@
 - **Testes:** Relógio simulado para estados e pesos. Ensaio S-A7 e tela cheia no Redmi.
 
 ### M2-T03 · Pausa com contexto e trilha
-- **Status:** `todo`
+- **Status:** `done` (A-085; padrão da pausa: pergunta 20)
 - **Requisitos:** A-026, A-049, A-050.
 - **Objetivo:** Inspecionar a palavra atual no trecho e navegar pela trilha.
 - **Entradas / dependências:** M2-T02; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §§1–3. Aplicar [DESIGN.md](../DESIGN.md).
