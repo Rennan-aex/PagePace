@@ -6,7 +6,7 @@
 | A-001 | Nome: **PagePace** (verificar disponibilidade em Play Store/domínio/marca antes do lançamento) |
 | A-002 | Stack: TypeScript e Capacitor no Android, com núcleo independente de UI. A-053 define o formato para PC. |
 | A-003 | Reflow em todas as telas; PDF nunca exibido (exceto "ver original" na correção) — **revogada em parte por A-017** (a leitura padrão exibe o PDF) |
-| A-004 | Leitura dinâmica: trechos frase/parágrafo/página; padrão parágrafo; 400 ppm; pausa ao fim do trecho |
+| A-004 | Leitura dinâmica: trechos frase/parágrafo/página; padrão parágrafo (**trocado para Frase pela A-084**); 400 ppm; pausa ao fim do trecho |
 | A-005 | Fim de parágrafo vem da estrutura; fim de frase do segmentador; "página" é a do PagePace |
 | A-006 | Ritmo proporcional ao tamanho da palavra e à pontuação; pontuação junto da palavra |
 | A-007 | ORP no palavra-por-palavra; Bionic só no pacer/normal e opcional — **Bionic revogado por A-032** |
@@ -340,9 +340,9 @@ Ver `OPEN-QUESTIONS.md`.
 **Decisão** `apps/reader/src/reading/passages.ts`: palavra = `splitWords` do texto do bloco, id `blocoId:índice`, offsets no texto do bloco. Pula nota, referência, legenda, figura, tabela, equação, código, nota de margem, bloco sem texto e chamada de nota (A-015). Frase = segmentador dentro do bloco; parágrafo = bloco. Página = 250 palavras; quando as 250 caem no meio da frase, a página termina a frase (pergunta 5, escolha do PO). Bloco em duas páginas: página estimada pela altura das caixas, com `pageEstimated`. Livro `mixed` ou `unknown` usa as regras do português.
 **Consequências** Mesmo `Book` gera o mesmo plano no PC e no Redmi (mesmo hash em três livros). Rebus (38.533 palavras) leva 204 ms no Redmi.
 
-### A-084 · Ritmo e reprodução do leitor dinâmico · provisória · 2026-12-11
+### A-084 · Ritmo e reprodução do leitor dinâmico · aceita · 2026-12-11
 
 **Contexto** A M2-T02 liga o relógio da leitura aos estados da tela. A pergunta 4 (pesos do ritmo) pede testes de uso.
 **Decisão** `reading/rhythm.ts`: palavra comum pesa 1; acima de 6 letras soma 0,08 por letra (até 0,8); vírgula, ponto e vírgula, dois-pontos ou travessão +0,5; fim de frase +1; fim de parágrafo +1,5 (no lugar do da frase). As durações são proporcionais aos pesos e a média no livro é exatamente 60.000 ÷ velocidade. `reading/playback.ts`: prazos absolutos desde o início da leitura, no máximo uma troca por quadro (S-A7). Contagem 3, 2, 1 em 1,5 s na primeira vez da sessão e 0,5 s sem número depois (A-051). Fim do trecho para (padrão) ou segue sozinho. Letra de foco: letra central sem pontuação; com número par, a da esquerda.
-**Limites** Padrão provisório Frase e 400 ppm (pergunta 19). Até a M2-T04, a entrada expandida da biblioteca abre o leitor.
+**Limites** O PO aprovou os pesos (pergunta 4) e escolheu Frase como trecho padrão de livro novo (pergunta 19), com 400 ppm; isso substitui o "padrão parágrafo" da A-004. Até a M2-T04, a entrada expandida da biblioteca abre o leitor.
 **Consequências** No Redmi, 1.600 palavras a 800 ppm: desvio acumulado 0,0006%, p95 de 14,2 ms, nenhum quadro acima de 50 ms (pior 33,5 ms).
