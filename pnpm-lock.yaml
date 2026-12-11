@@ -56,6 +56,9 @@ importers:
       '@pagepace/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      '@pagepace/segmenter':
+        specifier: workspace:*
+        version: link:../../packages/segmenter
       pdfjs-dist:
         specifier: 6.4.299
         version: 6.4.299

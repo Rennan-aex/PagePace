@@ -16,6 +16,7 @@
     "@capacitor/filesystem": "9.0.0",
     "@pagepace/extractor": "workspace:^",
     "@pagepace/schema": "workspace:*",
+    "@pagepace/segmenter": "workspace:*",
     "pdfjs-dist": "6.4.299"
   },
   "devDependencies": {
