@@ -332,3 +332,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Manter o ícone adaptativo ou desenhar um ícone próprio para a abertura.
 **Decisão** `pagepace_splash.xml`: círculo de 164 dp com o gradiente quente e as barras da A-030, dentro da zona segura de 192 dp da tela de 288 dp. O fundo continua `--brand-launch`.
 **Consequências** O círculo aparece inteiro com qualquer máscara do sistema. O ruído do quadro não é reproduzido, porque o vetor do Android não tem ruído. O ícone do app na tela inicial não muda.
+
+### A-083 · Trechos e páginas do leitor dinâmico · aceita · 2026-12-11
+
+**Contexto** A M2-T01 liga o texto do `Book` aos trechos Frase, Parágrafo e Página (A-004, A-005) e à página do PDF (A-029). O `Book` não guarda em que caractere um parágrafo muda de página.
+**Alternativas** Página do PagePace igual à do PDF ou por número de palavras; palavra com só o intervalo de páginas do bloco ou com página estimada.
+**Decisão** `apps/reader/src/reading/passages.ts`: palavra = `splitWords` do texto do bloco, id `blocoId:índice`, offsets no texto do bloco. Pula nota, referência, legenda, figura, tabela, equação, código, nota de margem, bloco sem texto e chamada de nota (A-015). Frase = segmentador dentro do bloco; parágrafo = bloco. Página = 250 palavras; o corte no meio da frase segue a pergunta 5 (provisório: termina a frase). Bloco em duas páginas: página estimada pela altura das caixas, com `pageEstimated`. Livro `mixed` ou `unknown` usa as regras do português.
+**Consequências** Mesmo `Book` gera o mesmo plano no PC e no Redmi (mesmo hash em três livros). Rebus (38.533 palavras) leva 204 ms no Redmi.

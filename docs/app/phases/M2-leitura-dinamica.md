@@ -8,7 +8,7 @@
 ## Tarefas
 
 ### M2-T01 · Divisão em trechos e paginação
-- **Status:** `todo`
+- **Status:** `done` (A-083; corte da página aguarda a pergunta 5)
 - **Requisitos:** A-012, A-015, A-029; pergunta 5.
 - **Objetivo:** Mapear o texto do Book aos três tipos de trecho e à página original.
 - **Entradas / dependências:** M1-T04, SEG; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §§1, 3. Aplicar [DESIGN.md](../DESIGN.md).
