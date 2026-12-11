@@ -171,6 +171,10 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `dyn.countdown` | Começa em {n} | Starts in {n} |
 | `dyn.settings` | Ajustes de leitura | Reading settings |
 | `dyn.letterSize` | Tamanho da letra | Letter size |
+| `dyn.pause` | Pausa | Pause |
+| `dyn.pause.simple` | Simples | Simple |
+| `dyn.pause.context` | Com contexto | With context |
+| `dyn.pause.hint` | Simples mostra as palavras vizinhas na mesma linha. Com contexto mostra a página em volta da palavra. | Simple shows the nearby words on the same line. With context shows the page around the word. |
 | `size.small` | Pequeno | Small |
 | `size.medium` | Médio | Medium |
 | `size.large` | Grande | Large |

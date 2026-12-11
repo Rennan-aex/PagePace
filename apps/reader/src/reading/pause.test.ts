@@ -76,10 +76,13 @@ describe("simple pause", () => {
 
 describe("context pause", () => {
   it("uses the PagePace page around the word, whatever the passage kind", () => {
-    const book = plan([4, 6], [
-      [0, 6],
-      [6, 10],
-    ]);
+    const book = plan(
+      [4, 6],
+      [
+        [0, 6],
+        [6, 10],
+      ],
+    );
     expect(contextPage(book, 0)).toMatchObject({ startWord: 0, endWord: 6 });
     expect(contextPage(book, 5)).toMatchObject({ startWord: 0, endWord: 6 });
     expect(contextPage(book, 6)).toMatchObject({ startWord: 6, endWord: 10 });

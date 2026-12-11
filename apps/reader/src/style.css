@@ -1819,20 +1819,133 @@ input.settings-switch:checked {
   inline-size: 100%;
 }
 
+/* Interactive track (M2-T03): 3 px line inside a 48 dp touch target. */
 .dyn-track {
+  position: relative;
   flex: 1;
+  block-size: var(--tap);
+  touch-action: none;
+}
+
+.dyn-track::before,
+.dyn-track-fill {
+  position: absolute;
+  inset-block-start: calc(50% - 1.5px);
+  inset-inline-start: 0;
   block-size: 3px;
-  border: 0;
-  background: var(--line);
-  appearance: none;
+  content: "";
 }
 
-.dyn-track::-webkit-progress-bar {
+.dyn-track::before {
+  inline-size: 100%;
   background: var(--line);
 }
 
-.dyn-track::-webkit-progress-value {
+.dyn-track-fill {
+  inline-size: calc(var(--fill, 0) * 100%);
   background: var(--amber);
+}
+
+.dyn-gear {
+  margin-inline-start: auto;
+}
+
+/* Context pause (A-050): the page keeps its margins and line breaks and moves
+   so that the current word stays at the center of the screen. */
+.dyn-context {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-inline: var(--s6);
+  font: 1.25rem / 1.6 var(--f-read);
+  overflow-wrap: anywhere;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.dyn-context-paragraph {
+  margin: 0 0 var(--s3);
+}
+
+.dyn-context [data-tone="passage"] {
+  opacity: 0.3;
+}
+
+.dyn-context [data-tone="other"] {
+  opacity: 0.1;
+}
+
+.dyn-reader[data-pause="context"]:is(
+    [data-state="paused"],
+    [data-state="chunkEnd"],
+    [data-state="bookEnd"]
+  )
+  .dyn-context {
+  visibility: visible;
+}
+
+.dyn-reader[data-pause="context"]:is(
+    [data-state="paused"],
+    [data-state="chunkEnd"],
+    [data-state="bookEnd"]
+  )
+  .dyn-passage {
+  visibility: hidden;
+}
+
+/* The bars cover the page that passes behind them, system bar areas included. */
+.dyn-reader[data-pause="context"] .dyn-bar {
+  background: var(--bg);
+}
+
+.dyn-reader[data-pause="context"] .dyn-top {
+  top: 0;
+  padding-block-start: calc(var(--s2) + var(--dyn-top-inset));
+}
+
+.dyn-reader[data-pause="context"] .dyn-bottom {
+  bottom: 0;
+  padding-block-end: calc(var(--s5) + var(--dyn-bottom-inset));
+}
+
+/* Reading settings (TELAS §3). Segmented: ink border, selected flat amber. */
+.dyn-settings-label {
+  margin-block: 0 var(--s2);
+  font-weight: 600;
+}
+
+.dyn-settings-hint {
+  margin-block: var(--s2) var(--s4);
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
+.segmented {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-btn);
+}
+
+.segmented-option {
+  min-block-size: var(--tap);
+  padding-inline: var(--s2);
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.segmented-option + .segmented-option {
+  border-inline-start: 1.5px solid var(--ink);
+}
+
+.segmented [aria-checked="true"] {
+  background: var(--amber);
+  color: var(--on-amber);
 }
 
 .dyn-control,

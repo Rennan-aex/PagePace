@@ -1,12 +1,25 @@
-// M2-T02: dynamic reader screen (TELAS-leitor-dinamico §§1, 4; DESIGN §8).
-// Paused, countdown, reading, end of passage and end of book. Context pause,
-// interactive track, reading settings and saved position come in M2-T03/T04.
+// M2-T02/T03: dynamic reader screen (TELAS-leitor-dinamico §§1-4; DESIGN §8).
+// Paused (simple or context pause), countdown, reading, end of passage and end
+// of book, with the interactive track. The other reading settings and the
+// saved position come in M2-T04.
 
 import { registerPlugin } from "@capacitor/core";
 import type { Book } from "@pagepace/schema";
 import { button, icon, modal, node, type Text, vectorIcon } from "../ui";
 import { focusParts } from "./focus";
-import { buildReadingPlan, type PassageKind, passagesOf } from "./passages";
+import { buildReadingPlan, type Passage, type PassageKind, passagesOf } from "./passages";
+import {
+  centerShift,
+  contextPage,
+  contextParagraphs,
+  contextTone,
+  neighborIndex,
+  PAUSE_MODE_KEY,
+  type PauseMode,
+  pauseModeFrom,
+  trackFill,
+  trackPosition,
+} from "./pause";
 import { Playback, type PlaybackSession, type PlaybackSnapshot } from "./playback";
 import { devicePresence, type ReadingPresence } from "./presence";
 import { DEFAULT_SPEED_WPM, wordDurations, wordWeights } from "./rhythm";
@@ -19,7 +32,12 @@ export interface DynamicReaderOptions {
   passageKind?: PassageKind;
   continueAtChunkEnd?: boolean;
   presence?: ReadingPresence;
+  /** Overrides the stored pause preference (S-A7 rehearsal hook). */
+  pauseMode?: PauseMode;
 }
+
+const GEAR_PATH =
+  "M18.94 10.08L21.39 10.57L21.39 13.43L18.94 13.92L18.26 15.55L19.65 17.63L17.63 19.65L15.55 18.26L13.92 18.94L13.43 21.39L10.57 21.39L10.08 18.94L8.45 18.26L6.37 19.65L4.35 17.63L5.74 15.55L5.06 13.92L2.61 13.43L2.61 10.57L5.06 10.08L5.74 8.45L4.35 6.37L6.37 4.35L8.45 5.74L10.08 5.06L10.57 2.61L13.43 2.61L13.92 5.06L15.55 5.74L17.63 4.35L19.65 6.37L18.26 8.45ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0Z";
 
 /** The numbered countdown shows once per app session (A-051). */
 const session: PlaybackSession = { numberedCountdownSeen: false };
@@ -63,16 +81,20 @@ export function openDynamicReader(
   const presence = options.presence ?? devicePresence();
   const focusLetter = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
   const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  let pauseMode = options.pauseMode ?? pauseModeFrom(localStorage.getItem(PAUSE_MODE_KEY));
 
   const screen = node("section", undefined, "dyn-reader");
   screen.dataset.state = "paused";
   screen.setAttribute("aria-label", text("open.dynamic"));
   screen.classList.toggle("dyn-focus", focusLetter);
+  screen.dataset.pause = pauseMode;
 
   const top = node("div", undefined, "dyn-bar dyn-top");
   const back = icon(text("common.back"), "", close, "icon dyn-back");
   back.append(vectorIcon("M19 12H5M11 6l-6 6 6 6"));
-  top.append(back);
+  const gear = icon(text("dyn.settings"), "", openSettings, "icon dyn-back dyn-gear");
+  gear.append(vectorIcon(GEAR_PATH));
+  top.append(back, gear);
 
   // Row of the paused screen: far, near, [word], near, far (DESIGN §8).
   const neighbor = (offset: number) => {
@@ -100,14 +122,24 @@ export function openDynamicReader(
   const passage = node("div", undefined, "dyn-passage");
   passage.append(words);
 
+  // Context pause: the PagePace page with its margins and line breaks, shifted
+  // so that the current word sits at the center of the screen (A-050).
+  const context = node("div", undefined, "dyn-context");
+  context.setAttribute("aria-hidden", "true");
+  let contextRange: Passage | null = null;
+  let contextWords: HTMLSpanElement[] = [];
+
   const countdown = node("div", undefined, "dyn-countdown");
   countdown.hidden = true;
 
   const bottom = node("div", undefined, "dyn-bar dyn-bottom");
   const label = node("p", undefined, "dyn-progress-label");
   label.id = "dyn-progress-label";
-  const track = node("progress", undefined, "dyn-track");
+  const track = node("div", undefined, "dyn-track");
+  track.setAttribute("role", "slider");
+  track.tabIndex = 0;
   track.setAttribute("aria-labelledby", label.id);
+  track.append(node("span", undefined, "dyn-track-fill"));
   const previous = button("⏮", () => playback.passageStart(), "dyn-control");
   previous.setAttribute("aria-label", text("dyn.prevChunk"));
   const next = button("⏭", () => playback.nextPassage(), "dyn-control");
@@ -132,8 +164,8 @@ export function openDynamicReader(
     step("5›", "dyn.fwd5", 5),
   );
   bottom.append(label, trackRow, steps);
-  screen.append(top, passage, countdown, bottom);
-  const controls = [...screen.querySelectorAll("button")];
+  screen.append(context, top, passage, countdown, bottom);
+  const controls: HTMLElement[] = [...screen.querySelectorAll("button"), track];
 
   let endDialog: HTMLDialogElement | null = null;
   let newRun = true;
@@ -166,13 +198,18 @@ export function openDynamicReader(
       countdown.setAttribute("aria-label", text("dyn.countdown").replace("{n}", value));
     }
 
-    const current = passages[snapshot.passage];
-    const start = current?.startWord ?? 0;
-    const end = current?.endWord ?? plan.words.length;
+    const current = passages[snapshot.passage] ?? {
+      kind,
+      startWord: 0,
+      endWord: plan.words.length,
+    };
+    const start = current.startWord;
+    const end = current.endWord;
     for (const { span, offset } of neighbors) {
-      const index = position + offset;
-      setText(span, index >= start && index < end ? (plan.words[index]?.text ?? "") : "");
+      const index = neighborIndex(position, offset, current);
+      setText(span, index === null ? "" : (plan.words[index]?.text ?? ""));
     }
+    paintContext(position, current);
     if (state === "chunkEnd") setText(label, text("dyn.endChunk"));
     else {
       setText(
@@ -184,12 +221,126 @@ export function openDynamicReader(
           .replace("{y}", String(end - start)),
       );
     }
-    track.max = end - start;
-    track.value = position - start + 1;
+    track.style.setProperty("--fill", String(trackFill(current, position)));
+    track.setAttribute("aria-valuemin", "1");
+    track.setAttribute("aria-valuemax", String(end - start));
+    track.setAttribute("aria-valuenow", String(position - start + 1));
+    track.setAttribute("aria-valuetext", label.textContent ?? "");
     play.classList.toggle("dyn-skip", state === "chunkEnd");
     play.setAttribute("aria-label", text(state === "chunkEnd" ? "dyn.nextChunk" : "dyn.play"));
     play.disabled = state === "bookEnd";
     if (state === "bookEnd") showEnd();
+  }
+
+  function paintContext(position: number, current: Passage) {
+    if (pauseMode !== "context") return;
+    const range = contextPage(plan, position);
+    if (range.startWord !== contextRange?.startWord || range.endWord !== contextRange.endWord) {
+      contextRange = range;
+      contextWords = [];
+      const paragraphs = contextParagraphs(plan, range).map(([from, to]) => {
+        const paragraph = node("p", undefined, "dyn-context-paragraph");
+        for (let index = from; index < to; index += 1) {
+          const word = node("span", plan.words[index]?.text ?? "");
+          contextWords.push(word);
+          paragraph.append(word, index + 1 < to ? " " : "");
+        }
+        return paragraph;
+      });
+      context.replaceChildren(...paragraphs);
+    }
+    contextWords.forEach((word, offset) => {
+      const tone = contextTone(range.startWord + offset, position, current);
+      if (word.dataset.tone !== tone) word.dataset.tone = tone;
+    });
+    centerContext(position);
+  }
+
+  function centerContext(position: number) {
+    const word = contextRange ? contextWords[position - contextRange.startWord] : undefined;
+    if (!word) return;
+    const shift = centerShift(
+      { x: word.offsetLeft, y: word.offsetTop, width: word.offsetWidth, height: word.offsetHeight },
+      { width: screen.clientWidth, height: screen.clientHeight },
+    );
+    context.style.transform = `translate(${shift.x}px, ${shift.y}px)`;
+  }
+
+  // Tap or drag on the track picks a word of the current passage (TELAS §2).
+  function pickOnTrack(event: PointerEvent) {
+    const snapshot = playback.snapshot;
+    const current = passages[snapshot.passage];
+    if (!current || playback.active) return;
+    const bounds = track.getBoundingClientRect();
+    const position = trackPosition(current, (event.clientX - bounds.left) / bounds.width);
+    if (position !== snapshot.position) playback.seek(position);
+  }
+  track.addEventListener("pointerdown", (event) => {
+    track.setPointerCapture(event.pointerId);
+    pickOnTrack(event);
+  });
+  track.addEventListener("pointermove", (event) => {
+    if (track.hasPointerCapture(event.pointerId)) pickOnTrack(event);
+  });
+  track.addEventListener("keydown", (event) => {
+    const current = passages[playback.snapshot.passage];
+    if (!current) return;
+    const keys: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowDown: -1,
+      ArrowRight: 1,
+      ArrowUp: 1,
+      PageDown: -5,
+      PageUp: 5,
+    };
+    const position = playback.snapshot.position;
+    let target: number | undefined;
+    if (event.key in keys) target = position + (keys[event.key] as number);
+    else if (event.key === "Home") target = current.startWord;
+    else if (event.key === "End") target = current.endWord - 1;
+    if (target === undefined) return;
+    event.preventDefault();
+    playback.seek(Math.min(current.endWord - 1, Math.max(current.startWord, target)));
+  });
+
+  function setPauseMode(mode: PauseMode) {
+    pauseMode = mode;
+    localStorage.setItem(PAUSE_MODE_KEY, mode);
+    screen.dataset.pause = mode;
+    contextRange = null;
+    context.replaceChildren();
+    paint(playback.snapshot);
+  }
+
+  function openSettings() {
+    const { dialog, body } = modal(text("dyn.settings"));
+    dialog.classList.add("dyn-settings");
+    const group = node("div", undefined, "segmented");
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-label", text("dyn.pause"));
+    const choices = (["simple", "context"] as const).map((mode) => {
+      const choice = button(
+        text(`dyn.pause.${mode}`),
+        () => {
+          setPauseMode(mode);
+          for (const other of choices) other.setAttribute("aria-checked", String(other === choice));
+        },
+        "segmented-option",
+      );
+      choice.setAttribute("role", "radio");
+      choice.setAttribute("aria-checked", String(mode === pauseMode));
+      return choice;
+    });
+    group.append(...choices);
+    const done = button(text("common.done"), () => dialog.close(), "primary");
+    body.append(
+      node("p", text("dyn.pause"), "dyn-settings-label"),
+      group,
+      node("p", text("dyn.pause.hint"), "dyn-settings-hint"),
+      done,
+    );
+    dialog.addEventListener("close", () => gear.focus({ preventScroll: true }), { once: true });
+    dialog.showModal();
   }
 
   const playback = new Playback({
@@ -248,8 +399,12 @@ export function openDynamicReader(
     if (event.target instanceof Element && event.target.closest("button")) return;
     if (playback.active) pause();
   });
+  const onResize = () => {
+    if (pauseMode === "context" && !playback.active) centerContext(playback.snapshot.position);
+  };
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("blur", pause);
+  window.addEventListener("resize", onResize);
   window.addEventListener("pagepace-back", onBack);
 
   function close() {
@@ -257,6 +412,7 @@ export function openDynamicReader(
     void presence.setActive(false);
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("blur", pause);
+    window.removeEventListener("resize", onResize);
     window.removeEventListener("pagepace-back", onBack);
     endDialog?.close();
     screen.remove();
