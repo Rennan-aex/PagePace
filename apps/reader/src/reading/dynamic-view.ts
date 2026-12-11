@@ -78,7 +78,7 @@ export function openDynamicReader(
   options: DynamicReaderOptions = {},
 ) {
   const plan = buildReadingPlan(book);
-  const kind = options.passageKind ?? "sentence";
+  const kind = options.passageKind ?? "paragraph";
   const passages = passagesOf(plan, kind);
   const durations = wordDurations(wordWeights(plan), options.speedWpm ?? DEFAULT_SPEED_WPM);
   const presence = options.presence ?? devicePresence();

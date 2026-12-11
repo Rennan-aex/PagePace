@@ -40,7 +40,7 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Pergunta 20: pausa padrão (Simples ou Com contexto). Provisório: Simples.
+- Nenhuma ação pendente. Pergunta 20 respondida (Simples) e trecho padrão de volta a Parágrafo em 2026-12-11 (A-086).
 
 ## Log
 
