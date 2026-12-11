@@ -149,7 +149,9 @@ export class Playback {
     const current = this.passages[index];
     if (!current) return;
     const previous = this.passages[index - 1];
-    this.seek(this.position > current.startWord || !previous ? current.startWord : previous.startWord);
+    this.seek(
+      this.position > current.startWord || !previous ? current.startWord : previous.startWord,
+    );
   }
 
   /** ⏭: start of the next passage; the last passage stays where it is. */

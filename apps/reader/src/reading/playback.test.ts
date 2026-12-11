@@ -130,7 +130,9 @@ describe("Playback rhythm", () => {
     expect(playback.snapshot.state).toBe("bookEnd");
     expect(shown).toHaveLength(1_600);
     const start = (shown[0] as [number, number])[1];
-    const errors = shown.slice(1).map(([, time], i) => Math.abs(time - shown[i]![1] - 75));
+    const errors = shown
+      .slice(1)
+      .map(([, time], i) => Math.abs(time - (shown[i] as [number, number])[1] - 75));
     const elapsed = clock.time - start;
     const drift = Math.abs(elapsed - 1_600 * 75) / (1_600 * 75);
     errors.sort((a, b) => a - b);
@@ -140,7 +142,11 @@ describe("Playback rhythm", () => {
 
   it("changes at most one word per frame after a long stall", () => {
     const stall = (frame: number) => (frame >= 100 ? 300 : 0);
-    const { playback, shown, clock } = setup(Array(40).fill(20), passages(40), simulatedClock(stall));
+    const { playback, shown, clock } = setup(
+      Array(40).fill(20),
+      passages(40),
+      simulatedClock(stall),
+    );
     playback.play();
     clock.run(5_000);
     const times = shown.map(([, time]) => time);
