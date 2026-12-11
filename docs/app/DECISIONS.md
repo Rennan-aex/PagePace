@@ -325,3 +325,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** Manter a janela e só trocar os ícones, ou abrir uma tela com voltar.
 **Decisão** Tela do quadro 92: seta de voltar, título Tags de 26 px, Biblioteca, filete âmbar, cartão com linhas de 56 dp (nome, contagem, lápis e lixeira em `--ink2`), aviso e Nova tag primária. A barra inferior fica com Configurações ativa. A seta, o Voltar do Android e a aba Configurações retornam à lista de Configurações.
 **Consequências** Criar e renomear usam a janela de Renomear (quadro 73) com o campo Nome da tag. Excluir usa a janela do quadro 11 com o título "Excluir a tag “nome”?". Quatro textos novos em TEXTOS.md.
+
+### A-082 · Ícone da abertura do Android · aceita · 2026-12-11
+
+**Contexto** No Redmi, a abertura usava o ícone adaptativo e o MIUI o recortava em quadrado arredondado. O quadro 83 mostra um círculo.
+**Alternativas** Manter o ícone adaptativo ou desenhar um ícone próprio para a abertura.
+**Decisão** `pagepace_splash.xml`: círculo de 164 dp com o gradiente quente e as barras da A-030, dentro da zona segura de 192 dp da tela de 288 dp. O fundo continua `--brand-launch`.
+**Consequências** O círculo aparece inteiro com qualquer máscara do sistema. O ruído do quadro não é reproduzido, porque o vetor do Android não tem ruído. O ícone do app na tela inicial não muda.

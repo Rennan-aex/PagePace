@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ launch icon: gradient circle with the cream bars (frame 83).
+     288 dp canvas with the circle (164 dp) inside the 192 dp safe zone, so launchers that
+     mask the splash icon tighter (MIUI) still show the whole circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="288" android:viewportHeight="288">
+    <path android:pathData="M144,62 A82,82 0 1,1 143.99,62 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="50" android:startY="50" android:endX="238" android:endY="238"
+                android:startColor="@color/pagepace_hot_start"
+                android:endColor="@color/pagepace_hot_end" />
+        </aapt:attr>
+    </path>
+    <group android:translateX="90" android:translateY="90"
+        android:pivotX="54" android:pivotY="54" android:scaleX="1.26" android:scaleY="1.26">
+        <path android:pathData="M16,16 L32,16 M51,16 L92,16 M16,92 L45,92 M64,92 L92,92"
+            android:strokeColor="@color/pagepace_paper" android:strokeWidth="14"
+            android:strokeLineCap="round" android:strokeAlpha="0.4" />
+        <path android:pathData="M16,35 L54,35 M73,35 L92,35 M16,73 L28,73 M47,73 L92,73"
+            android:strokeColor="@color/pagepace_paper" android:strokeWidth="14"
+            android:strokeLineCap="round" android:strokeAlpha="0.6" />
+        <path android:pathData="M16,54 L92,54"
+            android:strokeColor="@color/pagepace_paper" android:strokeWidth="14"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
