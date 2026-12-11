@@ -1,9 +1,10 @@
 # STATE: app
 
-- **Fase atual:** M1. Primeira rodada visual concluída: 20 de 20 itens de [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md) conferidos no Redmi.
-- **Próxima tarefa:** M2-T01 · Divisão em trechos e paginação (`phases/M2-leitura-dinamica.md`), depois do checklist manual do PO ao fim da M1 (`phases/M1-app-base.md`).
+- **Fase atual:** M2. M2-T01 concluída na branch `m2-t01-segment-pagination` (A-083).
+- **Próxima tarefa:** M2-T02 · Ritmo e reprodução (`phases/M2-leitura-dinamica.md`).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **M2-T01:** `apps/reader/src/reading/passages.ts` monta palavras, frases, parágrafos e páginas de 250 palavras a partir do `Book` (A-083). Oito testes. No Redmi, três livros deram o mesmo hash do PC, em ordem. Redmi limpo: só `com.pagepace.reader` instalado.
 - **Rodada visual · Abertura do sistema:** branch `claude/launch-screen-visual`. Quadro 83: ícone próprio da abertura, círculo inteiro no MIUI (A-082). Abertura a frio no Redmi: uma única abertura, fundo escuro por um instante (A-060) e a Biblioteca. Rodada completa (20 de 20).
 - **Rodada visual · Gerenciar tags:** PR #81 integrado (`40cdb9e`). Quadro 92 conferido no Redmi (A-081).
 - **Rodada visual · Reduzir efeitos:** PR #80 integrado (`a7f4689`). Quadro 12 conferido no Redmi sem mudança de código.
@@ -37,12 +38,12 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Nenhuma ação pendente. As referências das próximas telas foram entregues na pasta local de prints.
+- Pergunta 5: confirmar se a página do leitor dinâmico termina a frase (provisório) ou para exatamente nas 250 palavras.
 
 ## Log
 
+- **2026-12-11 · M2-T01 Trechos e paginação.** Plano de leitura puro: palavra com id `blocoId:índice` e página do PDF; notas, figuras e blocos vazios ficam de fora (A-083).
+  Conferido nos artigos SciELO e em três livros no Redmi. Próximo passo: M2-T02.
+
 - **2026-12-11 · Abertura do sistema.** Quadro 83: o MIUI recortava o ícone adaptativo em quadrado; a abertura usa um círculo próprio de 164 dp (A-082).
   Abertura a frio conferida no Redmi com uma única tela de abertura. Primeira rodada visual concluída. Próximo passo: M2-T01.
-
-- **2026-12-10 · Gerenciar tags.** Quadro 92: tela própria com voltar, linhas com contagem, lápis e lixeira, aviso e Nova tag (A-081).
-  Criar, renomear e excluir conferidos no Redmi; os livros ficam ao excluir a tag. Próximo passo: Abertura do sistema.
