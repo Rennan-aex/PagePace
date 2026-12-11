@@ -1,13 +1,11 @@
 # STATE: app
 
-- **Fase atual:** M1. Biblioteca integrada no PR #63 (`2c6e2a6`). M1-T06 documentada em [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md).
-- **Próxima tarefa:** terminar a primeira rodada visual da M1 pela Abertura do sistema (quadro 83). Encerrar ao terminar esse item.
-  - **Entradas:** [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md) (item Abertura do sistema), `TELAS-notas-config.md` §6, A-060 e o print `tela-abertura-sistema.png` em `.pagepace-cache/prints/`.
-  - **Primeiro passo:** encerrar o app no Redmi, abrir a frio e capturar a tela de abertura e a primeira tela.
-  - **Aceite:** ícone central, uma única tela de abertura e passagem direta para a primeira tela do app.
+- **Fase atual:** M1. Primeira rodada visual concluída: 20 de 20 itens de [RODADAS-VISUAIS.md](ux/RODADAS-VISUAIS.md) conferidos no Redmi.
+- **Próxima tarefa:** M2-T01 · Divisão em trechos e paginação (`phases/M2-leitura-dinamica.md`), depois do checklist manual do PO ao fim da M1 (`phases/M1-app-base.md`).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **Rodada visual · Gerenciar tags:** branch `codex/manage-tags-visual`. Quadro 92 virou tela própria com voltar; criar, renomear e excluir conferidos no Redmi em quatro temas, inglês e efeitos reduzidos (A-081). PR #81 aberto, aguardando o PO para o merge. Falta 1 de 20 itens (Abertura do sistema).
+- **Rodada visual · Abertura do sistema:** branch `claude/launch-screen-visual`. Quadro 83: ícone próprio da abertura, círculo inteiro no MIUI (A-082). Abertura a frio no Redmi: uma única abertura, fundo escuro por um instante (A-060) e a Biblioteca. Rodada completa (20 de 20).
+- **Rodada visual · Gerenciar tags:** PR #81 integrado (`40cdb9e`). Quadro 92 conferido no Redmi (A-081).
 - **Rodada visual · Reduzir efeitos:** PR #80 integrado (`a7f4689`). Quadro 12 conferido no Redmi sem mudança de código.
 - **Rodada visual · Configurações:** PR #79 integrado (`463c460`). Quadros 10, 43, 49, 55 e 61 conferidos no Redmi (A-080).
 - **Rodada visual · Excluir:** PR #78 integrado (`aa67c2e`). Quadro 11 conferido no Redmi (A-079).
@@ -43,9 +41,8 @@
 
 ## Log
 
+- **2026-12-11 · Abertura do sistema.** Quadro 83: o MIUI recortava o ícone adaptativo em quadrado; a abertura usa um círculo próprio de 164 dp (A-082).
+  Abertura a frio conferida no Redmi com uma única tela de abertura. Primeira rodada visual concluída. Próximo passo: M2-T01.
+
 - **2026-12-10 · Gerenciar tags.** Quadro 92: tela própria com voltar, linhas com contagem, lápis e lixeira, aviso e Nova tag (A-081).
   Criar, renomear e excluir conferidos no Redmi; os livros ficam ao excluir a tag. Próximo passo: Abertura do sistema.
-
-- **2026-12-10 · Reduzir efeitos.** Quadro 12 conferido no Redmi sem mudança de código: cor chapada, sem curvas, listras e ruído, desfoque dos diálogos mantido.
-  Persistência ao reabrir e Meia-noite conferidas. Próximo passo: Gerenciar tags.
-

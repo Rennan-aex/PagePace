@@ -75,7 +75,7 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 
 - [x] **Idioma · 5, Biblioteca §1.** Em uma instalação de teste, conferir o fundo da biblioteca vazia, o cartão central, o idioma inicial do aparelho, o idioma selecionado, os dois indicadores de etapa e as setas. O botão de voltar fica desativado no primeiro passo. Os nomes e códigos dos dois idiomas cabem sem cortar.
 - [x] **Paleta · 6, Biblioteca §1.** Conferir as quatro opções com quatro amostras por opção, o estado selecionado, o botão de voltar e a marca de conclusão. Tocar em cada paleta aplica o tema na hora. Concluir e reabrir mantém as preferências e abre a biblioteca direto.
-- [ ] **Abertura do sistema · 83, Configurações §6.** Em uma abertura a frio, conferir o ícone central e a transição para a primeira tela do app. Deve aparecer uma única tela de abertura.
+- [x] **Abertura do sistema · 83, Configurações §6.** Em uma abertura a frio, conferir o ícone central e a transição para a primeira tela do app. Deve aparecer uma única tela de abertura.
 
 ### Biblioteca
 
