@@ -1,7 +1,7 @@
 // M2-T02: proportional rhythm of the dynamic reader. Each word gets a weight
 // from its length and from where it sits in the text (clause, sentence and
 // paragraph ends). Durations keep the chosen speed as the real average over the
-// book. Pure and deterministic. Weights are provisional (app open question 4, A-084).
+// book. Pure and deterministic. Weights approved by the PO (app open question 4, A-084).
 import type { ReadingPlan } from "./passages";
 
 /** Default speed of a new book (TELAS-notas-config "Velocidade padrão · 400 ppm"). */
@@ -22,7 +22,7 @@ export interface RhythmWeights {
   paragraphEnd: number;
 }
 
-/** Provisional weights (A-084): a plain word weighs 1. */
+/** Weights of A-084: a plain word weighs 1. */
 export const DEFAULT_RHYTHM_WEIGHTS: Readonly<RhythmWeights> = {
   plainLetters: 6,
   perExtraLetter: 0.08,

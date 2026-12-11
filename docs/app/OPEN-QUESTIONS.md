@@ -3,7 +3,7 @@
 1. **PC: site instalável ou programa local? Respondida em 2026-12-08, opção 1B (A-053).** O PO escolheu um programa instalado no Windows, com biblioteca local. Tauri será o primeiro candidato avaliado no M5. [Comparação e critérios](spikes/M0-D1-pc.md)
 2. **Armazenamento:** respondida em 2026-12-07 pela opção 1A da pergunta 18 (A-031).
 3. **Voz do app. Respondida em 2026-12-08 (A-055).** Usar só a voz padrão do Android. O PO aprovou testar o Kokoro (2B) e manter as duas vozes se a otimização fosse suficiente. No Redmi, o Kokoro ainda gerou mais devagar que a reprodução. Usar os intervalos enviados pelo Android para o destaque, inclusive quando agrupam palavras. A voz local testada funcionou sem internet. [Medições e roteiro](spikes/M0-D2-tts.md)
-4. **Parâmetros de ritmo:** pesos por tamanho de palavra/pontuação e valores padrão. Precisa de testes de uso. **2026-12-11 (M2-T02, A-084):** pesos provisórios no código (palavra longa, vírgula, fim de frase e de parágrafo); a média continua igual à velocidade escolhida. Falta o PO ler alguns minutos e dizer se as pausas parecem curtas ou longas.
+4. **Parâmetros de ritmo. Respondida em 2026-12-11: manter os pesos da A-084.** pesos por tamanho de palavra/pontuação e valores padrão. Precisa de testes de uso. **2026-12-11 (M2-T02, A-084):** pesos provisórios no código (palavra longa, vírgula, fim de frase e de parágrafo); a média continua igual à velocidade escolhida. Falta o PO ler alguns minutos e dizer se as pausas parecem curtas ou longas.
 5. **Paginação "Páginas" da leitura dinâmica. Respondida em 2026-12-11: terminar a frase (A-083).** quando uma página termina no meio de uma frase, parar ali ou na próxima frase completa? (Decidido que a página é a do PagePace; falta definir esse corte.) **2026-12-11 (M2-T01, A-083):** a página do PagePace tem 250 palavras e o código aceita os dois cortes (`pageBreak`). O PO escolheu terminar a frase. Nos dois artigos SciELO, as páginas ficaram entre 242 e 365 palavras.
 6. **Licença do projeto** e disponibilidade do nome PagePace.
 7. **Conflito ORP × Bionic no pacer:** testar com uso real antes de oferecer o Bionic.
@@ -20,6 +20,6 @@
 
 18. **Banco local do app (S-A5, A-031). Respondida em 2026-12-07, opção 1A.** SQLite para os dados da biblioteca, tags, anotações, posições e caixas de OCR, com o conteúdo completo dos livros em cache local. SQLite cumpriu a meta de busca e filtro no Redmi. A busca por varredura no IndexedDB chegou a 160,4 ms. Resultados em `spikes/S-A5-armazenamento.md`.
 
-19. **Tamanho do trecho padrão:** A-004 diz Parágrafo, mas a tela de Configurações (`ux/TELAS-notas-config.md` §3) e o menu do livro mostram Frase. Qual vale para um livro novo? Provisório na M2-T02: Frase, como nas telas. Decidir antes da M2-T04.
+19. **Tamanho do trecho padrão. Respondida em 2026-12-11: Frase (A-084).** A-004 diz Parágrafo, mas a tela de Configurações (`ux/TELAS-notas-config.md` §3) e o menu do livro mostram Frase. Qual vale para um livro novo? Provisório na M2-T02: Frase, como nas telas. Decidir antes da M2-T04.
 
 Respondidas nas ADRs: figuras/recorte no modo normal (A-017 — a leitura padrão passou a ser o PDF original) e Bionic/régua de foco no modo normal (A-032).
