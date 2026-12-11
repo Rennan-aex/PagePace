@@ -2207,8 +2207,12 @@ dialog.dyn-settings {
   white-space: nowrap;
 }
 
-.open-preview-word .dyn-part:first-child {
+.open-preview-word > :first-child {
   text-align: end;
+}
+
+.open-preview-word > :last-child {
+  text-align: start;
 }
 
 .open-preview-letter {
@@ -2257,4 +2261,10 @@ dialog.dyn-settings {
 
 .open-focus-option .open-preview-word {
   font-size: 20px;
+}
+
+/* The title takes the focus when these dialogs open, without a ring. */
+.dyn-settings h2:focus,
+.skip-dialog h2:focus {
+  outline: none;
 }

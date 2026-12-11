@@ -85,7 +85,10 @@ export function mountBooks(library: LibraryStorage, text: Text, changed: () => v
         plan: buildReadingPlan(book),
         pageCount: record.pageCount,
         defaults,
-        start: open,
+        start(reading) {
+          save(reading, 0);
+          open(reading);
+        },
       });
     }
 

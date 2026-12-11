@@ -33,6 +33,9 @@ export function openPreparation(text: Text, options: PreparationOptions) {
   const { dialog, body, heading } = modal(text("open.title"));
   dialog.classList.add("dyn-settings", "open-dialog");
   heading.after(node("p", options.title, "open-book-title"));
+  // Focus starts on the title, as in the other choice dialogs, not on "−".
+  heading.tabIndex = -1;
+  heading.autofocus = true;
   const stops: Array<() => void> = [];
 
   // Dynamic card with the animated preview (focus letter off).

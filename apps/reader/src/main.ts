@@ -383,6 +383,14 @@ async function start(container: HTMLElement) {
     passageRow.value.textContent = text(`chunk.${defaults.passageKind}`);
   }
   showReadingDefaults();
+  // The reader and "Como você quer ler?" also change the focus letter.
+  const focusRow = switchRow(
+    text("focus.title"),
+    localStorage.getItem(FOCUS_LETTER_KEY) === "true",
+    (value) => localStorage.setItem(FOCUS_LETTER_KEY, String(value)),
+    text("focus.desc"),
+  );
+  const focusSwitch = focusRow.querySelector("input") as HTMLInputElement;
   const settingsHeader = node("header", undefined, "settings-header");
   settingsHeader.append(
     libraryTopography(true),
@@ -396,12 +404,7 @@ async function start(container: HTMLElement) {
       text("set.group.reading"),
       speedRow.row,
       passageRow.row,
-      switchRow(
-        text("focus.title"),
-        localStorage.getItem(FOCUS_LETTER_KEY) === "true",
-        (value) => localStorage.setItem(FOCUS_LETTER_KEY, String(value)),
-        text("focus.desc"),
-      ),
+      focusRow,
     ),
     ...settingsGroup(
       "settings-library",
@@ -451,7 +454,10 @@ async function start(container: HTMLElement) {
     tab.prepend(glyph);
   }
   function show(openSettings: boolean) {
-    if (openSettings) showTagCount();
+    if (openSettings) {
+      showTagCount();
+      focusSwitch.checked = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
+    }
     home.hidden = openSettings;
     settings.hidden = !openSettings;
     tagScreen.hidden = true;

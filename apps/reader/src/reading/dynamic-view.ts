@@ -316,11 +316,15 @@ export function openDynamicReader(
     };
   }
 
+  // Opening alone saves nothing: a finished book reopened at its last word
+  // keeps its 100% until the reader moves or changes a setting.
+  let opened = false;
   function persist(position: number, finished: boolean) {
     if (!options.save) return;
     const reading = currentReading(position);
-    const key = JSON.stringify([reading, finished]);
-    if (key === lastSaved) return;
+    const key = JSON.stringify([reading.settings, reading.skippedPages, reading.wordId]);
+    if (!opened) lastSaved = key;
+    if (key === lastSaved && !(finished && opened)) return;
     lastSaved = key;
     options.save(reading, readingProgress(plan, position, pageCount, finished));
   }
@@ -406,8 +410,10 @@ export function openDynamicReader(
   }
 
   function openSettings() {
-    const { dialog, body } = modal(text("dyn.settings"));
+    const { dialog, body, heading } = modal(text("dyn.settings"));
     dialog.classList.add("dyn-settings");
+    heading.tabIndex = -1;
+    heading.autofocus = true;
     const speed = speedField(text, settings.speedWpm);
     const passage = segmented<PassageKind>(text("chunk.label"), passageOptions(text), kind);
     const size = segmented<LetterSize>(
@@ -512,7 +518,10 @@ export function openDynamicReader(
   }
 
   function restart(reading: BookReading) {
+    const progress = readingProgress(plan, playback.snapshot.position, pageCount, false);
     close();
+    // The new session opens without saving, so its settings are kept here.
+    options.save?.(reading, progress);
     const { speedWpm: _s, passageKind: _p, continueAtChunkEnd: _c, ...rest } = options;
     const next = openDynamicReader(book, title, text, { ...rest, reading, resumeAt: "word" });
     next.focusSettings();
@@ -604,6 +613,7 @@ export function openDynamicReader(
   returnFocus?.blur();
   document.body.append(screen);
   paint(playback.snapshot);
+  opened = true;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) screen.classList.add("dyn-still");
   else {
     void motionPreferences.get().then(

@@ -112,8 +112,10 @@ export function skipPagesRow(
   row.append(node("span", text("skip.label"), "settings-row-text"), value);
 
   function openList() {
-    const { dialog, body } = modal(text("skip.label"));
+    const { dialog, body, heading } = modal(text("skip.label"));
     dialog.classList.add("skip-dialog");
+    heading.tabIndex = -1;
+    heading.autofocus = true;
     const chosen = new Set(selected);
     const snippets = pageSnippets(plan);
     const list = node("div", undefined, "book-tag-list skip-list");
