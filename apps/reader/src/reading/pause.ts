@@ -6,7 +6,7 @@ import { type Passage, passageIndexAt, type ReadingPlan } from "./passages";
 /** "simple": neighbours on the word's line. "context": the page around the word. */
 export type PauseMode = "simple" | "context";
 
-/** Global preference, like the focus letter. Provisional default (A-085). */
+/** Global preference, like the focus letter. Default chosen by the PO (A-086). */
 export const PAUSE_MODE_KEY = "pagepace.pauseMode";
 export const DEFAULT_PAUSE_MODE: PauseMode = "simple";
 

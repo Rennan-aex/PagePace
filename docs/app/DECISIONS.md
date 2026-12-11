@@ -6,7 +6,7 @@
 | A-001 | Nome: **PagePace** (verificar disponibilidade em Play Store/domínio/marca antes do lançamento) |
 | A-002 | Stack: TypeScript e Capacitor no Android, com núcleo independente de UI. A-053 define o formato para PC. |
 | A-003 | Reflow em todas as telas; PDF nunca exibido (exceto "ver original" na correção) — **revogada em parte por A-017** (a leitura padrão exibe o PDF) |
-| A-004 | Leitura dinâmica: trechos frase/parágrafo/página; padrão parágrafo (**trocado para Frase pela A-084**); 400 ppm; pausa ao fim do trecho |
+| A-004 | Leitura dinâmica: trechos frase/parágrafo/página; padrão parágrafo (**trocado para Frase pela A-084 e de volta para Parágrafo pela A-086**); 400 ppm; pausa ao fim do trecho |
 | A-005 | Fim de parágrafo vem da estrutura; fim de frase do segmentador; "página" é a do PagePace |
 | A-006 | Ritmo proporcional ao tamanho da palavra e à pontuação; pontuação junto da palavra |
 | A-007 | ORP no palavra-por-palavra; Bionic só no pacer/normal e opcional — **Bionic revogado por A-032** |
@@ -353,3 +353,9 @@ Ver `OPEN-QUESTIONS.md`.
 **Decisão** `reading/pause.ts`: a pausa simples mostra até duas vizinhas de cada lado, só dentro do trecho. A pausa com contexto mostra a página PagePace da palavra (não muda com o tipo de trecho), com os parágrafos dos blocos, Arial 20 px e margens de 24 px; o texto se desloca para pôr o centro da palavra no centro da tela. Palavra atual a 100%, resto do trecho a 30%, fora dele a 10%. A trilha divide o trecho em fatias iguais por palavra; tocar ou arrastar escolhe a palavra e nunca sai do trecho. A engrenagem abre "Ajustes de leitura" só com Pausa (Simples ou Com contexto) e Pronto; a escolha vale para todos os livros e fica no aparelho.
 **Limites** Padrão provisório: Simples (como no protótipo), até a resposta do PO (pergunta 20). Os outros ajustes e a gravação por livro chegam na M2-T04.
 **Consequências** No Redmi, a palavra ficou no centro com diferença menor que 1 px, ao tocar e ao arrastar a trilha; palavra longa (endereço da web) quebra em duas linhas na pausa com contexto e usa reticências na simples.
+
+### A-086 · Pausa simples e Parágrafo como padrões · aceita · 2026-12-11
+
+**Contexto** A pergunta 20 (pausa padrão) ficou aberta na A-085. Depois da A-084, o PO mudou de ideia sobre o trecho padrão (pergunta 19).
+**Decisão** Livro novo pausa na pausa simples (opção 1A). O trecho padrão de livro novo volta a ser Parágrafo, como na A-004; `dynamic-view.ts` abre em Parágrafo e Configurações mostra "Tamanho do trecho · Parágrafo".
+**Consequências** Substitui a escolha de Frase da A-084. A M2-T04 grava esses padrões nos ajustes.

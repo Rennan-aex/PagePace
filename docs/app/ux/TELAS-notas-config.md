@@ -10,7 +10,7 @@ Aceite: nenhuma linha de ornamento passa atrás de texto da lista; "Ir para o tr
 ## 2. Destaques do livro (⋮ do livro, Destaques)
 Voltar, título "Destaques", nome do livro, busca. Lista por posição no livro: barra de cor, trecho (até 2 linhas), página, ícone de lápis se tem nota. Tocar: diálogo com "Pág. N", trecho inteiro, "Destacado em…", "Cor de destaque", Excluir e "Ir para o trecho". Vazia: "Você ainda não destacou nada neste livro."
 ## 3. Configurações (rolam)
-- **Leitura**: Velocidade padrão · 400 ppm; Tamanho do trecho · Frase; Contagem ao ler um trecho · 1 s (Sem, 1 s, 2 s, 3 s); Letra de foco (interruptor).
+- **Leitura**: Velocidade padrão · 400 ppm; Tamanho do trecho · Parágrafo; Contagem ao ler um trecho · 1 s (Sem, 1 s, 2 s, 3 s); Letra de foco (interruptor).
 - **Biblioteca**: Perguntar o título ao importar (interruptor, ligado); Gerenciar tags (renomear e excluir; excluir tag não exclui livros).
 - **Aparência**: Paleta (diálogo com 4 opções e amostras); Reduzir efeitos (interruptor; "Remove efeitos desnecessários, tornando o aplicativo mais limpo").
 - **Aplicativo**: Idioma; Sobre.

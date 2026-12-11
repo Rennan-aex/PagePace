@@ -20,8 +20,8 @@
 
 18. **Banco local do app (S-A5, A-031). Respondida em 2026-12-07, opção 1A.** SQLite para os dados da biblioteca, tags, anotações, posições e caixas de OCR, com o conteúdo completo dos livros em cache local. SQLite cumpriu a meta de busca e filtro no Redmi. A busca por varredura no IndexedDB chegou a 160,4 ms. Resultados em `spikes/S-A5-armazenamento.md`.
 
-19. **Tamanho do trecho padrão. Respondida em 2026-12-11: Frase (A-084).** A-004 diz Parágrafo, mas a tela de Configurações (`ux/TELAS-notas-config.md` §3) e o menu do livro mostram Frase. Qual vale para um livro novo? Provisório na M2-T02: Frase, como nas telas. Decidir antes da M2-T04.
+19. **Tamanho do trecho padrão. Respondida em 2026-12-11: Frase (A-084); o PO mudou para Parágrafo no mesmo dia (A-086).** A-004 diz Parágrafo, mas a tela de Configurações (`ux/TELAS-notas-config.md` §3) e o menu do livro mostram Frase. Qual vale para um livro novo? Provisório na M2-T02: Frase, como nas telas. Decidir antes da M2-T04.
 
-20. **Pausa padrão do leitor dinâmico (M2-T03, A-085).** Ao pausar, o livro novo mostra a pausa simples (vizinhas na mesma linha) ou a pausa com contexto (página em volta da palavra)? Provisório: Simples, como no protótipo. A escolha da pessoa fica salva no aparelho.
+20. **Pausa padrão do leitor dinâmico (M2-T03, A-085). Respondida em 2026-12-11, opção 1A: Simples (A-086).** Ao pausar, o livro novo mostra a pausa simples (vizinhas na mesma linha) ou a pausa com contexto (página em volta da palavra)? Provisório: Simples, como no protótipo. A escolha da pessoa fica salva no aparelho.
 
 Respondidas nas ADRs: figuras/recorte no modo normal (A-017 — a leitura padrão passou a ser o PDF original) e Bionic/régua de foco no modo normal (A-032).
