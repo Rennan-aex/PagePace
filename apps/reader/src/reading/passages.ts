@@ -8,7 +8,7 @@ export type PassageKind = "sentence" | "paragraph" | "page";
 
 /**
  * Where a PagePace page ends when its word budget runs out mid-sentence
- * (app open question 5): `"sentence"` finishes the sentence, `"word"` stops
+ * (app open question 5, answered: finish the sentence): `"sentence"` finishes the sentence, `"word"` stops
  * exactly at the budget.
  */
 export type PageBreak = "sentence" | "word";

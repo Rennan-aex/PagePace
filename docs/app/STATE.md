@@ -38,7 +38,7 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Pergunta 5: confirmar se a página do leitor dinâmico termina a frase (provisório) ou para exatamente nas 250 palavras.
+- Nenhuma ação pendente.
 
 ## Log
 
