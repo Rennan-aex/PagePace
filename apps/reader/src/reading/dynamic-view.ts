@@ -55,12 +55,15 @@ export interface ReadingRun {
 
 let lastRun: ReadingRun = { positions: [], times: [], plannedMs: [] };
 let reopen: ((options: DynamicReaderOptions) => void) | undefined;
-// Rehearsal hook (S-A7 protocol): read the last run and reopen the current book
-// with another speed or passage over the remote DevTools of the debug build.
+let seekWord: ((part: string) => number) | undefined;
+// Rehearsal hook (S-A7 protocol): read the last run, reopen the current book
+// with another speed or passage, or pause on the first word that contains a
+// text (long word checks), over the remote DevTools of the debug build.
 Object.assign(window, {
   pagepaceDynamic: {
     lastRun: () => lastRun,
     reopen: (options: DynamicReaderOptions) => reopen?.(options),
+    seekWord: (part: string) => seekWord?.(part) ?? -1,
   },
 });
 
@@ -433,6 +436,11 @@ export function openDynamicReader(
       () => undefined,
     );
   }
+  seekWord = (part) => {
+    const index = plan.words.findIndex((word) => word.text.includes(part));
+    if (index >= 0) playback.seek(index);
+    return index;
+  };
   reopen = (next) => {
     close();
     openDynamicReader(book, title, text, { ...options, ...next });
