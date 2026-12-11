@@ -244,3 +244,57 @@ export function passageIndexAt(plan: ReadingPlan, kind: PassageKind, wordPositio
   }
   return -1;
 }
+
+/** A plan without some PDF pages, and where each kept word was in the full plan. */
+export interface FilteredPlan {
+  plan: ReadingPlan;
+  /** `origin[i]` is the index in the full plan of `plan.words[i]`; increasing. */
+  origin: number[];
+}
+
+/**
+ * Drops the words of the skipped PDF pages (0-based) from the session (M2-T04).
+ * Sentences and paragraphs keep their kept words; PagePace pages are rebuilt
+ * over the kept sentences with the same budget.
+ */
+export function withoutPages(
+  plan: ReadingPlan,
+  skippedPages: Iterable<number>,
+  options: PassageOptions = {},
+): FilteredPlan {
+  const skipped = new Set(skippedPages);
+  const origin: number[] = [];
+  const words: ReadingWord[] = [];
+  // kept[i] = kept words before index i of the full plan.
+  const kept = new Array<number>(plan.words.length + 1);
+  kept[0] = 0;
+  plan.words.forEach((word, index) => {
+    if (!skipped.has(word.page)) {
+      origin.push(index);
+      words.push(word);
+    }
+    kept[index + 1] = words.length;
+  });
+  const remap = (list: Passage[]) =>
+    list
+      .map((passage) => ({
+        kind: passage.kind,
+        startWord: kept[passage.startWord] as number,
+        endWord: kept[passage.endWord] as number,
+      }))
+      .filter((passage) => passage.endWord > passage.startWord);
+  const budget = options.pageWordBudget ?? DEFAULT_PAGE_WORD_BUDGET;
+  assertOptions(budget);
+  const sentences = remap(plan.sentences);
+  return {
+    plan: {
+      bookId: plan.bookId,
+      lang: plan.lang,
+      words,
+      sentences,
+      paragraphs: remap(plan.paragraphs),
+      pages: paginate(sentences, words.length, budget, options.pageBreak ?? DEFAULT_PAGE_BREAK),
+    },
+    origin,
+  };
+}
