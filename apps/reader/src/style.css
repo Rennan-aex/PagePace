@@ -1725,8 +1725,8 @@ input.settings-switch:checked {
 .dyn-words {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: baseline;
-  font: 40px var(--f-read);
+  align-items: center;
+  font: 40px / 1.25 var(--f-read);
   white-space: nowrap;
 }
 

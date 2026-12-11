@@ -36,7 +36,15 @@ export interface ReadingRun {
 }
 
 let lastRun: ReadingRun = { positions: [], times: [], plannedMs: [] };
-Object.assign(window, { pagepaceDynamic: { lastRun: () => lastRun } });
+let reopen: ((options: DynamicReaderOptions) => void) | undefined;
+// Rehearsal hook (S-A7 protocol): read the last run and reopen the current book
+// with another speed or passage over the remote DevTools of the debug build.
+Object.assign(window, {
+  pagepaceDynamic: {
+    lastRun: () => lastRun,
+    reopen: (options: DynamicReaderOptions) => reopen?.(options),
+  },
+});
 
 function setText(element: HTMLElement, value: string) {
   if (element.textContent !== value) element.textContent = value;
@@ -147,11 +155,11 @@ export function openDynamicReader(
     screen.dataset.state = state;
     paintWord(position);
     void presence.setActive(playback.active);
+    countdown.hidden = snapshot.countdown === null;
     if (state === "reading") return;
     if (state === "countdown") newRun = true;
 
     for (const control of controls) control.inert = playback.active;
-    countdown.hidden = snapshot.countdown === null;
     if (snapshot.countdown !== null) {
       const value = String(snapshot.countdown);
       setText(countdown, value);
@@ -252,12 +260,16 @@ export function openDynamicReader(
     window.removeEventListener("pagepace-back", onBack);
     endDialog?.close();
     screen.remove();
+    if (app) app.inert = false;
     returnFocus?.focus({ preventScroll: true });
   }
 
+  // The library stays behind the reader, out of reach of taps and focus.
+  const app = document.querySelector("main");
+  if (app) app.inert = true;
+  returnFocus?.blur();
   document.body.append(screen);
   paint(playback.snapshot);
-  play.focus({ preventScroll: true });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) screen.classList.add("dyn-still");
   else {
     void motionPreferences.get().then(
@@ -265,5 +277,9 @@ export function openDynamicReader(
       () => undefined,
     );
   }
+  reopen = (next) => {
+    close();
+    openDynamicReader(book, title, text, { ...options, ...next });
+  };
   return { close, playback };
 }

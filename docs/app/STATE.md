@@ -1,10 +1,11 @@
 # STATE: app
 
-- **Fase atual:** M2. M2-T01 concluída na branch `m2-t01-segment-pagination` (A-083).
-- **Próxima tarefa:** M2-T02 · Ritmo e reprodução (`phases/M2-leitura-dinamica.md`).
+- **Fase atual:** M2. M2-T02 concluída na branch `m2-t02-rhythm-playback` (A-084).
+- **Próxima tarefa:** M2-T03 · Pausa com contexto e trilha (`phases/M2-leitura-dinamica.md`).
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M2-T01:** `apps/reader/src/reading/passages.ts` monta palavras, frases, parágrafos e páginas de 250 palavras a partir do `Book` (A-083). Oito testes. No Redmi, três livros deram o mesmo hash do PC, em ordem. Redmi limpo: só `com.pagepace.reader` instalado.
+- **M2-T02:** `reading/rhythm.ts` (pesos provisórios), `playback.ts` (relógio e estados), `focus.ts`, `presence.ts` (barras e tela acesa) e `dynamic-view.ts` (tela). Entrada provisória: botão "Leitura dinâmica" na entrada expandida do livro. No Redmi: contagem 1.504 ms e retomada 498 ms; barras e tela acesa voltam ao pausar e ao sair; 1.600 palavras a 800 ppm com desvio 0,0006%, p95 14,2 ms e zero quadros > 50 ms. Sonda pelo DevTools: `pagepaceDynamic.reopen()` e `lastRun()`.
+- **M2-T01:** PR #83 integrado (`ff40b73`). `apps/reader/src/reading/passages.ts` monta palavras, frases, parágrafos e páginas de 250 palavras a partir do `Book` (A-083). Oito testes. No Redmi, três livros deram o mesmo hash do PC, em ordem. Redmi limpo: só `com.pagepace.reader` instalado.
 - **Rodada visual · Abertura do sistema:** branch `claude/launch-screen-visual`. Quadro 83: ícone próprio da abertura, círculo inteiro no MIUI (A-082). Abertura a frio no Redmi: uma única abertura, fundo escuro por um instante (A-060) e a Biblioteca. Rodada completa (20 de 20).
 - **Rodada visual · Gerenciar tags:** PR #81 integrado (`40cdb9e`). Quadro 92 conferido no Redmi (A-081).
 - **Rodada visual · Reduzir efeitos:** PR #80 integrado (`a7f4689`). Quadro 12 conferido no Redmi sem mudança de código.
@@ -38,12 +39,13 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Nenhuma ação pendente.
+- Pergunta 4: ler alguns minutos no Redmi e dizer se as pausas do ritmo parecem curtas ou longas.
+- Pergunta 19: tamanho do trecho padrão de um livro novo, Frase (telas) ou Parágrafo (A-004).
 
 ## Log
 
+- **2026-12-11 · M2-T02 Ritmo e reprodução.** Palavra a palavra com ritmo proporcional, contagem curta, tela cheia e tela acesa (A-084).
+  Ensaio S-A7 a 800 ppm aprovado no Redmi. Próximo passo: M2-T03.
+
 - **2026-12-11 · M2-T01 Trechos e paginação.** Plano de leitura puro: palavra com id `blocoId:índice` e página do PDF; notas, figuras e blocos vazios ficam de fora (A-083).
   Conferido nos artigos SciELO e em três livros no Redmi. Próximo passo: M2-T02.
-
-- **2026-12-11 · Abertura do sistema.** Quadro 83: o MIUI recortava o ícone adaptativo em quadrado; a abertura usa um círculo próprio de 164 dp (A-082).
-  Abertura a frio conferida no Redmi com uma única tela de abertura. Primeira rodada visual concluída. Próximo passo: M2-T01.
