@@ -158,3 +158,4 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 
 - **2026-12-11 · M2-T03 Pausa com contexto e trilha.** Duas pausas, trilha de tocar e arrastar e o diálogo de ajustes só com Pausa (A-085).
   Conferido no Redmi com palavra longa. Próximo passo: M2-T04.
+- **M2-T03:** `reading/pause.ts` (vizinhas, página de contexto, centro e trilha; 11 testes). Engrenagem abre "Ajustes de leitura" com Pausa: Simples (padrão provisório, pergunta 20) ou Com contexto. No Redmi: tocar e arrastar a trilha, palavra no centro com diferença < 1 px, contexto some na leitura e volta ao pausar, endereço longo nas duas pausas. Sonda nova: `pagepaceDynamic.seekWord("texto")`.

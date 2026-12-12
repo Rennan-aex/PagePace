@@ -1,18 +1,27 @@
 package com.pagepace.reader.pdf
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Point
+import android.graphics.PointF
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.TypedValue
+import android.view.ActionMode
 import android.view.GestureDetector
+import android.view.Menu
+import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.widget.OverScroller
@@ -26,12 +35,14 @@ import kotlin.math.sqrt
  * Continuous vertical scroll of the original PDF pages with pinch up to 4x (A-042).
  * Base images are rendered at the fitted width; while zoomed and at rest, a sharper
  * image of the visible part of each page is drawn on top. Only visible and
- * neighbouring pages keep images.
+ * neighbouring pages keep images. From Android 15 a long press selects text inside a
+ * page, with the system handles and Copy action (A-043, M3-T02).
  */
 internal class PdfPagesView(
     context: Context,
     private val paperColor: Int,
     paperInk: Int,
+    selectionColor: Int,
     private val retryLabel: String,
     private val pageErrorLabel: String,
     private val listener: Listener,
@@ -43,7 +54,10 @@ internal class PdfPagesView(
         fun onScrolled(down: Boolean)
         fun onTap()
         fun onFirstPageShown()
+        fun onSelectionChanged(selection: PdfSelection?)
     }
+
+    private data class HandleDrag(val moveStart: Boolean, val fixed: PdfSelection.Edge, val dx: Float, val dy: Float)
 
     private data class Detail(val page: Int, val zoom: Float, val area: RectF, val bitmap: Bitmap)
 
@@ -93,6 +107,27 @@ internal class PdfPagesView(
     private var multiplePointers = false
     private var pinch: Pinch? = null
 
+    // Selection state, on the main thread. Requests run on the worker after the renders.
+    internal var selection: PdfSelection? = null
+        private set
+    private var selectionRequest = 0
+    private var selectionBusy = false
+    private var handleDrag: HandleDrag? = null
+    private var copyMode: ActionMode? = null
+    private val highlight = Paint().apply {
+        color = selectionColor
+        alpha = SELECTION_ALPHA
+    }
+    private val handles = context.obtainStyledAttributes(
+        intArrayOf(android.R.attr.textSelectHandleLeft, android.R.attr.textSelectHandleRight),
+    ).let { attributes ->
+        try {
+            List(2) { attributes.getDrawable(it)?.mutate() }
+        } finally {
+            attributes.recycle()
+        }
+    }
+
     internal val pageCount get() = camera?.pageCount ?: 0
     internal val zoom get() = camera?.zoom ?: 1f
     internal val offsetX get() = camera?.offsetX ?: 0f
@@ -128,7 +163,16 @@ internal class PdfPagesView(
             return true
         }
 
+        override fun onLongPress(event: MotionEvent) {
+            val current = camera ?: return
+            requestSelection(current.pageUnder(event.y), event.x, event.y)
+        }
+
         override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
+            if (selection != null) {
+                clearSelection()
+                return performClick()
+            }
             val retry = retryButtons.entries.firstOrNull { it.value.contains(event.x, event.y) }?.key
             if (retry != null) retryPage(retry) else listener.onTap()
             return performClick()
@@ -166,6 +210,7 @@ internal class PdfPagesView(
     /** Opens a private copy. [restore] is offsetX, offsetY and zoom from a saved state. */
     fun open(file: File, restore: FloatArray? = null) {
         val request = ++generation
+        clearSelection()
         camera = null
         pendingRestore = restore
         clearImages()
@@ -215,6 +260,7 @@ internal class PdfPagesView(
         if (closed) return
         closed = true
         generation++
+        clearSelection()
         scroller.forceFinished(true)
         clearImages()
         worker.execute {
@@ -263,16 +309,161 @@ internal class PdfPagesView(
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             multiplePointers = false
             pinch = null
+            handleDrag = hitHandle(current, event)
         }
         if (event.pointerCount > 1 && !multiplePointers) {
             multiplePointers = true
+            handleDrag = null
             val cancel = MotionEvent.obtain(event)
             cancel.action = MotionEvent.ACTION_CANCEL
             gestures.onTouchEvent(cancel)
             cancel.recycle()
         }
-        if (multiplePointers) trackPinch(current, event) else gestures.onTouchEvent(event)
+        when {
+            multiplePointers -> trackPinch(current, event)
+            handleDrag != null -> moveHandle(current, event)
+            else -> gestures.onTouchEvent(event)
+        }
         return true
+    }
+
+    /** Ends the selection; the bar and the Copy action go away with it. */
+    fun clearSelection() {
+        selectionRequest++
+        selectionBusy = false
+        handleDrag = null
+        val mode = copyMode
+        copyMode = null
+        mode?.finish()
+        if (selection != null) {
+            selection = null
+            listener.onSelectionChanged(null)
+        }
+        invalidate()
+    }
+
+    /** Screen position of a point given in the PDF points of the selected page. */
+    internal fun screenPoint(current: PdfSelection, x: Float, y: Float): PointF {
+        val view = camera ?: return PointF()
+        val width = current.pageWidth.toFloat()
+        return PointF(view.screenX(x, width), view.screenY(current.page - 1, y, width))
+    }
+
+    /** Screen rectangle of a rectangle given in the PDF points of the selected page. */
+    internal fun screenBounds(current: PdfSelection, bounds: RectF): RectF {
+        val start = screenPoint(current, bounds.left, bounds.top)
+        val end = screenPoint(current, bounds.right, bounds.bottom)
+        return RectF(start.x, start.y, end.x, end.y)
+    }
+
+    private fun hitHandle(current: PdfCamera, event: MotionEvent): HandleDrag? {
+        val active = selection ?: return null
+        if (active.page - 1 !in current.visiblePages()) return null
+        val target = HANDLE_TARGET_DP * density
+        for (moveStart in listOf(true, false)) {
+            val edge = if (moveStart) active.start else active.end
+            val point = screenPoint(active, edge.point.x.toFloat(), edge.point.y.toFloat())
+            // The handles hang below the end of the line, so only touches below it count.
+            if (hypot(event.x - point.x, event.y - point.y) <= target && event.y >= point.y) {
+                val fixed = if (moveStart) active.end else active.start
+                return HandleDrag(moveStart, fixed, point.x - event.x, point.y - event.y)
+            }
+        }
+        return null
+    }
+
+    private fun moveHandle(current: PdfCamera, event: MotionEvent) {
+        val active = selection ?: return
+        val moving = handleDrag ?: return
+        val finished = event.actionMasked == MotionEvent.ACTION_UP
+        if (finished || (event.actionMasked == MotionEvent.ACTION_MOVE && !selectionBusy)) {
+            requestSelection(active.page - 1, event.x + moving.dx, event.y + moving.dy, moving.fixed, moving.moveStart)
+        }
+        if (finished || event.actionMasked == MotionEvent.ACTION_CANCEL) handleDrag = null
+        if (current.ready) invalidate()
+    }
+
+    private fun requestSelection(
+        pageIndex: Int,
+        x: Float,
+        y: Float,
+        fixed: PdfSelection.Edge? = null,
+        moveStart: Boolean = false,
+    ) {
+        // Android 8 to 14 only show the pages (A-043).
+        if (closed || Build.VERSION.SDK_INT < 35) return
+        val current = camera ?: return
+        if (!current.ready || pageIndex in failedPages) return
+        // Positions in page widths; the worker turns them into the page's own points.
+        val relativeX = current.pointX(x, 1f)
+        val relativeY = current.pointY(pageIndex, y, 1f)
+        if (fixed == null && (relativeX !in 0f..1f || relativeY !in 0f..current.heights[pageIndex])) {
+            clearSelection()
+            return
+        }
+        val document = generation
+        val request = ++selectionRequest
+        selectionBusy = true
+        worker.execute {
+            val result = try {
+                renderer?.openPage(pageIndex)?.use { page ->
+                    val point = Point(
+                        (relativeX * page.width).roundToInt().coerceIn(0, page.width - 1),
+                        (relativeY * page.width).roundToInt().coerceIn(0, page.height - 1),
+                    )
+                    page.selectText(pageIndex, point, fixed, moveStart)
+                }
+            } catch (error: RuntimeException) {
+                null
+            }
+            post {
+                if (closed || document != generation || request != selectionRequest) return@post
+                selectionBusy = false
+                if (result != null) {
+                    val changed = result != selection
+                    selection = result
+                    if (copyMode == null) copyMode = startActionMode(copyCallback, ActionMode.TYPE_FLOATING)
+                    copyMode?.invalidateContentRect()
+                    if (changed) listener.onSelectionChanged(result)
+                    invalidate()
+                } else if (fixed == null) {
+                    clearSelection()
+                }
+            }
+        }
+    }
+
+    // Only the system's own Copy, as DESIGN §4 allows for text selection.
+    private val copyCallback = object : ActionMode.Callback2() {
+        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+            menu.add(Menu.NONE, android.R.id.copy, Menu.NONE, android.R.string.copy)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            return true
+        }
+
+        override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false
+
+        override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+            if (item.itemId != android.R.id.copy) return false
+            val text = selection?.text ?: return false
+            context.getSystemService(ClipboardManager::class.java)
+                ?.setPrimaryClip(ClipData.newPlainText(null, text))
+            mode.finish()
+            return true
+        }
+
+        override fun onGetContentRect(mode: ActionMode, view: View, outRect: Rect) {
+            val current = selection ?: return
+            val bounds = RectF(current.rectangles.first())
+            current.rectangles.forEach { bounds.union(it) }
+            screenBounds(current, bounds).roundOut(outRect)
+        }
+
+        override fun onDestroyActionMode(mode: ActionMode) {
+            if (copyMode !== mode) return
+            copyMode = null
+            clearSelection()
+        }
     }
 
     override fun performClick(): Boolean = super.performClick()
@@ -338,6 +529,7 @@ internal class PdfPagesView(
         images.entries.removeAll { (index, bitmap) -> (index !in nearby).also { if (it) bitmap.recycle() } }
         val visible = current.visiblePages()
         details.entries.removeAll { (index, detail) -> (index !in visible).also { if (it) detail.bitmap.recycle() } }
+        copyMode?.invalidateContentRect()
         val page = current.currentPage()
         if (page != lastPage) {
             lastPage = page
@@ -490,6 +682,22 @@ internal class PdfPagesView(
             )
             canvas.drawBitmap(detail.bitmap, null, destination, imagePaint)
         }
+        selection?.let { active -> if (active.page - 1 in current.visiblePages()) drawSelection(canvas, active) }
+    }
+
+    private fun drawSelection(canvas: Canvas, active: PdfSelection) {
+        active.rectangles.forEach { canvas.drawRect(screenBounds(active, it), highlight) }
+        drawHandle(canvas, active, active.start, left = !active.start.isRtl)
+        drawHandle(canvas, active, active.end, left = active.end.isRtl)
+    }
+
+    private fun drawHandle(canvas: Canvas, active: PdfSelection, edge: PdfSelection.Edge, left: Boolean) {
+        val drawable = handles[if (left) 0 else 1] ?: return
+        val point = screenPoint(active, edge.point.x.toFloat(), edge.point.y.toFloat())
+        val x = point.x.roundToInt() - drawable.intrinsicWidth * (if (left) 3 else 1) / 4
+        val y = point.y.roundToInt()
+        drawable.setBounds(x, y, x + drawable.intrinsicWidth, y + drawable.intrinsicHeight)
+        drawable.draw(canvas)
     }
 
     // TELAS-leitor-pdf §1: the message and "Try again" take the place of the page.
@@ -536,5 +744,8 @@ internal class PdfPagesView(
         // A detail image is at most the size of a large screen.
         const val MAX_DETAIL_PIXELS = 4_200_000L
         const val SHARP_ENOUGH = 0.95f
+        // --hl-blue at 44% over the page (LACUNAS, S-A3-K02).
+        const val SELECTION_ALPHA = 112
+        const val HANDLE_TARGET_DP = 24
     }
 }

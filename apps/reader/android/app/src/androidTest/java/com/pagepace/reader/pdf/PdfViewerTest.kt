@@ -1,21 +1,30 @@
 package com.pagepace.reader.pdf
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.Instrumentation
+import android.content.ClipboardManager
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.Bundle
 import android.os.Debug
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
+import android.os.ResultReceiver
 import android.os.SystemClock
 import android.view.FrameMetrics
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.Window
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import java.io.File
 import java.util.Collections
@@ -26,6 +35,7 @@ import kotlin.math.abs
  * Opening, lifecycle and gesture test of the standard reading (M3-T01). Runs in the
  * viewer process. Arguments: `file` (a PDF name inside files/pdfs, otherwise a
  * generated 12-page PDF) and `scroll=true` for the long scroll of the phase exit.
+ * With the generated PDF it also checks the text selection and its bar (M3-T02).
  */
 class PdfViewerTest : Instrumentation() {
     private var arguments = Bundle()
@@ -55,6 +65,7 @@ class PdfViewerTest : Instrumentation() {
         val named = arguments.getString("file")
         val fixture = File(folder, "m3-t01-fixture.pdf")
         val damaged = File(folder, "m3-t01-damaged.pdf")
+        val text = File(folder, "m3-t02-text.pdf")
         try {
             if (named == null) writeFixture(fixture, PAGES)
             damaged.writeText("%PDF-1.7\nnot really a PDF")
@@ -63,12 +74,17 @@ class PdfViewerTest : Instrumentation() {
             val path = "${PdfFiles.DIRECTORY}/${named ?: fixture.name}"
             val report = mutableListOf("sdk=${Build.VERSION.SDK_INT}")
             report += if (arguments.getString("scroll") == "true") longScroll(path) else gestures(path, named == null)
+            if (named == null && arguments.getString("scroll") != "true") {
+                writeTextPdf(text, PAGES)
+                report += selection("${PdfFiles.DIRECTORY}/${text.name}", text)
+            }
             report += lifecycle(path)
             report += failures(damaged)
             return "PASS " + report.joinToString(" ")
         } finally {
             fixture.delete()
             damaged.delete()
+            text.delete()
         }
     }
 
@@ -208,6 +224,213 @@ class PdfViewerTest : Instrumentation() {
         }
     }
 
+    /**
+     * Long press, highlight through zoom and scroll, system Copy, Back and the selection
+     * bar handing the selection over (M3-T02). Android 8 to 14 have no selection (A-043).
+     */
+    private fun selection(path: String, file: File): List<String> {
+        val actions = Collections.synchronizedList(mutableListOf<Bundle>())
+        val receiverThread = HandlerThread("pdf-selection-receiver").apply { start() }
+        val receiver = object : ResultReceiver(Handler(receiverThread.looper)) {
+            override fun onReceiveResult(code: Int, data: Bundle?) {
+                if (code == PdfViewerActivity.RESULT_SELECTION && data != null) actions.add(data)
+            }
+        }
+        val activity = launch(path, receiver = receiver)
+        try {
+            await { activity.pages.visiblePagesSharp && activity.pages.renderingIdle }
+            SystemClock.sleep(SETTLE_MS)
+            // The word "line" on line 6 of the first page (writeTextPdf), found by the PDF's own search.
+            val (pageWidth, word) = if (Build.VERSION.SDK_INT < 35) FIXTURE_WIDTH to RectF(100f, 280f, 160f, 300f)
+            else PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+                pdf.openPage(0).use { page ->
+                    page.width to page.searchText("line").flatMap { it.bounds }.map(::RectF)
+                        .minBy { abs(it.centerY() - (TEXT_TOP + 6 * TEXT_LEADING)) }
+                }
+            }
+            val target = word
+            val origin = IntArray(2)
+            var point = floatArrayOf()
+            runOnMainSync {
+                activity.pages.getLocationOnScreen(origin)
+                val camera = checkNotNull(activity.pages.camera)
+                point = floatArrayOf(
+                    origin[0] + camera.screenX(target.centerX(), pageWidth.toFloat()),
+                    origin[1] + camera.screenY(0, target.centerY(), pageWidth.toFloat()),
+                )
+            }
+            val (x, y) = point.let { it[0] to it[1] }
+            longPress(x, y)
+            if (Build.VERSION.SDK_INT < 35) {
+                SystemClock.sleep(400)
+                runOnMainSync {
+                    check(activity.pages.selection == null) { "Android ${Build.VERSION.SDK_INT} selected text" }
+                    check(activity.selectionBar.visibility != View.VISIBLE) { "The selection bar rose without a selection" }
+                }
+                return listOf("selection=unsupported")
+            }
+            await({ "selection ${activity.pages.selection}" }) { activity.pages.selection != null }
+            val initial = readSelection(activity)
+            check(initial.page == 1 && initial.text == "line") { "Selected page ${initial.page} text '${initial.text}'" }
+            val marked = RectF(initial.rectangles.first())
+            initial.rectangles.forEach { marked.union(it) }
+            check(abs(marked.left - word.left) <= 3 && abs(marked.right - word.right) <= 3 &&
+                marked.contains(word.centerX(), word.centerY())) {
+                "Selection bounds $marked do not match the word bounds $word"
+            }
+            await { activity.selectionBar.visibility == View.VISIBLE && activity.selectionBar.translationY == 0f }
+            assertBarClear(activity, initial)
+            assertHighlight(activity, initial, marked)
+            copySelection(activity, initial.text)
+            await { activity.pages.selection == null && activity.selectionBar.visibility != View.VISIBLE }
+
+            // The highlight follows the word through a pinch to 4x and a scroll.
+            longPress(x, y)
+            await { activity.pages.selection == initial }
+            val (_, _, width, height) = geometry(activity)
+            pinch(x, y, width, widening = true)
+            assertZoom(activity, 4f)
+            check(readSelection(activity) == initial) { "The selection changed with the zoom" }
+            assertHighlight(activity, initial, marked)
+            // Narrowing from the middle keeps both fingers on the screen.
+            pinch(origin[0] + width * 0.5f, origin[1] + height * 0.5f, width, widening = false)
+            assertZoom(activity, 1f)
+            var before = 0f
+            runOnMainSync { before = activity.pages.offsetY }
+            drag(origin[0] + width * 0.5f, y, y - height * 0.1f)
+            await { activity.pages.offsetY > before && activity.pages.renderingIdle }
+            check(readSelection(activity) == initial) { "The selection changed with the scroll" }
+            assertHighlight(activity, initial, marked)
+            copySelection(activity, initial.text)
+            await { activity.pages.selection == null }
+
+            // Back ends the selection and keeps the book open.
+            val moved = screenOf(activity, initial, marked)
+            longPress(moved.centerX(), moved.centerY())
+            await { activity.pages.selection == initial && activity.selectionBar.translationY == 0f }
+            shell("input keyevent KEYCODE_BACK")
+            await { activity.pages.selection == null }
+            SystemClock.sleep(300)
+            check(!activity.isFinishing) { "Back left the book instead of ending the selection" }
+
+            // The bar hands the selection over with the chosen action and then leaves.
+            longPress(moved.centerX(), moved.centerY())
+            await { activity.pages.selection == initial && activity.selectionBar.translationY == 0f }
+            val button = IntArray(2)
+            var size = IntArray(2)
+            runOnMainSync {
+                val note = activity.selectionBar.getChildAt(1)
+                note.getLocationOnScreen(button)
+                size = intArrayOf(note.width, note.height)
+            }
+            tap(button[0] + size[0] / 2f, button[1] + size[1] * 0.4f)
+            await { actions.isNotEmpty() && activity.pages.selection == null }
+            await { activity.selectionBar.visibility != View.VISIBLE }
+            val sent = actions.first()
+            val rectangles = checkNotNull(sent.getFloatArray(PdfViewerActivity.RESULT_RECTANGLES))
+            check(sent.getString(PdfViewerActivity.RESULT_ACTION) == PdfViewerActivity.ACTION_NOTE &&
+                sent.getInt(PdfViewerActivity.RESULT_PAGE) == 1 &&
+                sent.getString(PdfViewerActivity.RESULT_TEXT) == initial.text &&
+                sent.getInt(PdfViewerActivity.RESULT_PAGE_WIDTH) == pageWidth &&
+                rectangles.size == initial.rectangles.size * 4 &&
+                abs(rectangles[0] - initial.rectangles[0].left) < 0.01f) { "Sent $sent" }
+            return listOf("selection=line", "highlight=1x,4x,scrolled", "copy=exact", "back=ends-selection", "bar=note-sent")
+        } finally {
+            runOnMainSync { activity.finish() }
+            receiverThread.quitSafely()
+        }
+    }
+
+    private fun readSelection(activity: PdfViewerActivity): PdfSelection {
+        var current: PdfSelection? = null
+        runOnMainSync { current = activity.pages.selection }
+        return checkNotNull(current) { "No selection" }
+    }
+
+    private fun screenOf(activity: PdfViewerActivity, current: PdfSelection, bounds: RectF): RectF {
+        val origin = IntArray(2)
+        val result = RectF()
+        runOnMainSync {
+            activity.pages.getLocationOnScreen(origin)
+            result.set(activity.pages.screenBounds(current, bounds))
+        }
+        result.offset(origin[0].toFloat(), origin[1].toFloat())
+        return result
+    }
+
+    /** TELAS-leitor-pdf §2: the bar does not cover the selection. */
+    private fun assertBarClear(activity: PdfViewerActivity, current: PdfSelection) {
+        val bounds = RectF(current.rectangles.first())
+        current.rectangles.forEach { bounds.union(it) }
+        val selection = screenOf(activity, current, bounds)
+        val bar = IntArray(2)
+        runOnMainSync { activity.selectionBar.getLocationOnScreen(bar) }
+        check(selection.bottom <= bar[1]) { "The bar at ${bar[1]} covers the selection $selection" }
+    }
+
+    private fun assertHighlight(activity: PdfViewerActivity, current: PdfSelection, bounds: RectF) {
+        val screen = screenOf(activity, current, bounds)
+        SystemClock.sleep(80)
+        val screenshot = capturePixels()
+        try {
+            var tinted = 0
+            var total = 0
+            for (py in screen.top.toInt().coerceAtLeast(0) until screen.bottom.toInt().coerceAtMost(screenshot.height)) {
+                for (px in screen.left.toInt().coerceAtLeast(0) until screen.right.toInt().coerceAtMost(screenshot.width)) {
+                    val pixel = screenshot.getPixel(px, py)
+                    if (Color.blue(pixel) - Color.red(pixel) > 40) tinted++
+                    total++
+                }
+            }
+            check(total > 0 && tinted * 2 > total) { "Wrong on-screen highlight at $screen: $tinted/$total tinted" }
+        } finally {
+            screenshot.recycle()
+        }
+    }
+
+    private fun capturePixels(): Bitmap {
+        val screenshot = checkNotNull(uiAutomation.takeScreenshot())
+        if (screenshot.config != Bitmap.Config.HARDWARE) return screenshot
+        return checkNotNull(screenshot.copy(Bitmap.Config.ARGB_8888, false)).also { screenshot.recycle() }
+    }
+
+    /** Taps the system's own Copy action and checks the clipboard. */
+    private fun copySelection(activity: PdfViewerActivity, expected: String) {
+        uiAutomation.serviceInfo = uiAutomation.serviceInfo.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        val label = targetContext.getString(android.R.string.copy)
+        val deadline = SystemClock.uptimeMillis() + 4_000
+        do {
+            val roots = uiAutomation.windows.mapNotNull { it.root }
+            val node = roots.asSequence().flatMap { it.findAccessibilityNodeInfosByText(label).asSequence() }
+                .firstOrNull { it.text?.toString() == label || it.contentDescription?.toString() == label }
+            if (node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+                await {
+                    val clipboard = activity.getSystemService(ClipboardManager::class.java)
+                    clipboard.primaryClip?.getItemAt(0)?.text?.toString() == expected
+                }
+                return
+            }
+            SystemClock.sleep(50)
+        } while (SystemClock.uptimeMillis() < deadline)
+        error("The native Copy action was not available")
+    }
+
+    private fun longPress(x: Float, y: Float) {
+        val down = SystemClock.uptimeMillis()
+        inject(down, MotionEvent.ACTION_DOWN, x, y)
+        SystemClock.sleep(ViewConfiguration.getLongPressTimeout() + 150L)
+        inject(down, MotionEvent.ACTION_UP, x, y)
+    }
+
+    private fun tap(x: Float, y: Float) {
+        val down = SystemClock.uptimeMillis()
+        inject(down, MotionEvent.ACTION_DOWN, x, y)
+        SystemClock.sleep(40)
+        inject(down, MotionEvent.ACTION_UP, x, y)
+    }
+
     /** Recreating the activity (rotation, process restore) keeps page and zoom. */
     private fun lifecycle(path: String): String {
         val activity = launch(path)
@@ -252,13 +475,18 @@ class PdfViewerTest : Instrumentation() {
         return "damaged=error outside=refused"
     }
 
-    private fun launch(path: String, waitForWindow: Boolean = true): PdfViewerActivity {
+    private fun launch(path: String, waitForWindow: Boolean = true, receiver: ResultReceiver? = null): PdfViewerActivity {
         val intent = PdfViewerActivity.intent(targetContext, path)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(PdfViewerActivity.EXTRA_BACK, "back")
             .putExtra(PdfViewerActivity.EXTRA_PAGE, "page")
             .putExtra(PdfViewerActivity.EXTRA_PAGE_ERROR, "error")
             .putExtra(PdfViewerActivity.EXTRA_RETRY, "retry")
+            .putExtra(PdfViewerActivity.EXTRA_HIGHLIGHT, "highlight")
+            .putExtra(PdfViewerActivity.EXTRA_NOTE, "note")
+            .putExtra(PdfViewerActivity.EXTRA_DYNAMIC, "dynamic")
+            .putExtra(PdfViewerActivity.EXTRA_SELECTION, Color.rgb(0x6c, 0xb6, 0xff))
+        if (receiver != null) intent.putExtra(PdfViewerActivity.EXTRA_RECEIVER, receiver)
         val monitor = addMonitor(PdfViewerActivity::class.java.name, null, false)
         targetContext.startActivity(intent)
         val activity = waitForMonitorWithTimeout(monitor, 10_000) as? PdfViewerActivity
@@ -299,6 +527,35 @@ class PdfViewerTest : Instrumentation() {
         Runtime.getRuntime().gc()
         SystemClock.sleep(300)
         return Debug.getPss()
+    }
+
+    /**
+     * A PDF with real words in the standard Helvetica font. Pages drawn by [PdfDocument]
+     * place each glyph on its own, so a long press there selects a single letter.
+     */
+    private fun writeTextPdf(file: File, count: Int) {
+        val objects = mutableListOf("<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+        val kids = mutableListOf<String>()
+        for (number in 1..count) {
+            val lines = (0 until 18).joinToString(" ") { line ->
+                "1 0 0 1 60 ${842 - TEXT_TOP.toInt() - line * TEXT_LEADING.toInt()} Tm (Page $number line $line) Tj"
+            }
+            val stream = "BT /F1 28 Tf $lines ET"
+            objects += "<< /Length ${stream.length} >>\nstream\n$stream\nendstream"
+            objects += "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $FIXTURE_WIDTH 842] " +
+                "/Resources << /Font << /F1 3 0 R >> >> /Contents ${objects.size} 0 R >>"
+            kids += "${objects.size} 0 R"
+        }
+        objects[1] = "<< /Type /Pages /Kids [${kids.joinToString(" ")}] /Count $count >>"
+        val out = StringBuilder("%PDF-1.4\n")
+        val offsets = objects.mapIndexed { index, body ->
+            out.length.also { out.append("${index + 1} 0 obj\n$body\nendobj\n") }
+        }
+        val xref = out.length
+        out.append("xref\n0 ${objects.size + 1}\n0000000000 65535 f \n")
+        offsets.forEach { out.append("%010d 00000 n \n".format(Locale.ROOT, it)) }
+        out.append("trailer\n<< /Size ${objects.size + 1} /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n")
+        file.writeText(out.toString(), Charsets.US_ASCII)
     }
 
     private fun writeFixture(file: File, count: Int) {
@@ -418,6 +675,9 @@ class PdfViewerTest : Instrumentation() {
 
     private companion object {
         const val PAGES = 12
+        const val FIXTURE_WIDTH = 595
+        const val TEXT_TOP = 120f
+        const val TEXT_LEADING = 40f
         const val SETTLE_MS = 800L
     }
 }
