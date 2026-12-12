@@ -1,3 +1,5 @@
+import type { Annotation } from "./annotation";
+import { annotationSchema } from "./annotation";
 import type { Anchor, Book } from "./book";
 import { anchorSchema, bookSchema } from "./book";
 import type { ParseResult } from "./errors";
@@ -7,6 +9,13 @@ import { overlaySchema } from "./overlay";
 import type { RawDocument } from "./raw";
 import { rawDocumentSchema } from "./raw";
 
+export type { Annotation, HighlightColor, HighlightStyle, PageShareRect } from "./annotation";
+export {
+  annotationSchema,
+  HIGHLIGHT_COLORS,
+  HIGHLIGHT_STYLES,
+  pageShareRectSchema,
+} from "./annotation";
 export type { ApplyOverlayResult } from "./apply";
 export { applyOverlay, blockText } from "./apply";
 
@@ -35,6 +44,7 @@ export type { BBox } from "./common";
 export {
   bboxSchema,
   confidenceSchema,
+  isReadableSchemaVersion,
   levelSchema,
   pageIndexSchema,
   schemaVersionSchema,
@@ -100,4 +110,13 @@ export function parseAnchor(input: unknown): Anchor {
 
 export function safeParseAnchor(input: unknown): ParseResult<Anchor> {
   return safeParseWith(anchorSchema, input);
+}
+
+/** Validates an `Annotation` (throws `SchemaValidationError`). */
+export function parseAnnotation(input: unknown): Annotation {
+  return parseWith(annotationSchema, input, "Annotation");
+}
+
+export function safeParseAnnotation(input: unknown): ParseResult<Annotation> {
+  return safeParseWith(annotationSchema, input);
 }
