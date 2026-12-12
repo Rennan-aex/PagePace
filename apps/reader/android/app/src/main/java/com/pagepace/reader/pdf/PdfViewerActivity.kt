@@ -10,7 +10,9 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
+import android.os.ResultReceiver
 import android.os.SystemClock
 import android.util.Log
 import android.text.InputType
@@ -29,6 +31,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -38,7 +41,9 @@ import java.text.NumberFormat
 
 /**
  * Standard reading: the original PDF in a process of its own (A-088), opened from the
- * library. Colours and texts come from the web app (tokens.css and TEXTOS.md).
+ * library. Colours and texts come from the web app (tokens.css and TEXTOS.md). With a
+ * text selection, the selection bar sends the chosen action and the selection back to the
+ * web app through the plugin's receiver (M3-T02).
  */
 class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     internal lateinit var pages: PdfPagesView
@@ -52,13 +57,39 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         private set
     internal lateinit var failure: LinearLayout
         private set
+    internal lateinit var selectionBar: LinearLayout
+        private set
     private lateinit var labels: Labels
     private lateinit var palette: Colors
     private var barShown = true
+    private var selectionBarShown = false
+    private var bottomInset = 0
     private val density get() = resources.displayMetrics.density
+    private val receiver get() = intent.getParcelableExtraCompat(EXTRA_RECEIVER)
 
-    private data class Labels(val back: String, val page: String, val pageError: String, val retry: String)
-    private data class Colors(val bg: Int, val ink: Int, val ink2: Int, val dark: Boolean)
+    // With a selection, Back ends the selection instead of leaving the book.
+    private val endSelection = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = pages.clearSelection()
+    }
+
+    private data class Labels(
+        val back: String,
+        val page: String,
+        val pageError: String,
+        val retry: String,
+        val highlight: String,
+        val note: String,
+        val dynamic: String,
+    )
+    private data class Colors(
+        val bg: Int,
+        val ink: Int,
+        val ink2: Int,
+        val card: Int,
+        val line: Int,
+        val selection: Int,
+        val dark: Boolean,
+    )
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -72,11 +103,17 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             intent.getStringExtra(EXTRA_PAGE).orEmpty(),
             intent.getStringExtra(EXTRA_PAGE_ERROR).orEmpty(),
             intent.getStringExtra(EXTRA_RETRY).orEmpty(),
+            intent.getStringExtra(EXTRA_HIGHLIGHT).orEmpty(),
+            intent.getStringExtra(EXTRA_NOTE).orEmpty(),
+            intent.getStringExtra(EXTRA_DYNAMIC).orEmpty(),
         )
         palette = Colors(
             intent.getIntExtra(EXTRA_BG, getColor(R.color.pagepace_pdf_paper)),
             intent.getIntExtra(EXTRA_INK, getColor(R.color.pagepace_pdf_ink)),
             intent.getIntExtra(EXTRA_INK2, getColor(R.color.pagepace_pdf_ink)),
+            intent.getIntExtra(EXTRA_CARD, getColor(R.color.pagepace_pdf_paper)),
+            intent.getIntExtra(EXTRA_LINE, getColor(R.color.pagepace_pdf_ink)),
+            intent.getIntExtra(EXTRA_SELECTION, getColor(R.color.pagepace_pdf_ink)),
             intent.getBooleanExtra(EXTRA_DARK, false),
         )
         enableEdgeToEdge()
@@ -87,9 +124,10 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
 
         pages = PdfPagesView(
             this, getColor(R.color.pagepace_pdf_paper), getColor(R.color.pagepace_pdf_ink),
-            labels.retry, labels.pageError, this,
+            palette.selection, labels.retry, labels.pageError, this,
         )
         bar = topBar()
+        selectionBar = selectionBar()
         statusStrip = View(this).apply { setBackgroundColor(palette.bg) }
         failure = documentFailure(file)
         val root = FrameLayout(this).apply {
@@ -99,6 +137,9 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER,
             ))
             addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(BAR_HEIGHT)))
+            addView(selectionBar, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(SELECTION_BAR_HEIGHT), Gravity.BOTTOM,
+            ))
             addView(statusStrip, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0))
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
@@ -115,6 +156,12 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 rightMargin = system.right
             }
             pages.setTopPadding((system.top + dp(BAR_HEIGHT)).toFloat())
+            bottomInset = system.bottom
+            selectionBar.layoutParams = (selectionBar.layoutParams as FrameLayout.LayoutParams).apply {
+                height = dp(SELECTION_BAR_HEIGHT) + system.bottom
+            }
+            selectionBar.setPadding(system.left, dp(1), system.right, system.bottom)
+            if (!selectionBarShown) selectionBar.translationY = (dp(SELECTION_BAR_HEIGHT) + system.bottom).toFloat()
             insets
         }
         // Before Android 9 the first focusable view takes focus on its own; the page field
@@ -122,6 +169,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         root.isFocusableInTouchMode = true
         setContentView(root)
         root.requestFocus()
+        onBackPressedDispatcher.addCallback(this, endSelection)
         pages.open(file, state?.getFloatArray(STATE_VIEWPORT))
     }
 
@@ -159,6 +207,11 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
 
     override fun onTap() = showBar(true)
 
+    override fun onSelectionChanged(selection: PdfSelection?) {
+        endSelection.isEnabled = selection != null
+        showSelectionBar(selection != null)
+    }
+
     // Debug builds log the time from the library tap to the first sharp page (phase exit: 2 s).
     override fun onFirstPageShown() {
         val requested = intent.getLongExtra(EXTRA_REQUESTED_AT, 0L)
@@ -177,6 +230,90 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             .setDuration(BAR_ANIMATION_MS)
             .setInterpolator(DecelerateInterpolator())
             .start()
+    }
+
+    // TELAS-leitor-pdf §2: rises with a selection, leaves when it ends or an action runs.
+    private fun showSelectionBar(show: Boolean) {
+        if (show == selectionBarShown) return
+        selectionBarShown = show
+        if (show) selectionBar.visibility = View.VISIBLE
+        selectionBar.animate()
+            .translationY(if (show) 0f else (dp(SELECTION_BAR_HEIGHT) + bottomInset).toFloat())
+            .setDuration(BAR_ANIMATION_MS)
+            .setInterpolator(DecelerateInterpolator())
+            .withEndAction { if (!selectionBarShown) selectionBar.visibility = View.INVISIBLE }
+            .start()
+    }
+
+    /** Hands the selection to the web app with the chosen action, then ends it. */
+    internal fun sendSelection(action: String) {
+        val selection = pages.selection ?: return
+        val rectangles = FloatArray(selection.rectangles.size * 4)
+        selection.rectangles.forEachIndexed { index, rectangle ->
+            rectangles[index * 4] = rectangle.left
+            rectangles[index * 4 + 1] = rectangle.top
+            rectangles[index * 4 + 2] = rectangle.right
+            rectangles[index * 4 + 3] = rectangle.bottom
+        }
+        receiver?.send(RESULT_SELECTION, Bundle().apply {
+            putString(RESULT_ACTION, action)
+            putInt(RESULT_PAGE, selection.page)
+            putInt(RESULT_PAGE_WIDTH, selection.pageWidth)
+            putInt(RESULT_PAGE_HEIGHT, selection.pageHeight)
+            putString(RESULT_TEXT, selection.text)
+            putFloatArray(RESULT_RECTANGLES, rectangles)
+        })
+        pages.clearSelection()
+    }
+
+    private fun selectionBar() = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        visibility = View.INVISIBLE
+        // --card with a --line divider on top, like the sheets of the web app.
+        background = android.graphics.drawable.LayerDrawable(arrayOf(
+            android.graphics.drawable.ColorDrawable(palette.line),
+            android.graphics.drawable.InsetDrawable(android.graphics.drawable.ColorDrawable(palette.card), 0, dp(1), 0, 0),
+        ))
+        isClickable = true
+        for ((action, label, icon) in listOf(
+            Triple(ACTION_HIGHLIGHT, labels.highlight, StrokeIcon.HIGHLIGHT),
+            Triple(ACTION_NOTE, labels.note, StrokeIcon.NOTE),
+            Triple(ACTION_DYNAMIC, labels.dynamic, StrokeIcon.DYNAMIC),
+        )) {
+            addView(selectionButton(label, icon) { sendSelection(action) },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        }
+    }
+
+    private fun selectionButton(label: String, glyph: List<FloatArray>, action: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        contentDescription = label
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { action() }
+        addView(View(context).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            background = android.graphics.drawable.LayerDrawable(arrayOf(
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+                },
+                StrokeIcon(glyph, palette.ink, density),
+            ))
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        addView(TextView(context).apply {
+            text = label
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            gravity = Gravity.CENTER
+            setTextColor(palette.ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setSingleLine()
+            ellipsize = TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(4)
+        })
     }
 
     private fun topBar(): LinearLayout {
@@ -277,7 +414,15 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     private fun dp(value: Int) = (value * density).toInt()
 
     /** The arrow of the web app's back buttons: M19 12H5M11 6l-6 6 6 6 in a 24 dp box. */
-    private class BackArrow(color: Int, private val density: Float) : Drawable() {
+    private class BackArrow(color: Int, density: Float) : StrokeIcon(
+        listOf(floatArrayOf(19f, 12f, 5f, 12f), floatArrayOf(11f, 6f, 5f, 12f, 11f, 18f)), color, density,
+    )
+
+    /**
+     * A 24 dp line icon centred in its bounds, stroke 2, round ends. Each list item is one
+     * open polyline of x, y pairs; a polyline that ends where it starts is closed.
+     */
+    private open class StrokeIcon(lines: List<FloatArray>, color: Int, private val density: Float) : Drawable() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color
             style = Paint.Style.STROKE
@@ -286,8 +431,25 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             strokeJoin = Paint.Join.ROUND
         }
         private val path = Path().apply {
-            moveTo(19f, 12f); lineTo(5f, 12f)
-            moveTo(11f, 6f); lineTo(5f, 12f); lineTo(11f, 18f)
+            for (line in lines) {
+                moveTo(line[0], line[1])
+                for (index in 2 until line.size step 2) lineTo(line[index], line[index + 1])
+            }
+        }
+
+        // Selection bar icons (LACUNAS 2026-12-12): marker, note page and play.
+        companion object {
+            val HIGHLIGHT = listOf(
+                floatArrayOf(15f, 4f, 20f, 9f, 11f, 18f, 6f, 18f, 6f, 13f, 15f, 4f),
+                floatArrayOf(4f, 21f, 20f, 21f),
+            )
+            val NOTE = listOf(
+                floatArrayOf(5f, 3f, 19f, 3f, 19f, 21f, 5f, 21f, 5f, 3f),
+                floatArrayOf(8f, 8f, 16f, 8f),
+                floatArrayOf(8f, 12f, 16f, 12f),
+                floatArrayOf(8f, 16f, 13f, 16f),
+            )
+            val DYNAMIC = listOf(floatArrayOf(8f, 5f, 19f, 12f, 8f, 19f, 8f, 5f))
         }
 
         override fun draw(canvas: Canvas) {
@@ -318,10 +480,33 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         const val EXTRA_INK2 = "com.pagepace.reader.pdf.INK2"
         const val EXTRA_DARK = "com.pagepace.reader.pdf.DARK"
         const val EXTRA_REQUESTED_AT = "com.pagepace.reader.pdf.REQUESTED_AT"
+        const val EXTRA_HIGHLIGHT = "com.pagepace.reader.pdf.HIGHLIGHT"
+        const val EXTRA_NOTE = "com.pagepace.reader.pdf.NOTE"
+        const val EXTRA_DYNAMIC = "com.pagepace.reader.pdf.DYNAMIC"
+        const val EXTRA_CARD = "com.pagepace.reader.pdf.CARD"
+        const val EXTRA_LINE = "com.pagepace.reader.pdf.LINE"
+        const val EXTRA_SELECTION = "com.pagepace.reader.pdf.SELECTION"
+        /** A [ResultReceiver] in the app process that gets the selection actions. */
+        const val EXTRA_RECEIVER = "com.pagepace.reader.pdf.RECEIVER"
+        const val RESULT_SELECTION = 1
+        const val RESULT_ACTION = "action"
+        const val RESULT_PAGE = "page"
+        const val RESULT_PAGE_WIDTH = "pageWidth"
+        const val RESULT_PAGE_HEIGHT = "pageHeight"
+        const val RESULT_TEXT = "text"
+        const val RESULT_RECTANGLES = "rects"
+        const val ACTION_HIGHLIGHT = "highlight"
+        const val ACTION_NOTE = "note"
+        const val ACTION_DYNAMIC = "dynamic"
         private const val LOG_TAG = "PdfViewer"
         private const val STATE_VIEWPORT = "viewport"
         private const val BAR_HEIGHT = 64
         private const val BAR_ANIMATION_MS = 250L
+        private const val SELECTION_BAR_HEIGHT = 88
+
+        private fun Intent.getParcelableExtraCompat(name: String): ResultReceiver? =
+            if (Build.VERSION.SDK_INT >= 33) getParcelableExtra(name, ResultReceiver::class.java)
+            else @Suppress("DEPRECATION") getParcelableExtra(name)
 
         fun intent(context: Context, path: String) = Intent(context, PdfViewerActivity::class.java)
             .putExtra(EXTRA_PATH, path)

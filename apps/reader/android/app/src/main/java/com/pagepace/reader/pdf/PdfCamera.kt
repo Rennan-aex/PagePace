@@ -111,6 +111,25 @@ internal class PdfCamera(heights: FloatArray, private val gap: Float = PAGE_GAP)
         scrollTo(x, y)
     }
 
+    // Page points (the PDF's own unit, origin at the top left) scale with the page width:
+    // a page of [pageWidth] points is one document unit wide (A-043, M3-T02).
+
+    /** Screen x of a point on a page that is [pageWidth] points wide. */
+    fun screenX(pointX: Float, pageWidth: Float) = (pointX / pageWidth - offsetX) * scale
+
+    /** Screen y of a point on page [index] that is [pageWidth] points wide. */
+    fun screenY(index: Int, pointY: Float, pageWidth: Float) =
+        (tops[index] + pointY / pageWidth - offsetY) * scale
+
+    /** The page under the screen height [y]. */
+    fun pageUnder(y: Float): Int = pageAt(offsetY + y / scale)
+
+    /** Page point x under the screen x [x], on a page that is [pageWidth] points wide. */
+    fun pointX(x: Float, pageWidth: Float) = (offsetX + x / scale) * pageWidth
+
+    /** Page point y under the screen y [y], on page [index] that is [pageWidth] points wide. */
+    fun pointY(index: Int, y: Float, pageWidth: Float) = (offsetY + y / scale - tops[index]) * pageWidth
+
     fun minOffsetX() = 0f
     fun maxOffsetX() = if (!ready) 0f else (1f - viewWidth / scale).coerceAtLeast(0f)
     fun minOffsetY() = if (!ready) 0f else -topPadding / scale

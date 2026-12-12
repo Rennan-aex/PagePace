@@ -96,4 +96,32 @@ class PdfCameraTest {
         assertEquals(2..3, camera.visiblePages())
         assertEquals(1..4, camera.nearbyPages())
     }
+
+    @Test
+    fun mapsPagePointsToTheScreenThroughZoomAndScroll() {
+        // A4 page of 595 x 842 points; the second page starts at 842 / 595 page widths.
+        val camera = camera(842f / 595f, 842f / 595f)
+        for ((zoom, scroll) in listOf(1f to 0f, 4f to 1.2f, 2.5f to 0.7f)) {
+            camera.zoomAround(zoom, 500f, 1000f)
+            camera.scrollBy(130f, scroll * camera.scale)
+            val x = camera.screenX(300f, 595f)
+            val y = camera.screenY(1, 120f, 595f)
+            assertEquals((300f / 595f - camera.offsetX) * camera.scale, x, 1e-3f)
+            assertEquals(1, camera.pageUnder(y))
+            assertEquals(300f, camera.pointX(x, 595f), 1e-2f)
+            assertEquals(120f, camera.pointY(1, y, 595f), 1e-2f)
+        }
+    }
+
+    @Test
+    fun keepsAPagePointUnderTheFingersWhilePinching() {
+        val camera = camera(1.4f, 1.4f)
+        val x = camera.screenX(200f, 600f)
+        val y = camera.screenY(0, 400f, 600f)
+        camera.pinchTo(4f, camera.offsetX + x / camera.scale, camera.offsetY + y / camera.scale, x, y)
+        assertEquals(x, camera.screenX(200f, 600f), 1e-2f)
+        assertEquals(y, camera.screenY(0, 400f, 600f), 1e-2f)
+        // A rectangle grows with the zoom: 10 points become 4 times as many pixels.
+        assertEquals(10f / 600f * 4000f, camera.screenX(210f, 600f) - x, 1e-2f)
+    }
 }
