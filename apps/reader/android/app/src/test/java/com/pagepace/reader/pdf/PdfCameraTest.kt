@@ -5,13 +5,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PdfCameraTest {
-    private val gap = PdfCamera.PAGE_GAP
+    private val gap = 0.016f
 
     private fun camera(vararg heights: Float) = PdfCamera(heights).apply { resize(1000, 2000, 100f) }
 
     @Test
+    fun pagesTouchByDefault() {
+        val camera = PdfCamera(floatArrayOf(1.5f, 0.5f))
+        assertEquals(1.5f, camera.tops[1], 0f)
+        assertEquals(2f, camera.documentHeight, 0f)
+    }
+
+    @Test
     fun stacksPagesWithTheirOwnProportions() {
-        val camera = camera(1.5f, 0.5f, 1f)
+        val camera = PdfCamera(floatArrayOf(1.5f, 0.5f, 1f), gap).apply { resize(1000, 2000, 100f) }
         assertEquals(0f, camera.tops[0], 0f)
         assertEquals(1.5f + gap, camera.tops[1], 1e-6f)
         assertEquals(2f + 2 * gap, camera.tops[2], 1e-6f)

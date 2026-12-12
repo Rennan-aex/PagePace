@@ -123,7 +123,8 @@ internal class PdfCamera(heights: FloatArray, private val gap: Float = PAGE_GAP)
     }
 
     companion object {
-        const val PAGE_GAP = 0.016f
+        // Pages touch, so the document reads as one continuous strip (PO, 2026-12-12).
+        const val PAGE_GAP = 0f
         const val MIN_ZOOM = 1f
         const val MAX_ZOOM = 4f
     }

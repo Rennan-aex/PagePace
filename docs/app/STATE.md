@@ -4,7 +4,7 @@
 - **Próxima tarefa:** M3-T02 · Seleção e barra inferior. O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M3-T01:** `PdfViewerActivity` (processo `:pdf`, só cópias de `files/pdfs`), `PdfPagesView`, `PdfCamera` e plugin `PdfViewer`; botão "Leitura padrão" na entrada expandida do livro. Teste `PdfViewerTest` no aparelho e testes JVM (`PdfCameraTest`, `PdfFilesTest`); passo a passo em `apps/reader/README.md`. Redmi: abertura 0,3–1,3 s, escaneado de 319 págs com pico 348 MB; emulador Android 8 e 14 passam. Busca, ⋮, Sumário, Ajustes de página e alça lateral no BACKLOG.
+- **M3-T01:** `PdfViewerActivity` (processo `:pdf`, só cópias de `files/pdfs`), `PdfPagesView`, `PdfCamera` e plugin `PdfViewer`; botão "Leitura padrão" na entrada expandida do livro. Teste `PdfViewerTest` no aparelho e testes JVM (`PdfCameraTest`, `PdfFilesTest`); passo a passo em `apps/reader/README.md`. Redmi: abertura 0,3–1,3 s, escaneado de 319 págs com pico 348 MB; emulador Android 8 e 14 passam. Busca, ⋮, Sumário, Ajustes de página e alça lateral no BACKLOG. PR #89 integrado; depois, a pedido do PO, as páginas ficaram coladas, sem faixa entre elas.
 - **M2-T04:** `reading/book-reading.ts` (ajustes, páginas puladas, retomada e progresso; 10 testes), coluna `reading` no SQLite (migração 4), "Como você quer ler?" (`preparation-view.ts`) e ajustes completos. Configurações ganha Velocidade padrão e Tamanho do trecho. No Redmi: 6 páginas puladas, retomada por trecho e por palavra após fechar o app, Gigante com letra de foco e "Fim do livro" com 100%.
 - **M2-T03:** `reading/pause.ts` (vizinhas, página de contexto, centro e trilha; 11 testes). Engrenagem abre "Ajustes de leitura" com Pausa: Simples (padrão provisório, pergunta 20) ou Com contexto. No Redmi: tocar e arrastar a trilha, palavra no centro com diferença < 1 px, contexto some na leitura e volta ao pausar, endereço longo nas duas pausas. Sonda nova: `pagepaceDynamic.seekWord("texto")`.
 - **M2:** pausa com contexto e trilha interativa (A-050); **M3:** integrar visualizador Kotlin, revisar compatibilidade/isolamento e repetir extração com rolagem (A-042/A-043/A-045); **M4:** decidir OCR em lote após as medições (pergunta 17).
@@ -13,7 +13,6 @@
 
 ## Bloqueios / ações do humano (PO)
 - Conferir a M2-T04 no Redmi e o checklist manual do M2 (passo a passo na mensagem final da sessão).
-- Conferir a leitura padrão no Redmi (M3-T01): abrir, rolar, pinçar até 4×, campo da página e Voltar.
 
 ## Log
 
