@@ -43,6 +43,33 @@ export interface LibraryStorage {
   listAnnotations(bookId: string): Promise<Annotation[]>;
   /** Saves at once a new or edited annotation (A-014). */
   saveAnnotation(annotation: Annotation): Promise<void>;
+  /** Highlights and notes of every book still in the library, last edited first (M3-T04). */
+  listAllAnnotations(): Promise<Annotation[]>;
+  removeAnnotation(id: string): Promise<void>;
+  /** Where the standard reading of a book stopped (A-029), or null before the first one. */
+  readPdfPosition(id: string): Promise<PdfPosition | null>;
+  /** Saves the PDF position; `progress` is the current page over the page count. */
+  savePdfPosition(id: string, position: PdfPosition, progress?: number): Promise<void>;
+}
+
+/** Page (from 0) and share (0 to 1) of that page above the top of the screen (A-029). */
+export interface PdfPosition {
+  page: number;
+  offset: number;
+}
+
+/** The stored PDF position, or null when it is missing or malformed. */
+export function parsePdfPosition(raw: string | null | undefined): PdfPosition | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Record<string, unknown>;
+    const { page, offset } = value;
+    if (typeof page !== "number" || !Number.isInteger(page) || page < 0) return null;
+    if (typeof offset !== "number" || !Number.isFinite(offset)) return null;
+    return { page, offset: Math.min(1, Math.max(0, offset)) };
+  } catch {
+    return null;
+  }
 }
 
 type CacheSlot = 0 | 1;
@@ -118,6 +145,10 @@ export const libraryMigrations = [
       );`,
       "CREATE INDEX library_annotations_book ON library_annotations (bookId, page, top);",
     ],
+  },
+  {
+    toVersion: 6,
+    statements: ["ALTER TABLE library_books ADD COLUMN pdfPosition TEXT;"],
   },
 ];
 
@@ -312,6 +343,48 @@ export function createLibraryStorage(db: LibraryDatabase, cache: BookCache): Lib
             JSON.stringify(valid),
             valid.bookId,
           ],
+        );
+      }),
+    listAllAnnotations: () =>
+      serialize(async () => {
+        const { values } = await db.query(
+          `SELECT a.data FROM library_annotations a
+           JOIN library_books b ON b.id = a.bookId AND b.deleting = 0
+           ORDER BY a.updatedAt DESC, a.rowid DESC;`,
+        );
+        return ((values ?? []) as { data: string }[]).map(({ data }) =>
+          parseAnnotation(JSON.parse(data)),
+        );
+      }),
+    removeAnnotation: (id) =>
+      serialize(async () => {
+        await db.run("DELETE FROM library_annotations WHERE id = ?;", [id]);
+      }),
+    readPdfPosition: (id) =>
+      serialize(async () => {
+        const result = await db.query(
+          "SELECT pdfPosition FROM library_books WHERE id = ? AND deleting = 0;",
+          [sha256Schema.parse(id)],
+        );
+        const row = result.values?.[0] as { pdfPosition: string | null } | undefined;
+        return parsePdfPosition(row?.pdfPosition);
+      }),
+    savePdfPosition: (id, position, progress) =>
+      serialize(async () => {
+        const valid = parsePdfPosition(JSON.stringify(position));
+        if (!valid) throw new Error("Invalid PDF position");
+        const json = JSON.stringify(valid);
+        if (progress === undefined) {
+          await db.run("UPDATE library_books SET pdfPosition = ? WHERE id = ? AND deleting = 0;", [
+            json,
+            sha256Schema.parse(id),
+          ]);
+          return;
+        }
+        const percent = Math.min(100, Math.max(0, Math.round(progress)));
+        await db.run(
+          "UPDATE library_books SET pdfPosition = ?, progress = ? WHERE id = ? AND deleting = 0;",
+          [json, percent, sha256Schema.parse(id)],
         );
       }),
   };

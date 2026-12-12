@@ -106,6 +106,47 @@ describe("Playback countdown", () => {
     playback.play();
     expect(states[0]).toMatchObject({ state: "countdown", countdown: null });
   });
+
+  it("counts the seconds chosen for a selected passage on every play (A-028)", () => {
+    const clock = simulatedClock();
+    const session = { numberedCountdownSeen: true };
+    const changes: PlaybackSnapshot[] = [];
+    const shown: number[] = [];
+    const playback = new Playback({
+      durations: Array(30).fill(100),
+      passages: passages(30),
+      session,
+      scheduler: clock.scheduler,
+      countdownSeconds: 2,
+      onChange: (snapshot) => changes.push(snapshot),
+      onWord: (_, time) => shown.push(time),
+    });
+    playback.play();
+    clock.run(2_100);
+    expect(changes.map((change) => change.countdown).filter((n) => n !== null)).toEqual([2, 1]);
+    expect(Math.abs((shown[0] ?? 0) - 2_000)).toBeLessThanOrEqual(1000 / 60);
+    playback.pause();
+    changes.length = 0;
+    playback.play();
+    expect(changes[0]?.countdown).toBe(2);
+  });
+
+  it("starts a selected passage at once with no countdown", () => {
+    const clock = simulatedClock();
+    const states: PlaybackSnapshot[] = [];
+    const playback = new Playback({
+      durations: [100, 100],
+      passages: passages(2),
+      session: { numberedCountdownSeen: false },
+      scheduler: clock.scheduler,
+      countdownSeconds: 0,
+      onChange: (snapshot) => states.push(snapshot),
+    });
+    playback.play();
+    clock.run(20);
+    expect(states.map((state) => state.state)).toEqual(["countdown", "reading"]);
+    expect(states.every((state) => state.countdown === null)).toBe(true);
+  });
 });
 
 describe("Playback rhythm", () => {

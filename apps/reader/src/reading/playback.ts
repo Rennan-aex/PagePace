@@ -50,6 +50,11 @@ export interface PlaybackOptions {
   position?: number;
   /** "Ao fim de cada trecho": false stops (default), true goes on by itself. */
   continueAtChunkEnd?: boolean;
+  /**
+   * Seconds of a numbered countdown (one number a second) on every play instead of the
+   * session countdown: the selected passage of the PDF (A-028). 0 starts at once.
+   */
+  countdownSeconds?: number;
   onChange: (snapshot: PlaybackSnapshot) => void;
   /** Called on the frame each word appears; used by the S-A7 rehearsal. */
   onWord?: (position: number, frameTime: number) => void;
@@ -68,6 +73,9 @@ export class Playback {
   private readonly onChange: PlaybackOptions["onChange"];
   private readonly onWord: PlaybackOptions["onWord"];
   private continueAtChunkEnd: boolean;
+  private readonly countdownSeconds: number | undefined;
+  private stepMs = COUNTDOWN_STEP_MS;
+  private steps = FIRST_COUNTDOWN_STEPS;
   private state: PlaybackState = "paused";
   private position: number;
   private countdown: number | null = null;
@@ -86,6 +94,7 @@ export class Playback {
     this.onChange = options.onChange;
     this.onWord = options.onWord;
     this.continueAtChunkEnd = options.continueAtChunkEnd ?? false;
+    this.countdownSeconds = options.countdownSeconds;
     this.position = this.clamp(options.position ?? 0);
   }
 
@@ -118,9 +127,17 @@ export class Playback {
       const next = this.passages[this.passageIndex(this.position) + 1];
       if (next) this.position = next.startWord;
     }
-    this.numbered = !this.session.numberedCountdownSeen;
-    const steps = this.numbered ? FIRST_COUNTDOWN_STEPS : 1;
-    this.countdownEnd = this.scheduler.now() + steps * COUNTDOWN_STEP_MS;
+    if (this.countdownSeconds !== undefined) {
+      this.steps = Math.max(0, Math.trunc(this.countdownSeconds));
+      this.stepMs = 1000;
+      this.numbered = this.steps > 0;
+    } else {
+      this.numbered = !this.session.numberedCountdownSeen;
+      this.steps = FIRST_COUNTDOWN_STEPS;
+      this.stepMs = COUNTDOWN_STEP_MS;
+    }
+    const steps = this.countdownSeconds !== undefined ? this.steps : this.numbered ? this.steps : 1;
+    this.countdownEnd = this.scheduler.now() + steps * this.stepMs;
     this.countdown = this.numbered ? steps : null;
     this.state = "countdown";
     this.lastFrame = undefined;
@@ -216,15 +233,17 @@ export class Playback {
     const due = (deadline: number) => time + this.framePeriod / 2 >= deadline;
     if (this.state === "countdown") {
       if (due(this.countdownEnd)) {
-        if (this.numbered) this.session.numberedCountdownSeen = true;
+        if (this.numbered && this.countdownSeconds === undefined) {
+          this.session.numberedCountdownSeen = true;
+        }
         this.state = "reading";
         this.countdown = null;
         this.deadline = time + (this.durations[this.position] as number);
         this.onWord?.(this.position, time);
         this.emit();
       } else if (this.numbered) {
-        const left = Math.ceil((this.countdownEnd - time) / COUNTDOWN_STEP_MS);
-        const shown = Math.min(FIRST_COUNTDOWN_STEPS, Math.max(1, left));
+        const left = Math.ceil((this.countdownEnd - time) / this.stepMs);
+        const shown = Math.min(this.steps, Math.max(1, left));
         if (shown !== this.countdown) {
           this.countdown = shown;
           this.emit();

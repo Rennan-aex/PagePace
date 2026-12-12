@@ -174,6 +174,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `dyn.nextChunk` | Seguir para o próximo trecho | Go to the next chunk |
 | `dyn.prevChunk` | Início do trecho | Start of chunk |
 | `dyn.backPdf` | Voltar ao PDF | Back to the PDF |
+| `dyn.continueHere` | Continuar daqui no modo dinâmico | Continue from here in dynamic mode |
 | `dyn.back5` | Voltar 5 palavras | Back 5 words |
 | `dyn.back1` | Voltar 1 palavra | Back 1 word |
 | `dyn.fwd1` | Avançar 1 palavra | Forward 1 word |

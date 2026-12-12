@@ -1995,6 +1995,19 @@ input.settings-switch:checked {
   );
 }
 
+/* "Voltar ao PDF" at the end of a selected passage: only the arrow (TELAS-leitor-dinamico §5). */
+.dyn-return .dyn-play-icon {
+  clip-path: polygon(
+    10% 50%,
+    45% 15%,
+    45% 40%,
+    90% 40%,
+    90% 60%,
+    45% 60%,
+    45% 85%
+  );
+}
+
 .dyn-countdown {
   position: absolute;
   inset: 0;
