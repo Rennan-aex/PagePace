@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Point
@@ -36,7 +37,8 @@ import kotlin.math.sqrt
  * Base images are rendered at the fitted width; while zoomed and at rest, a sharper
  * image of the visible part of each page is drawn on top. Only visible and
  * neighbouring pages keep images. From Android 15 a long press selects text inside a
- * page, with the system handles and Copy action (A-043, M3-T02).
+ * page, with the system handles and Copy action (A-043, M3-T02). Saved highlights and notes
+ * are drawn over the pages (M3-T03).
  */
 internal class PdfPagesView(
     context: Context,
@@ -118,6 +120,28 @@ internal class PdfPagesView(
         color = selectionColor
         alpha = SELECTION_ALPHA
     }
+
+    // Saved highlights and notes, and the style the picker previews on the selection (M3-T03).
+    private val marks = ArrayList<PdfMark>()
+    /** The `--hl-*` colours by name; a mark of an unknown colour is not drawn. */
+    internal var markColors: Map<String, Int> = emptyMap()
+        set(value) {
+            field = value
+            invalidate()
+        }
+    /** Style and colour shown on the selection while the picker is open, or null. */
+    internal var preview: Pair<String, String>? = null
+        set(value) {
+            field = value
+            invalidate()
+        }
+    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = paperInk
+        style = Paint.Style.STROKE
+    }
+    private val markBounds = RectF()
+
     private val handles = context.obtainStyledAttributes(
         intArrayOf(android.R.attr.textSelectHandleLeft, android.R.attr.textSelectHandleRight),
     ).let { attributes ->
@@ -325,6 +349,22 @@ internal class PdfPagesView(
             else -> gestures.onTouchEvent(event)
         }
         return true
+    }
+
+    internal val markList: List<PdfMark> get() = marks
+
+    /** Replaces the drawn highlights and notes. */
+    fun setMarks(saved: List<PdfMark>) {
+        marks.clear()
+        marks.addAll(saved)
+        invalidate()
+    }
+
+    /** Draws a highlight or note saved just now. */
+    fun addMark(mark: PdfMark) {
+        marks.removeAll { it.id == mark.id }
+        marks.add(mark)
+        invalidate()
     }
 
     /** Ends the selection; the bar and the Copy action go away with it. */
@@ -682,11 +722,72 @@ internal class PdfPagesView(
             )
             canvas.drawBitmap(detail.bitmap, null, destination, imagePaint)
         }
-        selection?.let { active -> if (active.page - 1 in current.visiblePages()) drawSelection(canvas, active) }
+        val visible = current.visiblePages()
+        for (mark in marks) {
+            if (mark.page in visible) drawMark(canvas, current, mark.page, mark.shares, mark.style, mark.color, mark.note)
+        }
+        selection?.let { active -> if (active.page - 1 in visible) drawSelection(canvas, current, active) }
     }
 
-    private fun drawSelection(canvas: Canvas, active: PdfSelection) {
-        active.rectangles.forEach { canvas.drawRect(screenBounds(active, it), highlight) }
+    /**
+     * TELAS-leitor-pdf §2: underline, lower half or full marker in the `--hl-*` colour, as
+     * in the prototype (60% marker, 80% half). A note adds a dotted line in the page ink.
+     */
+    private fun drawMark(
+        canvas: Canvas,
+        current: PdfCamera,
+        page: Int,
+        shares: List<Share>,
+        style: String,
+        colorName: String,
+        note: Boolean,
+    ) {
+        val color = markColors[colorName] ?: return
+        val scale = current.scale
+        val line = 2f * density * current.zoom
+        for (share in shares) {
+            val top = current.tops[page] - current.offsetY
+            val height = current.heights[page]
+            markBounds.set(
+                (share.left - current.offsetX) * scale, (top + share.top * height) * scale,
+                (share.right - current.offsetX) * scale, (top + share.bottom * height) * scale,
+            )
+            markPaint.color = color
+            markPaint.style = Paint.Style.FILL
+            when (style) {
+                "marker" -> {
+                    markPaint.alpha = MARKER_ALPHA
+                    canvas.drawRect(markBounds, markPaint)
+                }
+                "half" -> {
+                    markPaint.alpha = HALF_ALPHA
+                    canvas.drawRect(markBounds.left, markBounds.centerY(), markBounds.right, markBounds.bottom, markPaint)
+                }
+                else -> canvas.drawRect(markBounds.left, markBounds.bottom - line, markBounds.right, markBounds.bottom, markPaint)
+            }
+            if (note) {
+                notePaint.strokeWidth = line
+                notePaint.pathEffect = DashPathEffect(floatArrayOf(line, line), 0f)
+                val y = markBounds.bottom + if (style == "underline") line * 1.5f else -line / 2f
+                canvas.drawLine(markBounds.left, y, markBounds.right, y, notePaint)
+            }
+        }
+    }
+
+    private fun drawSelection(canvas: Canvas, current: PdfCamera, active: PdfSelection) {
+        val shown = preview
+        if (shown == null) active.rectangles.forEach { canvas.drawRect(screenBounds(active, it), highlight) }
+        else {
+            val points = FloatArray(active.rectangles.size * 4)
+            active.rectangles.forEachIndexed { index, rect ->
+                points[index * 4] = rect.left
+                points[index * 4 + 1] = rect.top
+                points[index * 4 + 2] = rect.right
+                points[index * 4 + 3] = rect.bottom
+            }
+            val shares = PdfMarks.shares(points, active.pageWidth, active.pageHeight)
+            drawMark(canvas, current, active.page - 1, shares, shown.first, shown.second, note = false)
+        }
         drawHandle(canvas, active, active.start, left = !active.start.isRtl)
         drawHandle(canvas, active, active.end, left = active.end.isRtl)
     }
@@ -746,6 +847,9 @@ internal class PdfPagesView(
         const val SHARP_ENOUGH = 0.95f
         // --hl-blue at 44% over the page (LACUNAS, S-A3-K02).
         const val SELECTION_ALPHA = 112
+        /** 60% and 80% of the `--hl-*` colour, like `.n1` and `.hlp` in the prototype. */
+        const val MARKER_ALPHA = 153
+        const val HALF_ALPHA = 204
         const val HANDLE_TARGET_DP = 24
     }
 }

@@ -8,6 +8,9 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -15,8 +18,10 @@ import android.os.Bundle
 import android.os.ResultReceiver
 import android.os.SystemClock
 import android.util.Log
+import android.text.Editable
 import android.text.InputType
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -29,6 +34,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -37,13 +43,18 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.pagepace.reader.R
+import org.json.JSONArray
+import org.json.JSONException
 import java.text.NumberFormat
+import java.util.UUID
 
 /**
  * Standard reading: the original PDF in a process of its own (A-088), opened from the
  * library. Colours and texts come from the web app (tokens.css and TEXTOS.md). With a
  * text selection, the selection bar sends the chosen action and the selection back to the
- * web app through the plugin's receiver (M3-T02).
+ * web app through the plugin's receiver (M3-T02). Destacar opens the highlight picker and
+ * Nota the note dialog; the new highlight or note is drawn at once and handed to the web
+ * app, which saves it (M3-T03). The saved ones come with the intent.
  */
 class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     internal lateinit var pages: PdfPagesView
@@ -59,6 +70,25 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         private set
     internal lateinit var selectionBar: LinearLayout
         private set
+    /** The highlight picker that takes the place of the selection bar (TELAS-leitor-pdf §2). */
+    internal lateinit var picker: LinearLayout
+        private set
+    private lateinit var pickerControls: MarkingControls
+    /** Scrim and note dialog over the page; gone while no note is being written. */
+    internal lateinit var noteOverlay: FrameLayout
+        private set
+    internal var noteField: EditText? = null
+        private set
+    internal var noteSave: TextView? = null
+        private set
+    private var noteSelection: PdfSelection? = null
+    private var pickerShown = false
+    private val choice = MarkingChoice()
+    private lateinit var marking: MarkingTheme
+    private lateinit var markingLabels: MarkingLabels
+    private var bookId = ""
+    // Marks saved while this screen is open, kept when the activity is recreated.
+    private val sessionMarks = ArrayList<PdfMark>()
     private lateinit var labels: Labels
     private lateinit var palette: Colors
     private var barShown = true
@@ -70,6 +100,11 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     // With a selection, Back ends the selection instead of leaving the book.
     private val endSelection = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = pages.clearSelection()
+    }
+
+    // With the note dialog open, Back closes it without saving.
+    private val closeNote = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = hideNote()
     }
 
     private data class Labels(
@@ -116,6 +151,23 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             intent.getIntExtra(EXTRA_SELECTION, getColor(R.color.pagepace_pdf_ink)),
             intent.getBooleanExtra(EXTRA_DARK, false),
         )
+        bookId = intent.getStringExtra(EXTRA_BOOK_ID).orEmpty()
+        val extraLabels = intent.getBundleExtra(EXTRA_MARKING_LABELS) ?: Bundle()
+        fun label(key: String) = extraLabels.getString(key).orEmpty()
+        markingLabels = MarkingLabels(
+            labels.highlight, label("close"), label("cancel"), label("underline"), label("half"),
+            label("marker"), label("color"), label("apply"), label("marking"), label("newNote"),
+            label("saveNote"), labels.note,
+        )
+        val extraColors = intent.getBundleExtra(EXTRA_MARKING_COLORS) ?: Bundle()
+        fun color(key: String, fallback: Int) = if (extraColors.containsKey(key)) extraColors.getInt(key) else fallback
+        val ink = getColor(R.color.pagepace_pdf_ink)
+        marking = MarkingTheme(
+            palette.bg, palette.ink, palette.ink2, palette.card, palette.line,
+            color("amber", ink), color("hot1", ink), color("hot2", ink), color("onAmber", ink),
+            color("scrim", 0x52000000),
+            PdfMarks.COLORS.filter { extraColors.containsKey(it) }.associateWith { extraColors.getInt(it) },
+        )
         enableEdgeToEdge()
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !palette.dark
@@ -126,8 +178,19 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             this, getColor(R.color.pagepace_pdf_paper), getColor(R.color.pagepace_pdf_ink),
             palette.selection, labels.retry, labels.pageError, this,
         )
+        pages.markColors = marking.marks
+        val saved = readMarks(intent.getStringExtra(EXTRA_ANNOTATIONS))
+        state?.getString(STATE_MARKS)?.let { sessionMarks += readMarks(it) }
+        pages.setMarks(saved.filter { mark -> sessionMarks.none { it.id == mark.id } } + sessionMarks)
         bar = topBar()
         selectionBar = selectionBar()
+        picker = picker()
+        noteOverlay = FrameLayout(this).apply {
+            visibility = View.GONE
+            setBackgroundColor(marking.scrim)
+            // The scrim keeps touches from reaching the page under the dialog.
+            isClickable = true
+        }
         statusStrip = View(this).apply { setBackgroundColor(palette.bg) }
         failure = documentFailure(file)
         val root = FrameLayout(this).apply {
@@ -140,7 +203,13 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             addView(selectionBar, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(SELECTION_BAR_HEIGHT), Gravity.BOTTOM,
             ))
+            addView(picker, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(PICKER_HEIGHT), Gravity.BOTTOM,
+            ))
             addView(statusStrip, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0))
+            addView(noteOverlay, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+            ))
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val system = insets.getInsets(
@@ -162,6 +231,17 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             }
             selectionBar.setPadding(system.left, dp(1), system.right, system.bottom)
             if (!selectionBarShown) selectionBar.translationY = (dp(SELECTION_BAR_HEIGHT) + system.bottom).toFloat()
+            picker.layoutParams = (picker.layoutParams as FrameLayout.LayoutParams).apply {
+                height = dp(PICKER_HEIGHT) + system.bottom
+            }
+            picker.setPadding(system.left + dp(20), dp(14), system.right + dp(20), system.bottom)
+            if (!pickerShown) picker.translationY = (dp(PICKER_HEIGHT) + system.bottom).toFloat()
+            // The dialog stays above the keyboard and the system bars.
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            noteOverlay.setPadding(
+                system.left + dp(16), system.top + dp(16), system.right + dp(16),
+                maxOf(system.bottom, keyboard.bottom) + dp(16),
+            )
             insets
         }
         // Before Android 9 the first focusable view takes focus on its own; the page field
@@ -170,6 +250,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         setContentView(root)
         root.requestFocus()
         onBackPressedDispatcher.addCallback(this, endSelection)
+        onBackPressedDispatcher.addCallback(this, closeNote)
         pages.open(file, state?.getFloatArray(STATE_VIEWPORT))
     }
 
@@ -178,6 +259,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         if (::pages.isInitialized && pages.pageCount > 0) {
             state.putFloatArray(STATE_VIEWPORT, floatArrayOf(pages.offsetX, pages.offsetY, pages.zoom))
         }
+        if (sessionMarks.isNotEmpty()) state.putString(STATE_MARKS, writeMarks(sessionMarks))
     }
 
     override fun onDestroy() {
@@ -209,7 +291,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
 
     override fun onSelectionChanged(selection: PdfSelection?) {
         endSelection.isEnabled = selection != null
-        showSelectionBar(selection != null)
+        if (selection == null) showPicker(false)
+        showSelectionBar(selection != null && !pickerShown)
     }
 
     // Debug builds log the time from the library tap to the first sharp page (phase exit: 2 s).
@@ -244,6 +327,275 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             .withEndAction { if (!selectionBarShown) selectionBar.visibility = View.INVISIBLE }
             .start()
     }
+
+    // TELAS-leitor-pdf §2: Destacar expands the bar into the picker; the selection stays.
+    private fun showPicker(show: Boolean) {
+        if (show == pickerShown) return
+        pickerShown = show
+        pages.preview = if (show) choice.style to choice.color else null
+        if (show) {
+            pickerControls.refresh()
+            picker.visibility = View.VISIBLE
+            showSelectionBar(false)
+        }
+        picker.animate()
+            .translationY(if (show) 0f else (dp(PICKER_HEIGHT) + bottomInset).toFloat())
+            .setDuration(BAR_ANIMATION_MS)
+            .setInterpolator(DecelerateInterpolator())
+            .withEndAction { if (!pickerShown) picker.visibility = View.INVISIBLE }
+            .start()
+        if (!show && pages.selection != null) showSelectionBar(true)
+    }
+
+    /** Draws the highlight or note at once and hands it to the web app to be saved (A-014). */
+    private fun saveMark(selection: PdfSelection, note: String?) {
+        val points = FloatArray(selection.rectangles.size * 4)
+        selection.rectangles.forEachIndexed { index, rectangle ->
+            points[index * 4] = rectangle.left
+            points[index * 4 + 1] = rectangle.top
+            points[index * 4 + 2] = rectangle.right
+            points[index * 4 + 3] = rectangle.bottom
+        }
+        val shares = PdfMarks.shares(points, selection.pageWidth, selection.pageHeight)
+        if (shares.isEmpty()) return
+        val mark = PdfMark(UUID.randomUUID().toString(), selection.page - 1, shares, choice.style, choice.color, note != null)
+        sessionMarks += mark
+        pages.addMark(mark)
+        receiver?.send(RESULT_ANNOTATION, Bundle().apply {
+            putString(RESULT_ID, mark.id)
+            putString(RESULT_BOOK_ID, bookId)
+            putInt(RESULT_PAGE, selection.page)
+            putInt(RESULT_PAGE_WIDTH, selection.pageWidth)
+            putInt(RESULT_PAGE_HEIGHT, selection.pageHeight)
+            putString(RESULT_TEXT, selection.text)
+            putFloatArray(RESULT_RECTANGLES, points)
+            putString(RESULT_STYLE, mark.style)
+            putString(RESULT_COLOR, mark.color)
+            if (note != null) putString(RESULT_NOTE, note)
+        })
+    }
+
+    private fun applyHighlight() {
+        val selection = pages.selection ?: return
+        saveMark(selection, null)
+        pages.clearSelection()
+    }
+
+    // TELAS-leitor-pdf §2: central dialog with the quote, the note, Marcação, Cancelar and Salvar nota.
+    private fun showNote() {
+        val selection = pages.selection ?: return
+        noteSelection = selection
+        pages.clearSelection()
+        noteOverlay.removeAllViews()
+        noteOverlay.addView(noteDialog(selection.text), FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+        ))
+        noteOverlay.visibility = View.VISIBLE
+        closeNote.isEnabled = true
+        // Blur 3 dp behind the dialog (DESIGN §4), where Android can draw it.
+        if (Build.VERSION.SDK_INT >= 31) {
+            val radius = 3 * density
+            pages.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
+        }
+        noteField?.let { field ->
+            field.requestFocus()
+            field.post { getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0) }
+        }
+    }
+
+    private fun hideNote() {
+        noteField?.let { getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(it.windowToken, 0) }
+        noteOverlay.visibility = View.GONE
+        noteOverlay.removeAllViews()
+        noteField = null
+        noteSave = null
+        noteSelection = null
+        closeNote.isEnabled = false
+        if (Build.VERSION.SDK_INT >= 31) pages.setRenderEffect(null)
+    }
+
+    private fun saveNote() {
+        val selection = noteSelection ?: return
+        val text = noteField?.text?.toString().orEmpty()
+        if (text.isBlank()) return
+        saveMark(selection, text)
+        hideNote()
+    }
+
+    private fun picker() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        visibility = View.INVISIBLE
+        isClickable = true
+        background = android.graphics.drawable.LayerDrawable(arrayOf(
+            android.graphics.drawable.ColorDrawable(palette.line),
+            android.graphics.drawable.InsetDrawable(android.graphics.drawable.ColorDrawable(palette.card), 0, dp(1), 0, 0),
+        ))
+        pickerControls = MarkingControls(context, marking, markingLabels, choice, dp(40)) {
+            pages.preview = choice.style to choice.color
+        }
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(heading(markingLabels.highlight, 18f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(ImageButton(context).apply {
+                contentDescription = markingLabels.close
+                setImageDrawable(StrokeIcon(StrokeIcon.CLOSE, palette.ink, density))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+                }
+                setOnClickListener { showPicker(false) }
+            }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)))
+        addView(pickerControls.styles, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply {
+            topMargin = dp(12)
+        })
+        addView(pickerControls.colors, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply {
+            topMargin = dp(8)
+        })
+        addView(primaryButton(context, marking, markingLabels.apply) { applyHighlight() },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(8) })
+    }
+
+    private fun heading(label: String, size: Float) = TextView(this).apply {
+        text = label
+        setTextColor(palette.ink)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        setSingleLine()
+        ellipsize = TextUtils.TruncateAt.END
+    }
+
+    private fun noteDialog(quote: String): View {
+        val stroke = (1.5f * density).toInt().coerceAtLeast(1)
+        val controls = MarkingControls(this, marking, markingLabels, choice, dp(34)) {}
+        lateinit var save: TextView
+        val field = EditText(this).apply {
+            contentDescription = markingLabels.note
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            gravity = Gravity.TOP or Gravity.START
+            setTextColor(palette.ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = GradientDrawable().apply {
+                cornerRadius = 12 * density
+                setColor(palette.bg)
+                setStroke(stroke, palette.ink)
+            }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(text: Editable?) {
+                    val ready = !text.isNullOrBlank()
+                    save.isEnabled = ready
+                    save.alpha = if (ready) 1f else DISABLED_ALPHA
+                }
+            })
+        }
+        noteField = field
+        save = primaryButton(this, marking, markingLabels.saveNote) { saveNote() }.apply {
+            isEnabled = false
+            alpha = DISABLED_ALPHA
+        }
+        noteSave = save
+        val dialog = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(18))
+            isClickable = true
+            background = GradientDrawable().apply {
+                cornerRadius = 20 * density
+                setColor(palette.card)
+                setStroke(stroke, palette.ink)
+            }
+            addView(heading(markingLabels.newNote, 24f).apply { setPadding(0, dp(6), 0, 0) })
+            addView(TextView(context).apply {
+                text = quote
+                setTextColor(palette.ink2)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+                maxLines = 4
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(dp(15), dp(6), dp(12), dp(6))
+                // --amber bar of 3 dp on the left (the prototype's `.qt`).
+                background = android.graphics.drawable.LayerDrawable(arrayOf(
+                    android.graphics.drawable.ColorDrawable(marking.amber),
+                    android.graphics.drawable.InsetDrawable(android.graphics.drawable.ColorDrawable(palette.card), dp(3), 0, 0, 0),
+                ))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(14)
+            })
+            addView(field, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(104)).apply {
+                topMargin = dp(14)
+            })
+            addView(TextView(context).apply {
+                text = markingLabels.marking.uppercase()
+                setTextColor(palette.ink2)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = Typeface.DEFAULT_BOLD
+                letterSpacing = 0.14f
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(12)
+            })
+            addView(controls.styles, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply {
+                topMargin = dp(8)
+            })
+            addView(controls.colors, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
+                topMargin = dp(8)
+                bottomMargin = dp(12)
+            })
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(outlineButton(context, marking, markingLabels.cancel) { hideNote() },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(52)))
+                addView(save, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(12) })
+            })
+        }
+        // Centred, at most 342 dp wide, and scrolls when the keyboard leaves little room.
+        return ScrollView(this).apply {
+            isFillViewport = true
+            addView(FrameLayout(context).apply {
+                addView(dialog, FrameLayout.LayoutParams(
+                    minOf(dp(342), resources.displayMetrics.widthPixels - dp(32)),
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER,
+                ))
+            }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
+
+    /** The marks the web app sent (`viewerMarks`), skipping any malformed one. */
+    private fun readMarks(json: String?): List<PdfMark> {
+        if (json.isNullOrEmpty()) return emptyList()
+        return try {
+            val array = JSONArray(json)
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val rects = item.optJSONArray("rects") ?: return@mapNotNull null
+                val values = FloatArray(rects.length()) { rects.optDouble(it, Double.NaN).toFloat() }
+                PdfMarks.mark(
+                    item.optString("id"), item.optInt("page", -1), values,
+                    item.optString("style"), item.optString("color"), item.optBoolean("note"),
+                )
+            }
+        } catch (error: JSONException) {
+            emptyList()
+        }
+    }
+
+    private fun writeMarks(marks: List<PdfMark>): String = JSONArray().apply {
+        for (mark in marks) {
+            put(org.json.JSONObject().apply {
+                put("id", mark.id)
+                put("page", mark.page)
+                put("rects", JSONArray().apply {
+                    mark.shares.forEach { put(it.left.toDouble()); put(it.top.toDouble()); put(it.right.toDouble()); put(it.bottom.toDouble()) }
+                })
+                put("style", mark.style)
+                put("color", mark.color)
+                put("note", mark.note)
+            })
+        }
+    }.toString()
 
     /** Hands the selection to the web app with the chosen action, then ends it. */
     internal fun sendSelection(action: String) {
@@ -281,7 +633,12 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             Triple(ACTION_NOTE, labels.note, StrokeIcon.NOTE),
             Triple(ACTION_DYNAMIC, labels.dynamic, StrokeIcon.DYNAMIC),
         )) {
-            addView(selectionButton(label, icon) { sendSelection(action) },
+            val run: () -> Unit = when (action) {
+                ACTION_HIGHLIGHT -> { -> showPicker(true) }
+                ACTION_NOTE -> ::showNote
+                else -> { -> sendSelection(action) }
+            }
+            addView(selectionButton(label, icon, run),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         }
     }
@@ -450,6 +807,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 floatArrayOf(8f, 16f, 13f, 16f),
             )
             val DYNAMIC = listOf(floatArrayOf(8f, 5f, 19f, 12f, 8f, 19f, 8f, 5f))
+            // The prototype's close: M6 6l12 12M18 6L6 18.
+            val CLOSE = listOf(floatArrayOf(6f, 6f, 18f, 18f), floatArrayOf(18f, 6f, 6f, 18f))
         }
 
         override fun draw(canvas: Canvas) {
@@ -486,6 +845,13 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         const val EXTRA_CARD = "com.pagepace.reader.pdf.CARD"
         const val EXTRA_LINE = "com.pagepace.reader.pdf.LINE"
         const val EXTRA_SELECTION = "com.pagepace.reader.pdf.SELECTION"
+        const val EXTRA_BOOK_ID = "com.pagepace.reader.pdf.BOOK_ID"
+        /** JSON of the saved marks (`viewerMarks` in pdf-viewer-android.ts). */
+        const val EXTRA_ANNOTATIONS = "com.pagepace.reader.pdf.ANNOTATIONS"
+        /** A Bundle with the texts of the picker and the note dialog. */
+        const val EXTRA_MARKING_LABELS = "com.pagepace.reader.pdf.MARKING_LABELS"
+        /** A Bundle with amber, hot1, hot2, onAmber, scrim and the `--hl-*` colours by name. */
+        const val EXTRA_MARKING_COLORS = "com.pagepace.reader.pdf.MARKING_COLORS"
         /** A [ResultReceiver] in the app process that gets the selection actions. */
         const val EXTRA_RECEIVER = "com.pagepace.reader.pdf.RECEIVER"
         const val RESULT_SELECTION = 1
@@ -495,11 +861,21 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         const val RESULT_PAGE_HEIGHT = "pageHeight"
         const val RESULT_TEXT = "text"
         const val RESULT_RECTANGLES = "rects"
+        /** A highlight or note to save: id, bookId, page, size, text, rects, style, color, note. */
+        const val RESULT_ANNOTATION = 2
+        const val RESULT_ID = "id"
+        const val RESULT_BOOK_ID = "bookId"
+        const val RESULT_STYLE = "style"
+        const val RESULT_COLOR = "color"
+        const val RESULT_NOTE = "note"
         const val ACTION_HIGHLIGHT = "highlight"
         const val ACTION_NOTE = "note"
         const val ACTION_DYNAMIC = "dynamic"
         private const val LOG_TAG = "PdfViewer"
         private const val STATE_VIEWPORT = "viewport"
+        private const val STATE_MARKS = "marks"
+        private const val PICKER_HEIGHT = 268
+        private const val DISABLED_ALPHA = 0.4f
         private const val BAR_HEIGHT = 64
         private const val BAR_ANIMATION_MS = 250L
         private const val SELECTION_BAR_HEIGHT = 88
