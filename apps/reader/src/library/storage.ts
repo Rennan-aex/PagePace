@@ -1,4 +1,10 @@
-import { type Book, parseBook, sha256Schema } from "@pagepace/schema";
+import {
+  type Annotation,
+  type Book,
+  parseAnnotation,
+  parseBook,
+  sha256Schema,
+} from "@pagepace/schema";
 
 export interface BookRecord {
   id: string;
@@ -33,6 +39,10 @@ export interface LibraryStorage {
   /** Serialized dynamic reading state of a book (M2-T04), or null before the first reading. */
   readReading(id: string): Promise<string | null>;
   saveReading(id: string, reading: string, progress: number): Promise<void>;
+  /** Highlights and notes of a book on the original PDF, by page (M3-T03, A-019). */
+  listAnnotations(bookId: string): Promise<Annotation[]>;
+  /** Saves at once a new or edited annotation (A-014). */
+  saveAnnotation(annotation: Annotation): Promise<void>;
 }
 
 type CacheSlot = 0 | 1;
@@ -94,6 +104,21 @@ export const libraryMigrations = [
     toVersion: 4,
     statements: ["ALTER TABLE library_books ADD COLUMN reading TEXT;"],
   },
+  {
+    toVersion: 5,
+    statements: [
+      // The validated Annotation is kept whole as JSON; the columns only sort and filter.
+      `CREATE TABLE library_annotations (
+        id TEXT PRIMARY KEY NOT NULL,
+        bookId TEXT NOT NULL,
+        page INTEGER NOT NULL CHECK (page >= 0),
+        top REAL NOT NULL,
+        updatedAt TEXT NOT NULL,
+        data TEXT NOT NULL
+      );`,
+      "CREATE INDEX library_annotations_book ON library_annotations (bookId, page, top);",
+    ],
+  },
 ];
 
 function withFileName<T extends { fileName?: string | null }>(row: T): T {
@@ -126,6 +151,7 @@ export function createLibraryStorage(db: LibraryDatabase, cache: BookCache): Lib
     await cache.remove(cachePath(id, 0));
     await cache.remove(cachePath(id, 1));
     await cache.remove(pdfPath);
+    await db.run("DELETE FROM library_annotations WHERE bookId = ?;", [id]);
     await db.run("DELETE FROM library_books WHERE id = ? AND deleting = 1;", [id]);
   }
 
@@ -254,6 +280,38 @@ export function createLibraryStorage(db: LibraryDatabase, cache: BookCache): Lib
         await db.run(
           "UPDATE library_books SET reading = ?, progress = ? WHERE id = ? AND deleting = 0;",
           [reading, percent, sha256Schema.parse(id)],
+        );
+      }),
+    listAnnotations: (bookId) =>
+      serialize(async () => {
+        const { values } = await db.query(
+          "SELECT data FROM library_annotations WHERE bookId = ? ORDER BY page, top, rowid;",
+          [sha256Schema.parse(bookId)],
+        );
+        return ((values ?? []) as { data: string }[]).map(({ data }) =>
+          parseAnnotation(JSON.parse(data)),
+        );
+      }),
+    saveAnnotation: (annotation) =>
+      serialize(async () => {
+        const valid = parseAnnotation(annotation);
+        const top = Math.min(...valid.rects.map((rect) => rect.top));
+        await db.run(
+          `INSERT INTO library_annotations (id, bookId, page, top, updatedAt, data)
+           SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS
+             (SELECT 1 FROM library_books WHERE id = ? AND deleting = 0)
+           ON CONFLICT(id) DO UPDATE SET
+             page = excluded.page, top = excluded.top,
+             updatedAt = excluded.updatedAt, data = excluded.data;`,
+          [
+            valid.id,
+            valid.bookId,
+            valid.page,
+            top,
+            valid.updatedAt,
+            JSON.stringify(valid),
+            valid.bookId,
+          ],
         );
       }),
   };

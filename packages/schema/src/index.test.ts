@@ -2,21 +2,26 @@ import { describe, expect, it } from "vitest";
 import {
   invalidFixtures,
   validAnchor,
+  validAnnotation,
   validBook,
   validBookOcrTextLayer,
+  validNote,
   validOverlay,
   validRawDocument,
   validRawDocumentOcrTextLayer,
 } from "./fixtures";
 import {
+  isReadableSchemaVersion,
   PACKAGE_NAME,
   parseAnchor,
+  parseAnnotation,
   parseBook,
   parseOverlay,
   parseRawDocument,
   SCHEMA_VERSION,
   SchemaValidationError,
   safeParseAnchor,
+  safeParseAnnotation,
   safeParseBook,
   safeParseOverlay,
   safeParseRawDocument,
@@ -27,6 +32,7 @@ const safeParser = {
   Book: safeParseBook,
   Overlay: safeParseOverlay,
   Anchor: safeParseAnchor,
+  Annotation: safeParseAnnotation,
 } as const;
 
 describe("@pagepace/schema", () => {
@@ -34,8 +40,18 @@ describe("@pagepace/schema", () => {
     expect(PACKAGE_NAME).toBe("@pagepace/schema");
   });
 
-  it("publishes schema version 1.1.0", () => {
-    expect(SCHEMA_VERSION).toBe("1.2.0");
+  it("publishes schema version 1.3.0", () => {
+    expect(SCHEMA_VERSION).toBe("1.3.0");
+  });
+
+  it("still reads documents of earlier 1.x versions (ADR-117)", () => {
+    for (const version of ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.3.4"]) {
+      expect(isReadableSchemaVersion(version)).toBe(true);
+    }
+    for (const version of ["0.1.0", "1.4.0", "2.0.0", "1.3", "1.3.0-draft", ""]) {
+      expect(isReadableSchemaVersion(version)).toBe(false);
+    }
+    expect(parseBook({ ...validBook, schemaVersion: "1.2.0" }).schemaVersion).toBe("1.2.0");
   });
 });
 
@@ -81,6 +97,13 @@ describe("valid fixtures round-trip", () => {
 
   it("parses the sample Anchor", () => {
     expect(parseAnchor(validAnchor)).toEqual(validAnchor);
+  });
+
+  it("parses a highlight and a note (A-019)", () => {
+    expect(parseAnnotation(validAnnotation)).toEqual(validAnnotation);
+    const note = parseAnnotation(validNote);
+    expect(note.note).toBe("Come back to this after chapter 3.");
+    expect(note.anchor).toEqual(validAnchor);
   });
 });
 

@@ -222,7 +222,7 @@ describe("ingestOcr", () => {
       adapterVersion: "7.0.0",
     });
 
-    expect(doc.schemaVersion).toBe("1.2.0");
+    expect(doc.schemaVersion).toBe("1.3.0");
     expect(doc.source).toEqual({
       fileName: "scan.pdf",
       sha256: SHA,

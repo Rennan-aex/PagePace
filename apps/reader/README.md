@@ -14,7 +14,7 @@ adb install -r .\app\build\outputs\apk\debug\app-debug.apk
 
 ## Teste do leitor de PDF (M3-T01)
 
-O teste roda no processo do leitor (`:pdf`) e não apaga dados do app. Sem argumentos, ele gera um PDF de 12 páginas, testa abertura, pinça até 4×, toque duplo, barra de cima, campo da página, recriação da tela e PDF danificado, e apaga os arquivos que criou. Sem argumentos ele também testa a seleção (M3-T02) num segundo PDF gerado: pressão longa sobre "line", destaque em 1×, 4× e após rolar, Copiar, Voltar e o botão Nota da barra de baixo. No Android 14 ou anterior, confere que nada é selecionado (`selection=unsupported`). Checklist visual: `tests/manual/m3-t02-selection-checklist.md`.
+O teste roda no processo do leitor (`:pdf`) e não apaga dados do app. Sem argumentos, ele gera um PDF de 12 páginas, testa abertura, pinça até 4×, toque duplo, barra de cima, campo da página, recriação da tela e PDF danificado, e apaga os arquivos que criou. Sem argumentos ele também testa a seleção (M3-T02) num segundo PDF gerado: pressão longa sobre "line", destaque em 1×, 4× e após rolar, Copiar, Voltar e o botão Dinâmico da barra de baixo; depois o seletor de destaque, o diálogo da nota e as marcas salvas desenhadas ao reabrir (M3-T03). No Android 14 ou anterior, confere que nada é selecionado (`selection=unsupported`). Checklists visuais: `tests/manual/m3-t02-selection-checklist.md` e `tests/manual/m3-t03-annotations-checklist.md`.
 
 ```powershell
 Set-Location apps/reader/android

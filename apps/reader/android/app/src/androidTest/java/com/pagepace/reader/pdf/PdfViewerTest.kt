@@ -35,7 +35,8 @@ import kotlin.math.abs
  * Opening, lifecycle and gesture test of the standard reading (M3-T01). Runs in the
  * viewer process. Arguments: `file` (a PDF name inside files/pdfs, otherwise a
  * generated 12-page PDF) and `scroll=true` for the long scroll of the phase exit.
- * With the generated PDF it also checks the text selection and its bar (M3-T02).
+ * With the generated PDF it also checks the text selection and its bar (M3-T02), and the
+ * highlight picker, the note dialog and the saved marks drawn again on opening (M3-T03).
  */
 class PdfViewerTest : Instrumentation() {
     private var arguments = Bundle()
@@ -230,13 +231,18 @@ class PdfViewerTest : Instrumentation() {
      */
     private fun selection(path: String, file: File): List<String> {
         val actions = Collections.synchronizedList(mutableListOf<Bundle>())
+        val annotations = Collections.synchronizedList(mutableListOf<Bundle>())
         val receiverThread = HandlerThread("pdf-selection-receiver").apply { start() }
         val receiver = object : ResultReceiver(Handler(receiverThread.looper)) {
             override fun onReceiveResult(code: Int, data: Bundle?) {
                 if (code == PdfViewerActivity.RESULT_SELECTION && data != null) actions.add(data)
+                if (code == PdfViewerActivity.RESULT_ANNOTATION && data != null) annotations.add(data)
             }
         }
         val activity = launch(path, receiver = receiver)
+        var initial: PdfSelection? = null
+        var marked = RectF()
+        var saved = ""
         try {
             await { activity.pages.visiblePagesSharp && activity.pages.renderingIdle }
             SystemClock.sleep(SETTLE_MS)
@@ -267,31 +273,33 @@ class PdfViewerTest : Instrumentation() {
                     check(activity.pages.selection == null) { "Android ${Build.VERSION.SDK_INT} selected text" }
                     check(activity.selectionBar.visibility != View.VISIBLE) { "The selection bar rose without a selection" }
                 }
+                receiverThread.quitSafely()
                 return listOf("selection=unsupported")
             }
             await({ "selection ${activity.pages.selection}" }) { activity.pages.selection != null }
-            val initial = readSelection(activity)
-            check(initial.page == 1 && initial.text == "line") { "Selected page ${initial.page} text '${initial.text}'" }
-            val marked = RectF(initial.rectangles.first())
-            initial.rectangles.forEach { marked.union(it) }
+            val selected = readSelection(activity)
+            initial = selected
+            check(selected.page == 1 && selected.text == "line") { "Selected page ${selected.page} text '${selected.text}'" }
+            marked = RectF(selected.rectangles.first())
+            selected.rectangles.forEach { marked.union(it) }
             check(abs(marked.left - word.left) <= 3 && abs(marked.right - word.right) <= 3 &&
                 marked.contains(word.centerX(), word.centerY())) {
                 "Selection bounds $marked do not match the word bounds $word"
             }
             await { activity.selectionBar.visibility == View.VISIBLE && activity.selectionBar.translationY == 0f }
-            assertBarClear(activity, initial)
-            assertHighlight(activity, initial, marked)
-            copySelection(activity, initial.text)
+            assertBarClear(activity, selected)
+            assertHighlight(activity, selected, marked)
+            copySelection(activity, selected.text)
             await { activity.pages.selection == null && activity.selectionBar.visibility != View.VISIBLE }
 
             // The highlight follows the word through a pinch to 4x and a scroll.
             longPress(x, y)
-            await { activity.pages.selection == initial }
+            await { activity.pages.selection == selected }
             val (_, _, width, height) = geometry(activity)
             pinch(x, y, width, widening = true)
             assertZoom(activity, 4f)
-            check(readSelection(activity) == initial) { "The selection changed with the zoom" }
-            assertHighlight(activity, initial, marked)
+            check(readSelection(activity) == selected) { "The selection changed with the zoom" }
+            assertHighlight(activity, selected, marked)
             // Narrowing from the middle keeps both fingers on the screen.
             pinch(origin[0] + width * 0.5f, origin[1] + height * 0.5f, width, widening = false)
             assertZoom(activity, 1f)
@@ -299,45 +307,142 @@ class PdfViewerTest : Instrumentation() {
             runOnMainSync { before = activity.pages.offsetY }
             drag(origin[0] + width * 0.5f, y, y - height * 0.1f)
             await { activity.pages.offsetY > before && activity.pages.renderingIdle }
-            check(readSelection(activity) == initial) { "The selection changed with the scroll" }
-            assertHighlight(activity, initial, marked)
-            copySelection(activity, initial.text)
+            check(readSelection(activity) == selected) { "The selection changed with the scroll" }
+            assertHighlight(activity, selected, marked)
+            copySelection(activity, selected.text)
             await { activity.pages.selection == null }
 
             // Back ends the selection and keeps the book open.
-            val moved = screenOf(activity, initial, marked)
+            val moved = screenOf(activity, selected, marked)
             longPress(moved.centerX(), moved.centerY())
-            await { activity.pages.selection == initial && activity.selectionBar.translationY == 0f }
+            await { activity.pages.selection == selected && activity.selectionBar.translationY == 0f }
             shell("input keyevent KEYCODE_BACK")
             await { activity.pages.selection == null }
             SystemClock.sleep(300)
             check(!activity.isFinishing) { "Back left the book instead of ending the selection" }
 
-            // The bar hands the selection over with the chosen action and then leaves.
+            // Dinâmico hands the selection over with the action and then leaves.
             longPress(moved.centerX(), moved.centerY())
-            await { activity.pages.selection == initial && activity.selectionBar.translationY == 0f }
-            val button = IntArray(2)
-            var size = IntArray(2)
-            runOnMainSync {
-                val note = activity.selectionBar.getChildAt(1)
-                note.getLocationOnScreen(button)
-                size = intArrayOf(note.width, note.height)
-            }
-            tap(button[0] + size[0] / 2f, button[1] + size[1] * 0.4f)
+            await { activity.pages.selection == selected && activity.selectionBar.translationY == 0f }
+            tapChild(activity.selectionBar, 2)
             await { actions.isNotEmpty() && activity.pages.selection == null }
             await { activity.selectionBar.visibility != View.VISIBLE }
             val sent = actions.first()
             val rectangles = checkNotNull(sent.getFloatArray(PdfViewerActivity.RESULT_RECTANGLES))
-            check(sent.getString(PdfViewerActivity.RESULT_ACTION) == PdfViewerActivity.ACTION_NOTE &&
+            check(sent.getString(PdfViewerActivity.RESULT_ACTION) == PdfViewerActivity.ACTION_DYNAMIC &&
                 sent.getInt(PdfViewerActivity.RESULT_PAGE) == 1 &&
-                sent.getString(PdfViewerActivity.RESULT_TEXT) == initial.text &&
+                sent.getString(PdfViewerActivity.RESULT_TEXT) == selected.text &&
                 sent.getInt(PdfViewerActivity.RESULT_PAGE_WIDTH) == pageWidth &&
-                rectangles.size == initial.rectangles.size * 4 &&
-                abs(rectangles[0] - initial.rectangles[0].left) < 0.01f) { "Sent $sent" }
-            return listOf("selection=line", "highlight=1x,4x,scrolled", "copy=exact", "back=ends-selection", "bar=note-sent")
+                rectangles.size == selected.rectangles.size * 4 &&
+                abs(rectangles[0] - selected.rectangles[0].left) < 0.01f) { "Sent $sent" }
+
+            // Destacar opens the picker over the selection; Marca-texto in green is applied.
+            longPress(moved.centerX(), moved.centerY())
+            await { activity.pages.selection == selected && activity.selectionBar.translationY == 0f }
+            tapChild(activity.selectionBar, 0)
+            await { activity.picker.visibility == View.VISIBLE && activity.picker.translationY == 0f }
+            check(activity.selectionBar.visibility != View.VISIBLE) { "The small bar stayed under the picker" }
+            assertBarClear(activity, selected)
+            runOnMainSync {
+                val styles = activity.picker.getChildAt(1) as android.view.ViewGroup
+                val colors = activity.picker.getChildAt(2) as android.view.ViewGroup
+                styles.getChildAt(2).performClick()
+                colors.getChildAt(2).performClick()
+            }
+            check(activity.pages.preview == "marker" to "green") { "Preview ${activity.pages.preview}" }
+            tapChild(activity.picker, 3)
+            await { annotations.size == 1 && activity.pages.selection == null }
+            await { activity.picker.visibility != View.VISIBLE && activity.selectionBar.visibility != View.VISIBLE }
+            val highlight = annotations[0]
+            check(highlight.getString(PdfViewerActivity.RESULT_STYLE) == "marker" &&
+                highlight.getString(PdfViewerActivity.RESULT_COLOR) == "green" &&
+                highlight.getString(PdfViewerActivity.RESULT_BOOK_ID) == BOOK_ID &&
+                highlight.getString(PdfViewerActivity.RESULT_TEXT) == selected.text &&
+                highlight.getInt(PdfViewerActivity.RESULT_PAGE) == 1 &&
+                !highlight.containsKey(PdfViewerActivity.RESULT_NOTE)) { "Highlight $highlight" }
+            assertMark(activity, screenOf(activity, selected, marked)) { Color.green(it) - Color.blue(it) > 25 }
+
+            // Nota opens the dialog; Salvar nota stays off until there is text.
+            longPress(moved.centerX(), moved.centerY())
+            await { activity.pages.selection == selected && activity.selectionBar.translationY == 0f }
+            tapChild(activity.selectionBar, 1)
+            await { activity.noteOverlay.visibility == View.VISIBLE && activity.noteField != null }
+            check(activity.pages.selection == null) { "The selection stayed under the dialog" }
+            runOnMainSync { check(activity.noteSave?.isEnabled == false) { "Salvar nota on without text" } }
+            runOnMainSync { activity.noteField?.setText("Read this again") }
+            runOnMainSync { checkNotNull(activity.noteSave).performClick() }
+            await { annotations.size == 2 && activity.noteOverlay.visibility != View.VISIBLE }
+            val note = annotations[1]
+            check(note.getString(PdfViewerActivity.RESULT_NOTE) == "Read this again" &&
+                note.getString(PdfViewerActivity.RESULT_STYLE) == "marker" &&
+                note.getString(PdfViewerActivity.RESULT_COLOR) == "green") { "Note $note" }
+            var drawn = 0
+            runOnMainSync { drawn = activity.pages.markList.size }
+            check(drawn == 2) { "$drawn marks drawn" }
+            saved = """[{"id":"h1","page":0,"rects":[${shareOf(marked, pageWidth, file)}],"style":"half","color":"pink","note":true}]"""
         } finally {
             runOnMainSync { activity.finish() }
+        }
+
+        // Reopening with the saved marks draws them in the same place (M3-T03).
+        val reopened = launch(path, receiver = receiver, annotations = saved)
+        try {
+            await { reopened.pages.visiblePagesSharp && reopened.pages.renderingIdle }
+            SystemClock.sleep(SETTLE_MS)
+            var marks = emptyList<PdfMark>()
+            runOnMainSync { marks = reopened.pages.markList }
+            check(marks.size == 1 && marks[0].id == "h1" && marks[0].note) { "Marks $marks" }
+            val bounds = screenOf(reopened, checkNotNull(initial), marked)
+            // Meia marca: only the lower half of the word is pink.
+            val lower = RectF(bounds.left, bounds.centerY() + 2, bounds.right, bounds.bottom - 4)
+            assertMark(reopened, lower) { Color.red(it) - Color.green(it) > 40 }
+            return listOf(
+                "selection=line", "highlight=1x,4x,scrolled", "copy=exact", "back=ends-selection",
+                "bar=dynamic-sent", "picker=marker-green", "note=saved", "marks=reopened",
+            )
+        } finally {
+            runOnMainSync { reopened.finish() }
             receiverThread.quitSafely()
+        }
+    }
+
+    private fun tapChild(parent: android.view.ViewGroup, index: Int) {
+        val button = IntArray(2)
+        var size = IntArray(2)
+        runOnMainSync {
+            val child = parent.getChildAt(index)
+            child.getLocationOnScreen(button)
+            size = intArrayOf(child.width, child.height)
+        }
+        tap(button[0] + size[0] / 2f, button[1] + size[1] * 0.4f)
+    }
+
+    /** The word's rectangle as shares of the first page, for a mark sent by the web app. */
+    private fun shareOf(bounds: RectF, pageWidth: Int, file: File): String {
+        val height = PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+            pdf.openPage(0).use { it.height }
+        }
+        val width = pageWidth.toFloat()
+        return listOf(bounds.left / width, bounds.top / height, bounds.right / width, bounds.bottom / height)
+            .joinToString(",") { String.format(Locale.ROOT, "%.5f", it) }
+    }
+
+    /** Most pixels of [screen] pass [tinted]: the mark is drawn there. */
+    private fun assertMark(activity: PdfViewerActivity, screen: RectF, tinted: (Int) -> Boolean) {
+        SystemClock.sleep(80)
+        val screenshot = capturePixels()
+        try {
+            var hits = 0
+            var total = 0
+            for (py in screen.top.toInt().coerceAtLeast(0) until screen.bottom.toInt().coerceAtMost(screenshot.height)) {
+                for (px in screen.left.toInt().coerceAtLeast(0) until screen.right.toInt().coerceAtMost(screenshot.width)) {
+                    if (tinted(screenshot.getPixel(px, py))) hits++
+                    total++
+                }
+            }
+            check(total > 0 && hits * 2 > total) { "No mark at $screen in ${activity.pages.markList}: $hits/$total" }
+        } finally {
+            screenshot.recycle()
         }
     }
 
@@ -475,7 +580,12 @@ class PdfViewerTest : Instrumentation() {
         return "damaged=error outside=refused"
     }
 
-    private fun launch(path: String, waitForWindow: Boolean = true, receiver: ResultReceiver? = null): PdfViewerActivity {
+    private fun launch(
+        path: String,
+        waitForWindow: Boolean = true,
+        receiver: ResultReceiver? = null,
+        annotations: String? = null,
+    ): PdfViewerActivity {
         val intent = PdfViewerActivity.intent(targetContext, path)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(PdfViewerActivity.EXTRA_BACK, "back")
@@ -486,6 +596,25 @@ class PdfViewerTest : Instrumentation() {
             .putExtra(PdfViewerActivity.EXTRA_NOTE, "note")
             .putExtra(PdfViewerActivity.EXTRA_DYNAMIC, "dynamic")
             .putExtra(PdfViewerActivity.EXTRA_SELECTION, Color.rgb(0x6c, 0xb6, 0xff))
+            .putExtra(PdfViewerActivity.EXTRA_BOOK_ID, BOOK_ID)
+            .putExtra(PdfViewerActivity.EXTRA_MARKING_LABELS, Bundle().apply {
+                for (key in listOf("close", "cancel", "underline", "half", "marker", "color", "apply", "marking", "newNote", "saveNote")) {
+                    putString(key, key)
+                }
+            })
+            .putExtra(PdfViewerActivity.EXTRA_MARKING_COLORS, Bundle().apply {
+                putInt("amber", Color.rgb(0xff, 0xb0, 0x00))
+                putInt("hot1", Color.rgb(0xff, 0xc4, 0x00))
+                putInt("hot2", Color.rgb(0xff, 0x6a, 0x00))
+                putInt("onAmber", Color.rgb(0x1e, 0x20, 0x23))
+                putInt("scrim", Color.argb(0x52, 0x2f, 0x33, 0x38))
+                putInt("yellow", Color.rgb(0xff, 0xd8, 0x4d))
+                putInt("orange", Color.rgb(0xff, 0x9f, 0x43))
+                putInt("green", Color.rgb(0x7b, 0xd8, 0x8f))
+                putInt("blue", Color.rgb(0x6c, 0xb6, 0xff))
+                putInt("pink", Color.rgb(0xff, 0x8f, 0xb3))
+            })
+        if (annotations != null) intent.putExtra(PdfViewerActivity.EXTRA_ANNOTATIONS, annotations)
         if (receiver != null) intent.putExtra(PdfViewerActivity.EXTRA_RECEIVER, receiver)
         val monitor = addMonitor(PdfViewerActivity::class.java.name, null, false)
         targetContext.startActivity(intent)
@@ -679,5 +808,6 @@ class PdfViewerTest : Instrumentation() {
         const val TEXT_TOP = 120f
         const val TEXT_LEADING = 40f
         const val SETTLE_MS = 800L
+        val BOOK_ID = "ab".repeat(32)
     }
 }

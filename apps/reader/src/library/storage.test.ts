@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
-import { type Book, SCHEMA_VERSION } from "@pagepace/schema";
+import { type Annotation, type Book, SCHEMA_VERSION } from "@pagepace/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { extractStream } from "../../../../packages/extractor/src/pipeline";
 import { saveExtractedBook } from "./extract";
@@ -39,6 +39,25 @@ const book: Book = {
     },
   ],
   extraction: { tool: "test", version: "1", avgConfidence: 1, warnings: [] },
+};
+const highlight: Annotation = {
+  id: "highlight-1",
+  bookId: record.id,
+  page: 0,
+  rects: [{ left: 0.1, top: 0.5, right: 0.6, bottom: 0.52 }],
+  quote: "Texto de teste.",
+  style: "half",
+  color: "yellow",
+  createdAt: "2026-12-12T10:00:00.000Z",
+  updatedAt: "2026-12-12T10:00:00.000Z",
+};
+const note: Annotation = {
+  ...highlight,
+  id: "note-1",
+  rects: [{ left: 0.1, top: 0.2, right: 0.6, bottom: 0.22 }],
+  style: "marker",
+  color: "blue",
+  note: "Voltar aqui.",
 };
 const updatedRecord = { ...record, title: "Segunda edição" };
 const updatedBook = { ...book, metadata: { ...book.metadata, title: "Segunda edição" } };
@@ -109,6 +128,31 @@ describe("local library storage", () => {
     expect(await reopened.read(record.id)).toEqual({ record, book });
     await reopened.save(updatedRecord);
     expect(await open().read(record.id)).toEqual({ record: updatedRecord, book });
+  });
+
+  it("saves highlights and notes at once and reopens them in page order", async () => {
+    const library = open();
+    await library.save(record, book);
+    await library.saveAnnotation(highlight);
+    await library.saveAnnotation(note);
+    // A new connection stands for the app reopened after the process ended.
+    expect(await open().listAnnotations(record.id)).toEqual([note, highlight]);
+
+    const edited = { ...note, note: "Voltar aqui depois.", updatedAt: "2026-12-12T11:00:00.000Z" };
+    await open().saveAnnotation(edited);
+    expect(await open().listAnnotations(record.id)).toEqual([edited, highlight]);
+    expect(await open().listAnnotations("cd".repeat(32))).toEqual([]);
+  });
+
+  it("rejects an invalid annotation and drops the annotations of a removed book", async () => {
+    const library = open();
+    await library.save(record, book);
+    await expect(library.saveAnnotation({ ...highlight, rects: [] })).rejects.toThrow();
+    await library.saveAnnotation(highlight);
+    await library.remove(record.id);
+    // Nothing is saved for a book that is no longer in the library.
+    await library.saveAnnotation(note);
+    expect(await open().listAnnotations(record.id)).toEqual([]);
   });
 
   it("migrates an existing version-one catalog with safe defaults", async () => {

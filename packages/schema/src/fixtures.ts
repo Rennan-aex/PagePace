@@ -1,3 +1,4 @@
+import type { Annotation } from "./annotation";
 import type { Anchor, Block, Book } from "./book";
 import type { Overlay } from "./overlay";
 import type { RawDocument } from "./raw";
@@ -219,7 +220,34 @@ export const validOverlay: Overlay = {
   ],
 };
 
-export type InvalidTarget = "RawDocument" | "Book" | "Overlay" | "Anchor";
+/** A highlight in the half-mark style over two lines of the first page. */
+export const validAnnotation: Annotation = {
+  id: "5f0c2d1e-8a7b-4c3d-9e2f-1a2b3c4d5e6f",
+  bookId: FIXTURE_SHA256,
+  page: 0,
+  rects: [
+    { left: 0.12, top: 0.3, right: 0.88, bottom: 0.32 },
+    { left: 0.12, top: 0.32, right: 0.5, bottom: 0.34 },
+  ],
+  quote: "The mind is not a vessel\nto be filled.",
+  style: "half",
+  color: "yellow",
+  createdAt: "2026-12-12T10:00:00Z",
+  updatedAt: "2026-12-12T10:00:00Z",
+};
+
+/** A note: a highlight with text, tied to the extracted text by an anchor. */
+export const validNote: Annotation = {
+  ...validAnnotation,
+  id: "note-1",
+  style: "marker",
+  color: "blue",
+  note: "Come back to this after chapter 3.",
+  anchor: validAnchor,
+  updatedAt: "2026-12-12T10:05:00-03:00",
+};
+
+export type InvalidTarget = "RawDocument" | "Book" | "Overlay" | "Anchor" | "Annotation";
 
 export interface InvalidFixture {
   name: string;
@@ -263,7 +291,7 @@ export const invalidFixtures: InvalidFixture[] = [
   {
     name: "raw-document-wrong-version",
     target: "RawDocument",
-    reason: "schemaVersion must match SCHEMA_VERSION",
+    reason: "schemaVersion must be SCHEMA_VERSION or an earlier 1.x",
     data: { ...validRawDocument, schemaVersion: "0.1.0" },
   },
   {
@@ -418,5 +446,59 @@ export const invalidFixtures: InvalidFixture[] = [
     target: "Anchor",
     reason: "quote/prefix/suffix are required for re-anchoring",
     data: { ...validAnchor, quote: undefined },
+  },
+  {
+    name: "annotation-rect-outside-page",
+    target: "Annotation",
+    reason: "rectangles are shares of the page, from 0 to 1",
+    data: { ...validAnnotation, rects: [{ left: 0.1, top: 0.2, right: 1.4, bottom: 0.3 }] },
+  },
+  {
+    name: "annotation-empty-rect",
+    target: "Annotation",
+    reason: "a rectangle must have width and height",
+    data: { ...validAnnotation, rects: [{ left: 0.5, top: 0.2, right: 0.5, bottom: 0.3 }] },
+  },
+  {
+    name: "annotation-without-rects",
+    target: "Annotation",
+    reason: "an annotation marks at least one rectangle",
+    data: { ...validAnnotation, rects: [] },
+  },
+  {
+    name: "annotation-blank-quote",
+    target: "Annotation",
+    reason: "the quoted text cannot be blank",
+    data: { ...validAnnotation, quote: "  " },
+  },
+  {
+    name: "annotation-blank-note",
+    target: "Annotation",
+    reason: "a note has text; a highlight leaves `note` out",
+    data: { ...validAnnotation, note: " " },
+  },
+  {
+    name: "annotation-unknown-style",
+    target: "Annotation",
+    reason: "only the three styles of the picker",
+    data: { ...validAnnotation, style: "strike" },
+  },
+  {
+    name: "annotation-unknown-color",
+    target: "Annotation",
+    reason: "only the five --hl-* colours",
+    data: { ...validAnnotation, color: "#ffd84d" },
+  },
+  {
+    name: "annotation-edited-before-created",
+    target: "Annotation",
+    reason: "updatedAt cannot come before createdAt",
+    data: { ...validAnnotation, updatedAt: "2026-12-11T10:00:00Z" },
+  },
+  {
+    name: "annotation-one-based-page",
+    target: "Annotation",
+    reason: "page is a 0-based index",
+    data: { ...validAnnotation, page: -1 },
   },
 ];

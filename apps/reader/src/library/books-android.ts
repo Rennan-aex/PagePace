@@ -13,7 +13,7 @@ import { button, node, type Text } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
-import { openOriginal } from "./pdf-viewer-android";
+import { openOriginal, saveViewerAnnotations } from "./pdf-viewer-android";
 import type { BookRecord, LibraryStorage } from "./storage";
 
 const failureText = {
@@ -28,6 +28,7 @@ type BookFailure = ExtractionFailure | "reopen" | "save";
 
 export function mountBooks(library: LibraryStorage, text: Text, changed: () => void) {
   let queue: Promise<void> = Promise.resolve();
+  void saveViewerAnnotations(library);
 
   function add(initial: BookRecord, extractNow = false) {
     let record = initial;
@@ -53,7 +54,7 @@ export function mountBooks(library: LibraryStorage, text: Text, changed: () => v
       text("open.standard"),
       () => {
         standard.disabled = true;
-        void openOriginal(record, text)
+        void openOriginal(record, text, library)
           .catch(() => {
             status.textContent = text("card.corrupt");
           })

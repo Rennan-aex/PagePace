@@ -119,6 +119,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-114 | E-mail do git: conferência do id na abertura de sessão e remoção de co-autoria indevida | accepted |
 | ADR-115 | Portão de design ligado ao `verify` e ao CI | accepted |
 | ADR-116 | Estilos explícitos nas fontes de teste do Canvas | accepted |
+| ADR-117 | `Annotation` no esquema 1.3.0 e leitura das versões 1.x anteriores | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -909,3 +910,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** fixar a versão anterior ou registrar cada variante da fonte com peso e estilo explícitos.
 **Decisão:** registrar as três variantes da Source Serif 4 com descritores no helper de testes. A mesma amostra volta a passar.
 **Consequências:** a verificação mantém o limite e o extrator mantém suas regras de reconhecimento.
+
+### ADR-117 · `Annotation` no esquema 1.3.0 e leitura das versões 1.x anteriores · accepted · 2026-12-12
+**Contexto:** a M3-T03 grava destaques e notas no PDF (A-019, pergunta 8 do app). Com `schemaVersion` literal, subir a versão faria os `Book` já guardados no celular (1.2.0) deixarem de abrir.
+**Alternativas:** A) tipo só no app (contrato duplicado) · B) MINOR 1.3.0 com `schemaVersion` literal e regravar os livros guardados · C) MINOR 1.3.0 e aceitar toda versão 1.x até a atual (escolhida).
+**Decisão:** **C** — `Annotation` (página de base 0, retângulos em frações da página, citação, estilo, cor, `note?`, `anchor?`, criação e edição) entra junto da primeira tela que grava, sem migração. `isReadableSchemaVersion` aceita a mesma MAJOR com MINOR até a atual; documentos novos seguem com `SCHEMA_VERSION`.
+**Consequências:** livros 1.0–1.2 abrem sem reextrair; a chave do cache do extrator muda com a versão (reextrai uma vez). Tag `schema-v1.3.0` depois do merge.
