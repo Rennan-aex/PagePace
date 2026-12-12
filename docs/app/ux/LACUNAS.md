@@ -6,6 +6,8 @@ Quando a spec não cobre algo, registre aqui (data, tela, dúvida, o que você a
 
 - **2026-12-08 · M1-T01:** a tela inicial provisória mostra o nome e um seletor de paleta com quatro opções. A escolha fica salva no aparelho. O desenho da biblioteca entra em tarefa própria. Nesta base, as fontes usam as alternativas locais dos tokens para funcionar em modo avião.
 
+- **2026-12-12 · PDF / barra de seleção (M3-T02):** a spec não desenha os ícones nem o fundo da barra. Usar ícones de linha de 24 dp no círculo de 48 dp com contorno `--ink` (marcador, folha com linhas e "play"), legenda de 12 sp embaixo, fundo `--card` e divisória `--line` em cima. Os botões entregam a seleção e a barra some; o seletor de destaque, o diálogo da nota e o Dinâmico entram na M3-T03 e na M3-T04.
+
 - **2026-12-07 · PDF / seleção Kotlin (S-A3-K02):** a especificação não define a cor de seleção transitória no protótipo. Usar o azul de `--hl-blue` semitransparente, alças e ação Copiar do Android. No Android 8 a 14, o protótipo só visualiza páginas (A-043).
 
 - **2026-12-06 · PDF / protótipo Kotlin (S-A3-K01):** a tela isolada abre pelo seletor de arquivos do Android e exibe somente as páginas, sem barras do app. A abertura pela biblioteca, a seleção e o painel entram nas etapas seguintes da A-042. Em erro de abertura, usa o texto de erro e a ação de tentar de novo do catálogo.

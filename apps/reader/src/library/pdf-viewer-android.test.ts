@@ -94,11 +94,11 @@ describe("unrotatedRects", () => {
     } as const;
     for (const rotation of [90, 180, 270] as const) {
       const { width, height, rect } = shown[rotation];
-      const [result] = unrotatedRects([rect], width, height, rotation);
-      expect(result.left).toBeCloseTo(expected.left);
-      expect(result.top).toBeCloseTo(expected.top);
-      expect(result.right).toBeCloseTo(expected.right);
-      expect(result.bottom).toBeCloseTo(expected.bottom);
+      const result = unrotatedRects([rect], width, height, rotation)[0];
+      expect(result?.left).toBeCloseTo(expected.left);
+      expect(result?.top).toBeCloseTo(expected.top);
+      expect(result?.right).toBeCloseTo(expected.right);
+      expect(result?.bottom).toBeCloseTo(expected.bottom);
     }
   });
 });

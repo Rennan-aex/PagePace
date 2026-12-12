@@ -18,7 +18,7 @@
 - **Testes:** Testes de abertura/ciclo de vida e ensaio no Redmi e em Android anterior ao 15.
 
 ### M3-T02 · Seleção e barra inferior
-- **Status:** `todo`
+- **Status:** `done` (A-089)
 - **Requisitos:** A-018, A-042, A-043, A-052.
 - **Objetivo:** Expor a seleção do componente Kotlin ao painel TypeScript.
 - **Entradas / dependências:** M3-T01 e protótipo S-A3-K02. Continua a integração prevista em S-A3-K03. [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §§2–3. Aplicar [DESIGN.md](../DESIGN.md).

@@ -90,13 +90,16 @@ export function parseSelectionAction(data: unknown): PdfSelectionAction | undefi
   const event = data as Record<string, unknown>;
   const { action, page, pageWidth, pageHeight, text, rects } = event;
   if (typeof action !== "string" || !actions.includes(action)) return undefined;
-  if (!positive(page) || !Number.isInteger(page) || !positive(pageWidth) || !positive(pageHeight)) return undefined;
+  if (!positive(page) || !Number.isInteger(page) || !positive(pageWidth) || !positive(pageHeight))
+    return undefined;
   if (typeof text !== "string" || text.trim() === "") return undefined;
   if (!Array.isArray(rects) || rects.length === 0 || rects.length % 4 !== 0) return undefined;
-  if (!rects.every((value) => typeof value === "number" && Number.isFinite(value))) return undefined;
+  if (!rects.every((value) => typeof value === "number" && Number.isFinite(value)))
+    return undefined;
   const boxes: PageRect[] = [];
   for (let index = 0; index < rects.length; index += 4) {
-    const [left, top, right, bottom] = rects.slice(index, index + 4) as number[];
+    // The length is a multiple of 4, so the defaults never apply.
+    const [left = 0, top = 0, right = 0, bottom = 0] = rects.slice(index, index + 4) as number[];
     if (right <= left || bottom <= top) return undefined;
     boxes.push({ left, top, right, bottom });
   }
