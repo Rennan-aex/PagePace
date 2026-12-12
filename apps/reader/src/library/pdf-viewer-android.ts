@@ -1,9 +1,18 @@
 import { registerPlugin } from "@capacitor/core";
+import {
+  type Annotation,
+  HIGHLIGHT_COLORS,
+  HIGHLIGHT_STYLES,
+  type HighlightColor,
+  type HighlightStyle,
+  parseAnnotation,
+} from "@pagepace/schema";
 import type { Text } from "../ui";
-import type { BookRecord } from "./storage";
+import type { BookRecord, LibraryStorage } from "./storage";
 
 export interface PdfViewerOptions {
   path: string;
+  bookId: string;
   dark: boolean;
   labels: {
     back: string;
@@ -13,8 +22,46 @@ export interface PdfViewerOptions {
     highlight: string;
     note: string;
     dynamic: string;
+    close: string;
+    cancel: string;
+    underline: string;
+    half: string;
+    marker: string;
+    color: string;
+    apply: string;
+    marking: string;
+    newNote: string;
+    saveNote: string;
   };
-  colors: { bg: string; ink: string; ink2: string; card: string; line: string; selection: string };
+  /** `#rrggbb` or `#aarrggbb`, as Android's `Color.parseColor` reads them. */
+  colors: Record<ViewerColor, string>;
+  /** The saved annotations of the book, as JSON of {@link ViewerMark}. */
+  annotations: string;
+}
+
+type ViewerColor =
+  | "bg"
+  | "ink"
+  | "ink2"
+  | "card"
+  | "line"
+  | "selection"
+  | "amber"
+  | "hot1"
+  | "hot2"
+  | "onAmber"
+  | "scrim"
+  | HighlightColor;
+
+/** What the viewer needs to draw a saved annotation: page from 0, rectangles as shares. */
+export interface ViewerMark {
+  id: string;
+  page: number;
+  /** left, top, right, bottom of each rectangle, as shares of the page. */
+  rects: number[];
+  style: HighlightStyle;
+  color: HighlightColor;
+  note: boolean;
 }
 
 export type SelectionAction = "highlight" | "note" | "dynamic";
@@ -45,18 +92,65 @@ type Listener = { remove(): Promise<void> };
 
 const viewer = registerPlugin<{
   open(options: PdfViewerOptions): Promise<void>;
-  addListener(event: "selectionAction", listener: (data: unknown) => void): Promise<Listener>;
+  addListener(
+    event: "selectionAction" | "annotationSaved",
+    listener: (data: unknown) => void,
+  ): Promise<Listener>;
 }>("PdfViewer");
 
-/** Options for the Kotlin viewer: texts from TEXTOS.md and colours of the current theme. */
+/**
+ * A CSS colour of tokens.css as Android reads it: `#rgb`, `#rrggbb` and `rgb()/rgba()`
+ * become `#rrggbb` or `#aarrggbb`. Anything else is passed on unchanged.
+ */
+export function androidColor(value: string): string {
+  const css = value.trim().toLowerCase();
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(css);
+  if (short)
+    return `#${short
+      .slice(1)
+      .map((digit) => digit + digit)
+      .join("")}`;
+  const functional =
+    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(css);
+  if (!functional) return css;
+  const hex = (channel: number) =>
+    Math.round(Math.min(255, Math.max(0, channel)))
+      .toString(16)
+      .padStart(2, "0");
+  const [red, green, blue] = functional.slice(1, 4).map(Number) as [number, number, number];
+  const alpha = functional[4] === undefined ? "" : hex(Number(functional[4]) * 255);
+  return `#${alpha}${hex(red)}${hex(green)}${hex(blue)}`;
+}
+
+/** The saved annotations in the compact form the viewer draws (M3-T03). */
+export function viewerMarks(annotations: readonly Annotation[]): string {
+  const marks: ViewerMark[] = annotations.map(({ id, page, rects, style, color, note }) => ({
+    id,
+    page,
+    rects: rects.flatMap(({ left, top, right, bottom }) => [left, top, right, bottom]),
+    style,
+    color,
+    note: note !== undefined,
+  }));
+  return JSON.stringify(marks);
+}
+
+/**
+ * Options for the Kotlin viewer: texts from TEXTOS.md, colours of the current theme and the
+ * saved annotations of the book. With "Reduzir efeitos" the gradient becomes flat amber.
+ */
 export function viewerOptions(
-  record: Pick<BookRecord, "pdfPath">,
+  record: Pick<BookRecord, "id" | "pdfPath">,
   text: Text,
   color: (token: string) => string,
   dark: boolean,
+  annotations: readonly Annotation[] = [],
+  reduceEffects = false,
 ): PdfViewerOptions {
+  const token = (name: string) => androidColor(color(name));
   return {
     path: record.pdfPath,
+    bookId: record.id,
     dark,
     labels: {
       back: text("common.back"),
@@ -66,15 +160,36 @@ export function viewerOptions(
       highlight: text("sel.highlight"),
       note: text("sel.note"),
       dynamic: text("sel.dynamic"),
+      close: text("common.close"),
+      cancel: text("common.cancel"),
+      underline: text("hl.style.underline"),
+      half: text("hl.style.half"),
+      marker: text("hl.style.marker"),
+      color: text("hl.color"),
+      apply: text("hl.apply"),
+      marking: text("hl.marking"),
+      newNote: text("note.new"),
+      saveNote: text("note.save"),
     },
     colors: {
-      bg: color("--bg"),
-      ink: color("--ink"),
-      ink2: color("--ink2"),
-      card: color("--card"),
-      line: color("--line"),
-      selection: color("--hl-blue"),
+      bg: token("--bg"),
+      ink: token("--ink"),
+      ink2: token("--ink2"),
+      card: token("--card"),
+      line: token("--line"),
+      selection: token("--hl-blue"),
+      amber: token("--amber"),
+      hot1: token(reduceEffects ? "--amber" : "--hot-1"),
+      hot2: token(reduceEffects ? "--amber" : "--hot-2"),
+      onAmber: token("--on-amber"),
+      scrim: token("--scrim"),
+      yellow: token("--hl-yellow"),
+      orange: token("--hl-orange"),
+      green: token("--hl-green"),
+      blue: token("--hl-blue"),
+      pink: token("--hl-pink"),
     },
+    annotations: viewerMarks(annotations),
   };
 }
 
@@ -137,6 +252,87 @@ export function unrotatedRects(
   });
 }
 
+/** A highlight or note the viewer drew and hands over to be saved (M3-T03). */
+export interface ViewerAnnotation {
+  id: string;
+  bookId: string;
+  page: number;
+  pageWidth: number;
+  pageHeight: number;
+  text: string;
+  rects: PageRect[];
+  style: HighlightStyle;
+  color: HighlightColor;
+  note?: string;
+}
+
+/** Checks the `annotationSaved` event of the native viewer; anything malformed is dropped. */
+export function parseViewerAnnotation(data: unknown): ViewerAnnotation | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const event = data as Record<string, unknown>;
+  const { id, bookId, style, color, note } = event;
+  const selection = parseSelectionAction({ ...event, action: "highlight" });
+  if (!selection || typeof id !== "string" || id === "" || typeof bookId !== "string")
+    return undefined;
+  if (!(HIGHLIGHT_STYLES as readonly unknown[]).includes(style)) return undefined;
+  if (!(HIGHLIGHT_COLORS as readonly unknown[]).includes(color)) return undefined;
+  if (note !== undefined && note !== null && (typeof note !== "string" || note.trim() === ""))
+    return undefined;
+  const { action: _, ...rest } = selection;
+  return {
+    ...rest,
+    id,
+    bookId,
+    style: style as HighlightStyle,
+    color: color as HighlightColor,
+    ...(typeof note === "string" ? { note } : {}),
+  };
+}
+
+/**
+ * The annotation to save for a viewer event, created now. The viewer shows pages as the
+ * renderer turns them and the app does not know the page rotation yet, so the rectangles
+ * are shares of the page as shown (rotation 0, A-090).
+ */
+export function annotationFromViewer(event: ViewerAnnotation, now: Date): Annotation {
+  const time = now.toISOString();
+  return parseAnnotation({
+    id: event.id,
+    bookId: event.bookId,
+    page: event.page - 1,
+    rects: unrotatedRects(event.rects, event.pageWidth, event.pageHeight, 0).map((rect) => ({
+      left: Math.min(1, Math.max(0, rect.left)),
+      top: Math.min(1, Math.max(0, rect.top)),
+      right: Math.min(1, Math.max(0, rect.right)),
+      bottom: Math.min(1, Math.max(0, rect.bottom)),
+    })),
+    quote: event.text,
+    style: event.style,
+    color: event.color,
+    ...(event.note === undefined ? {} : { note: event.note }),
+    createdAt: time,
+    updatedAt: time,
+  });
+}
+
+/**
+ * Saves each highlight and note of the native viewer as soon as it arrives (A-014). The
+ * plugin keeps an event that comes before this listener, so none is lost at startup.
+ */
+export function saveViewerAnnotations(library: Pick<LibraryStorage, "saveAnnotation">) {
+  return viewer.addListener("annotationSaved", (data) => {
+    const event = parseViewerAnnotation(data);
+    if (!event) return;
+    let annotation: Annotation;
+    try {
+      annotation = annotationFromViewer(event, new Date());
+    } catch {
+      return;
+    }
+    void library.saveAnnotation(annotation).catch(() => undefined);
+  });
+}
+
 /** Calls `listener` for each valid selection action of the native viewer. */
 export function onSelectionAction(listener: (selection: PdfSelectionAction) => void) {
   return viewer.addListener("selectionAction", (data) => {
@@ -145,8 +341,16 @@ export function onSelectionAction(listener: (selection: PdfSelectionAction) => v
   });
 }
 
-/** Opens the original PDF of a library book in the standard reading (M3-T01, A-088). */
-export function openOriginal(record: Pick<BookRecord, "pdfPath">, text: Text) {
+/**
+ * Opens the original PDF of a library book in the standard reading (M3-T01, A-088), with
+ * its saved highlights and notes (M3-T03). The PDF still opens when they cannot be read.
+ */
+export async function openOriginal(
+  record: Pick<BookRecord, "id" | "pdfPath">,
+  text: Text,
+  library: Pick<LibraryStorage, "listAnnotations">,
+) {
+  const annotations = await library.listAnnotations(record.id).catch(() => []);
   const root = document.documentElement;
   const style = getComputedStyle(root);
   return viewer.open(
@@ -155,6 +359,8 @@ export function openOriginal(record: Pick<BookRecord, "pdfPath">, text: Text) {
       text,
       (token) => style.getPropertyValue(token).trim(),
       root.style.colorScheme === "dark",
+      annotations,
+      root.classList.contains("reduce-effects"),
     ),
   );
 }

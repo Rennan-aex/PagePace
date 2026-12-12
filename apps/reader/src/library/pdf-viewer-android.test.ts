@@ -1,35 +1,157 @@
+import type { Annotation } from "@pagepace/schema";
 import { describe, expect, it } from "vitest";
-import { parseSelectionAction, unrotatedRects, viewerOptions } from "./pdf-viewer-android";
+import {
+  androidColor,
+  annotationFromViewer,
+  parseSelectionAction,
+  parseViewerAnnotation,
+  unrotatedRects,
+  viewerOptions,
+} from "./pdf-viewer-android";
+
+const bookId = "ab".repeat(32);
+const highlight: Annotation = {
+  id: "h1",
+  bookId,
+  page: 2,
+  rects: [
+    { left: 0.1, top: 0.2, right: 0.5, bottom: 0.25 },
+    { left: 0.1, top: 0.25, right: 0.3, bottom: 0.3 },
+  ],
+  quote: "Page 3 line 5",
+  style: "marker",
+  color: "green",
+  createdAt: "2026-12-12T10:00:00.000Z",
+  updatedAt: "2026-12-12T10:00:00.000Z",
+};
 
 describe("viewerOptions", () => {
-  it("sends the private copy, the catalogue texts and the theme colours", () => {
+  it("sends the private copy, the catalogue texts, the theme colours and the marks", () => {
     const options = viewerOptions(
-      { pdfPath: "pdfs/abc.pdf" },
+      { id: bookId, pdfPath: "pdfs/abc.pdf" },
       (key) => `[${key}]`,
-      (token) => `value of ${token}`,
+      (token) => (token === "--scrim" ? "rgba(47, 51, 56, 0.32)" : "#ABCDEF"),
       true,
+      [highlight, { ...highlight, id: "n1", note: "Read again." }],
     );
-    expect(options).toEqual({
+    expect(options).toMatchObject({
       path: "pdfs/abc.pdf",
+      bookId,
       dark: true,
       labels: {
         back: "[common.back]",
-        page: "[pdf.currentPage]",
-        pageError: "[pdf.pageError]",
-        retry: "[common.retry]",
         highlight: "[sel.highlight]",
         note: "[sel.note]",
         dynamic: "[sel.dynamic]",
+        close: "[common.close]",
+        cancel: "[common.cancel]",
+        underline: "[hl.style.underline]",
+        half: "[hl.style.half]",
+        marker: "[hl.style.marker]",
+        apply: "[hl.apply]",
+        marking: "[hl.marking]",
+        newNote: "[note.new]",
+        saveNote: "[note.save]",
       },
-      colors: {
-        bg: "value of --bg",
-        ink: "value of --ink",
-        ink2: "value of --ink2",
-        card: "value of --card",
-        line: "value of --line",
-        selection: "value of --hl-blue",
-      },
+      colors: { bg: "#abcdef", hot1: "#abcdef", scrim: "#522f3338", yellow: "#abcdef" },
     });
+    expect(JSON.parse(options.annotations)).toEqual([
+      {
+        id: "h1",
+        page: 2,
+        rects: [0.1, 0.2, 0.5, 0.25, 0.1, 0.25, 0.3, 0.3],
+        style: "marker",
+        color: "green",
+        note: false,
+      },
+      {
+        id: "n1",
+        page: 2,
+        rects: [0.1, 0.2, 0.5, 0.25, 0.1, 0.25, 0.3, 0.3],
+        style: "marker",
+        color: "green",
+        note: true,
+      },
+    ]);
+  });
+
+  it("uses flat amber for the primary button with Reduzir efeitos", () => {
+    const options = viewerOptions(
+      { id: bookId, pdfPath: "pdfs/abc.pdf" },
+      (key) => key,
+      (token) =>
+        ({ "--amber": "#FFB000", "--hot-1": "#ffc400", "--hot-2": "#ff6a00" })[token] ?? "#000000",
+      false,
+      [],
+      true,
+    );
+    expect(options.colors).toMatchObject({ hot1: "#ffb000", hot2: "#ffb000" });
+    expect(options.annotations).toBe("[]");
+  });
+});
+
+describe("androidColor", () => {
+  it("turns the token formats into what Color.parseColor reads", () => {
+    expect(androidColor(" #FFD84D ")).toBe("#ffd84d");
+    expect(androidColor("#fff")).toBe("#ffffff");
+    expect(androidColor("rgba(0, 0, 0, 0.6)")).toBe("#99000000");
+    expect(androidColor("rgb(47,51,56)")).toBe("#2f3338");
+  });
+});
+
+describe("parseViewerAnnotation and annotationFromViewer", () => {
+  const event = {
+    id: "f3b2",
+    bookId,
+    page: 3,
+    pageWidth: 600,
+    pageHeight: 800,
+    text: "Page 3 line 5",
+    rects: [60, 160, 300, 200],
+    style: "underline",
+    color: "pink",
+  };
+
+  it("saves a highlight on the 0-based page with rectangles as shares", () => {
+    const parsed = parseViewerAnnotation(event);
+    if (!parsed) throw new Error("expected an annotation");
+    expect(annotationFromViewer(parsed, new Date("2026-12-12T10:00:00Z"))).toEqual({
+      id: "f3b2",
+      bookId,
+      page: 2,
+      rects: [{ left: 0.1, top: 0.2, right: 0.5, bottom: 0.25 }],
+      quote: "Page 3 line 5",
+      style: "underline",
+      color: "pink",
+      createdAt: "2026-12-12T10:00:00.000Z",
+      updatedAt: "2026-12-12T10:00:00.000Z",
+    });
+  });
+
+  it("keeps the text of a note and clamps rectangles to the page", () => {
+    const parsed = parseViewerAnnotation({
+      ...event,
+      note: "Read again.",
+      rects: [-2, 160, 610, 200],
+    });
+    if (!parsed) throw new Error("expected an annotation");
+    const note = annotationFromViewer(parsed, new Date("2026-12-12T10:00:00Z"));
+    expect(note.note).toBe("Read again.");
+    expect(note.rects).toEqual([{ left: 0, top: 0.2, right: 1, bottom: 0.25 }]);
+  });
+
+  it("drops malformed events", () => {
+    for (const bad of [
+      { ...event, id: "" },
+      { ...event, bookId: 3 },
+      { ...event, style: "strike" },
+      { ...event, color: "#ffd84d" },
+      { ...event, note: "  " },
+      { ...event, rects: [] },
+      null,
+    ]) {
+      expect(parseViewerAnnotation(bad)).toBeUndefined();
+    }
   });
 });
 
