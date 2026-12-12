@@ -11,3 +11,27 @@ adb install -r .\app\build\outputs\apk\debug\app-debug.apk
 ```
 
 `android:sync` empacota a interface e gera os recursos do Android a partir do catálogo e dos tokens. No Redmi, ative o modo avião, confira se o Wi-Fi está desligado e abra o PagePace. Toque em Dia, Tarde, Noite e Meia-noite. Cada toque muda o fundo e marca a opção escolhida. Ao fechar e reabrir, a última escolha permanece.
+
+## Teste do leitor de PDF (M3-T01)
+
+O teste roda no processo do leitor (`:pdf`) e não apaga dados do app. Sem argumentos, ele gera um PDF de 12 páginas, testa abertura, pinça até 4×, toque duplo, barra de cima, campo da página, recriação da tela e PDF danificado, e apaga os arquivos que criou.
+
+```powershell
+Set-Location apps/reader/android
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest
+adb install -r .\app\build\outputs\apk\debug\app-debug.apk
+adb install -r .\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
+adb shell am instrument -w com.pagepace.reader.test/com.pagepace.reader.pdf.PdfViewerTest
+```
+
+A saída deve começar com `PASS`. Para um PDF do corpus, copie-o para `files/pdfs` com um nome começado por `m3-t01-` e passe `-e file <nome>`; `-e scroll true` rola até a última página e mede a memória (critério da fase: até 500 MB com o escaneado).
+
+```powershell
+adb push ..\..\..\corpus\public\n2-en-arxiv-phobos.pdf /data/local/tmp/m3-t01-phobos.pdf
+adb shell "run-as com.pagepace.reader sh -c 'cat /data/local/tmp/m3-t01-phobos.pdf > files/pdfs/m3-t01-phobos.pdf'"
+adb shell am instrument -w -e file m3-t01-phobos.pdf com.pagepace.reader.test/com.pagepace.reader.pdf.PdfViewerTest
+adb shell run-as com.pagepace.reader rm files/pdfs/m3-t01-phobos.pdf
+adb shell rm /data/local/tmp/m3-t01-phobos.pdf
+```
+
+Em build de depuração, `adb logcat -s PdfViewer:I` mostra `openMs`, o tempo entre o toque em "Leitura padrão" e a primeira página nítida.
