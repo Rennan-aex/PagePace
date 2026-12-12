@@ -117,7 +117,11 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             pages.setTopPadding((system.top + dp(BAR_HEIGHT)).toFloat())
             insets
         }
+        // Before Android 9 the first focusable view takes focus on its own; the page field
+        // would then stop following the scroll. The root keeps that focus instead.
+        root.isFocusableInTouchMode = true
         setContentView(root)
+        root.requestFocus()
         pages.open(file, state?.getFloatArray(STATE_VIEWPORT))
     }
 

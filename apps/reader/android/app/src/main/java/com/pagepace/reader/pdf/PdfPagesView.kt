@@ -100,6 +100,18 @@ internal class PdfPagesView(
     internal val renderingIdle get() = !rendering && scroller.isFinished && pinch == null
     internal val failedPageCount get() = failedPages.size
 
+    /** Share of sampled pixels of a page image that are not blank paper (render check in tests). */
+    internal fun inkShare(index: Int): Float {
+        val image = images[index] ?: return 0f
+        var ink = 0
+        var total = 0
+        for (y in 0 until image.height step 8) for (x in 0 until image.width step 8) {
+            total++
+            if (image.getPixel(x, y) != paperColor) ink++
+        }
+        return ink.toFloat() / total
+    }
+
     /** True when every visible page has an image, sharp enough for the current zoom. */
     internal val visiblePagesSharp: Boolean
         get() {

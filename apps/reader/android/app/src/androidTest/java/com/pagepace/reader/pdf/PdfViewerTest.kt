@@ -93,6 +93,9 @@ class PdfViewerTest : Instrumentation() {
                 activity.window.addOnFrameMetricsAvailableListener(listener, Handler(metrics.looper))
             }
             if (generated) check(pages == PAGES && total.endsWith(PAGES.toString())) { "pages=$pages total=$total" }
+            var ink = 0f
+            runOnMainSync { ink = activity.pages.inkShare(activity.pages.camera?.currentPage() ?: 0) }
+            check(ink > 0.001f) { "The current page rendered blank" }
             await { activity.pages.renderingIdle }
 
             // The first injected gesture warms up the input connection and is not measured.
@@ -126,7 +129,10 @@ class PdfViewerTest : Instrumentation() {
             var before = 0f
             runOnMainSync { before = activity.pages.offsetY }
             drag(x, y, y - height * 0.3f)
-            await { activity.pages.offsetY > before && activity.bar.translationY < 0f && activity.pages.visiblePagesSharp }
+            await({
+                "offset ${activity.pages.offsetY} from $before, bar ${activity.bar.translationY}, " +
+                    "sharp ${activity.pages.visiblePagesSharp}, idle ${activity.pages.renderingIdle}"
+            }) { activity.pages.offsetY > before && activity.bar.translationY < 0f && activity.pages.visiblePagesSharp }
             drag(x, y - height * 0.3f, y)
             await { activity.bar.translationY == 0f }
 
@@ -146,7 +152,7 @@ class PdfViewerTest : Instrumentation() {
             val times = synchronized(frames) { frames.sorted() }
             check(times.isNotEmpty()) { "No window frames measured" }
             return listOf(
-                "pages=$pages", "openMs=$openMs", "zoomChecks=19", "pinchMs=${pinchTimes.min()}-${pinchTimes.max()}",
+                "pages=$pages", "openMs=$openMs", "inkPercent=${"%.1f".format(Locale.ROOT, ink * 100)}", "zoomChecks=19", "pinchMs=${pinchTimes.min()}-${pinchTimes.max()}",
                 "pssAtRestKiB=${restingPss()}", frameSummary(times),
             )
         } finally {
@@ -317,7 +323,7 @@ class PdfViewerTest : Instrumentation() {
         check(abs(expected - actual) < 0.001f) { "Expected zoom $expected after release, got $actual" }
     }
 
-    private fun await(condition: () -> Boolean) {
+    private fun await(describe: () -> String = { "" }, condition: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + 15_000
         do {
             var ready = false
@@ -325,7 +331,9 @@ class PdfViewerTest : Instrumentation() {
             if (ready) return
             SystemClock.sleep(20)
         } while (SystemClock.uptimeMillis() < deadline)
-        error("Timed out waiting for the viewer")
+        var state = ""
+        runOnMainSync { state = describe() }
+        error("Timed out waiting for the viewer $state")
     }
 
     private fun shell(command: String) =
