@@ -152,3 +152,9 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
 
 - **2026-12-11 · M2-T02 Ritmo e reprodução.** Palavra a palavra com ritmo proporcional, contagem curta, tela cheia e tela acesa (A-084).
   Ensaio S-A7 a 800 ppm aprovado no Redmi. Próximo passo: M2-T03.
+
+- **M2-T02:** PR #84 integrado. `reading/rhythm.ts` (pesos provisórios), `playback.ts` (relógio e estados), `focus.ts`, `presence.ts` (barras e tela acesa) e `dynamic-view.ts` (tela). Entrada provisória: botão "Leitura dinâmica" na entrada expandida do livro. No Redmi: contagem 1.504 ms e retomada 498 ms; barras e tela acesa voltam ao pausar e ao sair; 1.600 palavras a 800 ppm com desvio 0,0006%, p95 14,2 ms e zero quadros > 50 ms. Sonda pelo DevTools: `pagepaceDynamic.reopen()` e `lastRun()`.
+- **M2-T01:** PR #83 integrado (`ff40b73`). `apps/reader/src/reading/passages.ts` monta palavras, frases, parágrafos e páginas de 250 palavras a partir do `Book` (A-083). Oito testes. No Redmi, três livros deram o mesmo hash do PC, em ordem. Redmi limpo: só `com.pagepace.reader` instalado.
+
+- **2026-12-11 · M2-T03 Pausa com contexto e trilha.** Duas pausas, trilha de tocar e arrastar e o diálogo de ajustes só com Pausa (A-085).
+  Conferido no Redmi com palavra longa. Próximo passo: M2-T04.

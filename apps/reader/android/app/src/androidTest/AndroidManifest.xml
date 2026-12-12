@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The viewer runs in its own process (A-088), so its test runs there too. -->
+    <instrumentation
+        android:name="com.pagepace.reader.pdf.PdfViewerTest"
+        android:targetPackage="com.pagepace.reader"
+        android:targetProcesses="com.pagepace.reader:pdf" />
+</manifest>

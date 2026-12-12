@@ -8,7 +8,7 @@
 ## Tarefas
 
 ### M3-T01 · Integrar o visualizador Kotlin
-- **Status:** `todo`
+- **Status:** `done` (A-088)
 - **Requisitos:** A-036, A-042, A-043.
 - **Objetivo:** Abrir o PDF original a partir da biblioteca no Android.
 - **Entradas / dependências:** M1-T04, S-A3-K01/K02; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §1. Aplicar [DESIGN.md](../DESIGN.md).
