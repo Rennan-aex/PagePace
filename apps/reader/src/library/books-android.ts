@@ -12,6 +12,7 @@ import { openPreparation } from "../reading/preparation-view";
 import { button, node, type Text } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
+import { openOriginal } from "./pdf-viewer-android";
 import type { ExtractionFailure } from "./extraction-protocol";
 import type { BookRecord, LibraryStorage } from "./storage";
 
@@ -47,6 +48,18 @@ export function mountBooks(library: LibraryStorage, text: Text, changed: () => v
     retry.textContent = text("common.retry");
     retry.hidden = true;
     const cardBody = node("div", undefined, "book-body");
+    // The original PDF opens even before or without extracted text (M3-T01, LACUNAS 2026-12-12).
+    const standard = button(text("open.standard"), () => {
+      standard.disabled = true;
+      void openOriginal(record, text)
+        .catch(() => {
+          status.textContent = text("card.corrupt");
+        })
+        .finally(() => {
+          standard.disabled = false;
+        });
+    }, "book-standard");
+    content.append(standard);
     details.append(summary, content);
     cardBody.append(details, retry);
 

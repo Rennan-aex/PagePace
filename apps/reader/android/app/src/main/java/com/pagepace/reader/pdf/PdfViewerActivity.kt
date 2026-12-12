@@ -1,0 +1,307 @@
+package com.pagepace.reader.pdf
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.InputType
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import com.pagepace.reader.R
+import java.text.NumberFormat
+
+/**
+ * Standard reading: the original PDF in a process of its own (A-088), opened from the
+ * library. Colours and texts come from the web app (tokens.css and TEXTOS.md).
+ */
+class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
+    internal lateinit var pages: PdfPagesView
+        private set
+    private lateinit var bar: LinearLayout
+    private lateinit var statusStrip: View
+    private lateinit var pageField: EditText
+    private lateinit var pageTotal: TextView
+    private lateinit var failure: LinearLayout
+    private lateinit var labels: Labels
+    private lateinit var palette: Colors
+    private var barShown = true
+    private val density get() = resources.displayMetrics.density
+
+    private data class Labels(val back: String, val page: String, val pageError: String, val retry: String)
+    private data class Colors(val bg: Int, val ink: Int, val ink2: Int, val dark: Boolean)
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        val file = PdfFiles.privateCopy(filesDir, intent.getStringExtra(EXTRA_PATH))
+        if (file == null || !file.isFile) {
+            finish()
+            return
+        }
+        labels = Labels(
+            intent.getStringExtra(EXTRA_BACK).orEmpty(),
+            intent.getStringExtra(EXTRA_PAGE).orEmpty(),
+            intent.getStringExtra(EXTRA_PAGE_ERROR).orEmpty(),
+            intent.getStringExtra(EXTRA_RETRY).orEmpty(),
+        )
+        palette = Colors(
+            intent.getIntExtra(EXTRA_BG, getColor(R.color.pagepace_pdf_paper)),
+            intent.getIntExtra(EXTRA_INK, getColor(R.color.pagepace_pdf_ink)),
+            intent.getIntExtra(EXTRA_INK2, getColor(R.color.pagepace_pdf_ink)),
+            intent.getBooleanExtra(EXTRA_DARK, false),
+        )
+        enableEdgeToEdge()
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !palette.dark
+            isAppearanceLightNavigationBars = !palette.dark
+        }
+
+        pages = PdfPagesView(
+            this, getColor(R.color.pagepace_pdf_paper), getColor(R.color.pagepace_pdf_ink),
+            labels.retry, labels.pageError, this,
+        )
+        bar = topBar()
+        statusStrip = View(this).apply { setBackgroundColor(palette.bg) }
+        failure = documentFailure(file)
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(palette.bg)
+            addView(pages)
+            addView(failure, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER,
+            ))
+            addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(BAR_HEIGHT)))
+            addView(statusStrip, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0))
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val system = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            statusStrip.layoutParams = (statusStrip.layoutParams as FrameLayout.LayoutParams).apply {
+                height = system.top
+            }
+            bar.layoutParams = (bar.layoutParams as FrameLayout.LayoutParams).apply { topMargin = system.top }
+            bar.setPadding(system.left + dp(16), 0, system.right + dp(16), 0)
+            pages.layoutParams = (pages.layoutParams as FrameLayout.LayoutParams).apply {
+                leftMargin = system.left
+                rightMargin = system.right
+            }
+            pages.setTopPadding((system.top + dp(BAR_HEIGHT)).toFloat())
+            insets
+        }
+        setContentView(root)
+        pages.open(file, state?.getFloatArray(STATE_VIEWPORT))
+    }
+
+    override fun onSaveInstanceState(state: Bundle) {
+        super.onSaveInstanceState(state)
+        if (::pages.isInitialized && pages.pageCount > 0) {
+            state.putFloatArray(STATE_VIEWPORT, floatArrayOf(pages.offsetX, pages.offsetY, pages.zoom))
+        }
+    }
+
+    override fun onDestroy() {
+        if (::pages.isInitialized) pages.close()
+        super.onDestroy()
+    }
+
+    override fun onDocumentLoaded(pageCount: Int) {
+        failure.visibility = View.GONE
+        // "12 / 340": only digits and a slash, so no catalogue text is involved.
+        pageTotal.text = "/ " + NumberFormat.getIntegerInstance().format(pageCount)
+        pageField.isEnabled = true
+    }
+
+    override fun onDocumentFailed() {
+        failure.visibility = View.VISIBLE
+        pageField.isEnabled = false
+    }
+
+    override fun onPageChanged(page: Int) {
+        if (!pageField.hasFocus()) pageField.setText((page + 1).toString())
+    }
+
+    override fun onScrolled(down: Boolean) {
+        if (!pageField.hasFocus()) showBar(!down)
+    }
+
+    override fun onTap() = showBar(true)
+
+    // TELAS-leitor-pdf §1: hides on scrolling down, returns on scrolling up or a tap.
+    private fun showBar(show: Boolean) {
+        if (show == barShown) return
+        barShown = show
+        bar.animate()
+            .translationY(if (show) 0f else -dp(BAR_HEIGHT).toFloat())
+            .setDuration(BAR_ANIMATION_MS)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+    }
+
+    private fun topBar(): LinearLayout {
+        val back = ImageButton(this).apply {
+            contentDescription = labels.back
+            setImageDrawable(BackArrow(palette.ink, density))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+            }
+            setOnClickListener { finish() }
+        }
+        pageField = EditText(this).apply {
+            contentDescription = labels.page
+            inputType = InputType.TYPE_CLASS_NUMBER
+            imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            setSingleLine()
+            gravity = Gravity.CENTER
+            setTextColor(palette.ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setPadding(dp(8), 0, dp(8), 0)
+            isEnabled = false
+            background = GradientDrawable().apply {
+                cornerRadius = 12 * density
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+            }
+            setOnEditorActionListener { _, action, event ->
+                val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_UP
+                if (action == EditorInfo.IME_ACTION_GO || enter) {
+                    goToTypedPage()
+                    true
+                } else {
+                    false
+                }
+            }
+            setOnFocusChangeListener { _, focused -> if (!focused) goToTypedPage() }
+        }
+        pageTotal = TextView(this).apply {
+            setTextColor(palette.ink2)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setSingleLine()
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(dp(8), 0, 0, 0)
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(palette.bg)
+            addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(pageField, LinearLayout.LayoutParams(dp(72), dp(48)).apply { marginStart = dp(12) })
+            addView(pageTotal, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+    }
+
+    private fun goToTypedPage() {
+        val count = pages.pageCount
+        val typed = pageField.text.toString().toIntOrNull()
+        if (count > 0 && typed != null) pages.showPage(typed.coerceIn(1, count) - 1)
+        if (count > 0) pageField.setText(((pages.camera?.currentPage() ?: 0) + 1).toString())
+        if (pageField.hasFocus()) {
+            pageField.clearFocus()
+            getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(pageField.windowToken, 0)
+        }
+    }
+
+    private fun documentFailure(file: java.io.File) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        visibility = View.GONE
+        setPadding(dp(24), 0, dp(24), 0)
+        addView(TextView(context).apply {
+            text = labels.pageError
+            gravity = Gravity.CENTER
+            setTextColor(palette.ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        })
+        addView(outlineButton(context, labels.retry) {
+            visibility = View.GONE
+            pages.open(file)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(52)).apply { topMargin = dp(16) })
+    }
+
+    private fun outlineButton(context: Context, label: String, action: () -> Unit) = TextView(context).apply {
+        text = label
+        gravity = Gravity.CENTER
+        setTextColor(palette.ink)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        setPadding(dp(24), 0, dp(24), 0)
+        isClickable = true
+        isFocusable = true
+        background = GradientDrawable().apply {
+            cornerRadius = 26 * density
+            setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+        }
+        setOnClickListener { action() }
+    }
+
+    private fun dp(value: Int) = (value * density).toInt()
+
+    /** The arrow of the web app's back buttons: M19 12H5M11 6l-6 6 6 6 in a 24 dp box. */
+    private class BackArrow(color: Int, private val density: Float) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.STROKE
+            strokeWidth = 2 * density
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val path = Path().apply {
+            moveTo(19f, 12f); lineTo(5f, 12f)
+            moveTo(11f, 6f); lineTo(5f, 12f); lineTo(11f, 18f)
+        }
+
+        override fun draw(canvas: Canvas) {
+            canvas.save()
+            canvas.translate(bounds.exactCenterX() - 12 * density, bounds.exactCenterY() - 12 * density)
+            canvas.scale(density, density)
+            paint.strokeWidth = 2f
+            canvas.drawPath(path, paint)
+            canvas.restore()
+        }
+
+        override fun getIntrinsicWidth() = (24 * density).toInt()
+        override fun getIntrinsicHeight() = (24 * density).toInt()
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(filter: ColorFilter?) { paint.colorFilter = filter }
+        @Deprecated("Required by Drawable")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
+    companion object {
+        const val EXTRA_PATH = "com.pagepace.reader.pdf.PATH"
+        const val EXTRA_BACK = "com.pagepace.reader.pdf.BACK"
+        const val EXTRA_PAGE = "com.pagepace.reader.pdf.PAGE"
+        const val EXTRA_PAGE_ERROR = "com.pagepace.reader.pdf.PAGE_ERROR"
+        const val EXTRA_RETRY = "com.pagepace.reader.pdf.RETRY"
+        const val EXTRA_BG = "com.pagepace.reader.pdf.BG"
+        const val EXTRA_INK = "com.pagepace.reader.pdf.INK"
+        const val EXTRA_INK2 = "com.pagepace.reader.pdf.INK2"
+        const val EXTRA_DARK = "com.pagepace.reader.pdf.DARK"
+        private const val STATE_VIEWPORT = "viewport"
+        private const val BAR_HEIGHT = 64
+        private const val BAR_ANIMATION_MS = 250L
+
+        fun intent(context: Context, path: String) = Intent(context, PdfViewerActivity::class.java)
+            .putExtra(EXTRA_PATH, path)
+    }
+}
