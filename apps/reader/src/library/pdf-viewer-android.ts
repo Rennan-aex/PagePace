@@ -84,6 +84,8 @@ export interface ViewerMark {
   page: number;
   /** left, top, right, bottom of each rectangle, as shares of the page. */
   rects: number[];
+  /** The passage, shown in the note editor of the balloon (M3-T04). */
+  quote: string;
   style: HighlightStyle;
   color: HighlightColor;
   note: boolean;
@@ -162,9 +164,10 @@ export function androidColor(value: string): string {
 /** The saved annotations in the compact form the viewer draws (M3-T03). */
 export function viewerMarks(annotations: readonly Annotation[]): string {
   const marks: ViewerMark[] = annotations.map(
-    ({ id, page, rects, style, color, note, createdAt, updatedAt }) => ({
+    ({ id, page, rects, quote, style, color, note, createdAt, updatedAt }) => ({
       id,
       page,
+      quote,
       rects: rects.flatMap(({ left, top, right, bottom }) => [left, top, right, bottom]),
       style,
       color,

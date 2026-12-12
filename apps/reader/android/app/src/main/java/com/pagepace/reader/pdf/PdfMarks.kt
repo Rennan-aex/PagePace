@@ -1,5 +1,10 @@
 package com.pagepace.reader.pdf
 
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
 /** A rectangle as shares (0 to 1) of the page as shown, origin at the top left corner. */
 internal data class Share(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
@@ -14,6 +19,13 @@ internal data class PdfMark(
     val style: String,
     val color: String,
     val note: Boolean,
+    /** The note text (M3-T04), null for a plain highlight. */
+    val noteText: String? = null,
+    /** Creation and last edit, in milliseconds since 1970. */
+    val createdAt: Long = 0L,
+    val updatedAt: Long = 0L,
+    /** The passage, for the note editor. */
+    val quote: String = "",
 )
 
 internal object PdfMarks {
@@ -46,7 +58,18 @@ internal object PdfMarks {
      * A mark read from the values the web app sends (viewerMarks in pdf-viewer-android.ts),
      * or null when any value is out of place.
      */
-    fun mark(id: String?, page: Int, values: FloatArray, style: String?, color: String?, note: Boolean): PdfMark? {
+    fun mark(
+        id: String?,
+        page: Int,
+        values: FloatArray,
+        style: String?,
+        color: String?,
+        note: Boolean,
+        noteText: String? = null,
+        createdAt: Long = 0L,
+        updatedAt: Long = 0L,
+        quote: String = "",
+    ): PdfMark? {
         if (id.isNullOrEmpty() || page < 0 || values.isEmpty() || values.size % 4 != 0) return null
         if (style !in STYLES || color !in COLORS) return null
         if (values.any { it.isNaN() || it < 0f || it > 1f }) return null
@@ -54,6 +77,44 @@ internal object PdfMarks {
             Share(values[index * 4], values[index * 4 + 1], values[index * 4 + 2], values[index * 4 + 3])
         }
         if (shares.any { it.right <= it.left || it.bottom <= it.top }) return null
-        return PdfMark(id, page, shares, requireNotNull(style), requireNotNull(color), note)
+        val text = noteText?.takeIf { note && it.isNotBlank() }
+        return PdfMark(id, page, shares, requireNotNull(style), requireNotNull(color), note, text, createdAt, updatedAt, quote)
+    }
+
+    /**
+     * The marks under a tap on [page], at [x] and [y] as shares of the page width and
+     * height, each rectangle grown by [slopX] and [slopY]; in page order, then top to bottom
+     * (TELAS-leitor-pdf §3: one balloon row per mark).
+     */
+    fun marksAt(marks: List<PdfMark>, page: Int, x: Float, y: Float, slopX: Float, slopY: Float): List<PdfMark> =
+        marks.filter { mark ->
+            mark.page == page && mark.shares.any {
+                x >= it.left - slopX && x <= it.right + slopX && y >= it.top - slopY && y <= it.bottom + slopY
+            }
+        }.sortedBy { mark -> mark.shares.minOf { it.top } }
+
+    /** The smallest rectangle around every rectangle of [marks] on one page. */
+    fun bounds(marks: List<PdfMark>): Share = Share(
+        marks.minOf { mark -> mark.shares.minOf { it.left } },
+        marks.minOf { mark -> mark.shares.minOf { it.top } },
+        marks.maxOf { mark -> mark.shares.maxOf { it.right } },
+        marks.maxOf { mark -> mark.shares.maxOf { it.bottom } },
+    )
+
+    /**
+     * A catalogue text such as "Criada em {date} · {time}" with the date as the web app
+     * writes it (`shortDate`: no dot after the month, no "de") and the time of [timePattern].
+     */
+    fun dated(
+        template: String,
+        millis: Long,
+        datePattern: String,
+        timePattern: String,
+        locale: Locale,
+        zone: TimeZone = TimeZone.getDefault(),
+    ): String {
+        fun format(pattern: String) = SimpleDateFormat(pattern, locale).apply { timeZone = zone }.format(Date(millis))
+        val date = format(datePattern).replace(".", "").replace(Regex("\\s+de\\s+"), " ").trim()
+        return template.replace("{date}", date).replace("{time}", format(timePattern))
     }
 }

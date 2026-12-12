@@ -58,6 +58,8 @@ internal class PdfPagesView(
         fun onTap()
         fun onFirstPageShown()
         fun onSelectionChanged(selection: PdfSelection?)
+        /** A tap on saved marks (M3-T04): the marks under it and their bounds on screen. */
+        fun onMarksTapped(marks: List<PdfMark>, bounds: RectF) = Unit
     }
 
     private data class HandleDrag(val moveStart: Boolean, val fixed: PdfSelection.Edge, val dx: Float, val dy: Float)
@@ -83,6 +85,11 @@ internal class PdfPagesView(
     internal var camera: PdfCamera? = null
         private set
     private var pendingRestore: FloatArray? = null
+    /** Where a new document opens when no state is restored: page and share (A-029). */
+    private var pendingStart: Pair<Int, Float>? = null
+    /** A mark to centre and flash once when the document opens (A-019). */
+    private var pendingFocus: String? = null
+    private var flashing: String? = null
     private var topPadding = 0f
     private val images = HashMap<Int, Bitmap>()
     private val details = HashMap<Int, Detail>()
@@ -202,7 +209,12 @@ internal class PdfPagesView(
                 return performClick()
             }
             val retry = retryButtons.entries.firstOrNull { it.value.contains(event.x, event.y) }?.key
-            if (retry != null) retryPage(retry) else listener.onTap()
+            val tapped = if (retry == null) marksUnder(event.x, event.y) else emptyList()
+            when {
+                retry != null -> retryPage(retry)
+                tapped.isNotEmpty() -> listener.onMarksTapped(tapped, screenBounds(tapped))
+                else -> listener.onTap()
+            }
             return performClick()
         }
 
@@ -235,12 +247,17 @@ internal class PdfPagesView(
         }
     })
 
-    /** Opens a private copy. [restore] is offsetX, offsetY and zoom from a saved state. */
-    fun open(file: File, restore: FloatArray? = null) {
+    /**
+     * Opens a private copy. [restore] is offsetX, offsetY and zoom from a saved state; without
+     * it the document opens centred on the mark [focus], or else at [start] (page, share).
+     */
+    fun open(file: File, restore: FloatArray? = null, start: Pair<Int, Float>? = null, focus: String? = null) {
         val request = ++generation
         clearSelection()
         camera = null
         pendingRestore = restore
+        pendingStart = start.takeIf { restore == null }
+        pendingFocus = focus.takeIf { restore == null }
         clearImages()
         failedPages.clear()
         failedDetails.clear()
@@ -318,9 +335,22 @@ internal class PdfPagesView(
         val atStart = current.offsetY <= current.minOffsetY() + 1e-4f
         current.resize(width, height, topPadding)
         val restore = pendingRestore
+        val start = pendingStart
+        val focus = pendingFocus?.let { id -> marks.firstOrNull { it.id == id } }
         if (restore != null && current.ready) {
             pendingRestore = null
             current.restore(restore[0], restore[1], restore[2])
+        } else if (current.ready && focus != null) {
+            pendingFocus = null
+            pendingStart = null
+            val bounds = PdfMarks.bounds(listOf(focus))
+            current.centerOn(focus.page, bounds.top, bounds.bottom)
+            // One blink once the page is in place (TELAS-notas-config §1: pisca uma vez).
+            postDelayed({ flash(focus.id) }, FLASH_DELAY_MS)
+        } else if (current.ready && start != null) {
+            pendingStart = null
+            pendingFocus = null
+            current.showPosition(start.first, start.second)
         } else if (restore == null && atStart) {
             current.scrollTo(current.offsetX, current.minOffsetY())
         }
@@ -356,6 +386,54 @@ internal class PdfPagesView(
     }
 
     internal val markList: List<PdfMark> get() = marks
+
+    /** The reading position for A-029, or null before the document is laid out. */
+    internal fun position(): Pair<Int, Float>? = camera?.takeIf { it.ready }?.position()
+
+    /** The mark that is flashing now, for tests. */
+    internal val flashingMark: String? get() = flashing
+
+    /** Shows the mark [id] stronger for a moment, once. */
+    fun flash(id: String) {
+        if (closed || marks.none { it.id == id }) return
+        flashing = id
+        invalidate()
+        postDelayed({
+            if (flashing == id) flashing = null
+            invalidate()
+        }, FLASH_MS)
+    }
+
+    /** Takes a mark off the page (deleted, or replaced by an edit). */
+    fun removeMark(id: String) {
+        marks.removeAll { it.id == id }
+        invalidate()
+    }
+
+    private fun marksUnder(x: Float, y: Float): List<PdfMark> {
+        val current = camera ?: return emptyList()
+        if (!current.ready || marks.isEmpty()) return emptyList()
+        val page = current.pageUnder(y)
+        val shareX = current.offsetX + x / current.scale
+        val shareY = (current.offsetY + y / current.scale - current.tops[page]) / current.heights[page]
+        // A finger is about 8 dp across the visible page, whatever the zoom.
+        val slop = TAP_SLOP_DP * density / current.scale
+        return PdfMarks.marksAt(marks, page, shareX, shareY, slop, slop / current.heights[page])
+    }
+
+    /** Screen rectangle around marks that share one page. */
+    internal fun screenBounds(tapped: List<PdfMark>): RectF {
+        val current = camera ?: return RectF()
+        val share = PdfMarks.bounds(tapped)
+        val page = tapped.first().page
+        val scale = current.scale
+        val top = current.tops[page] - current.offsetY
+        val height = current.heights[page]
+        return RectF(
+            (share.left - current.offsetX) * scale, (top + share.top * height) * scale,
+            (share.right - current.offsetX) * scale, (top + share.bottom * height) * scale,
+        )
+    }
 
     /** Replaces the drawn highlights and notes. */
     fun setMarks(saved: List<PdfMark>) {
@@ -728,7 +806,9 @@ internal class PdfPagesView(
         }
         val visible = current.visiblePages()
         for (mark in marks) {
-            if (mark.page in visible) drawMark(canvas, current, mark.page, mark.shares, mark.style, mark.color, mark.note)
+            if (mark.page !in visible) continue
+            drawMark(canvas, current, mark.page, mark.shares, mark.style, mark.color, mark.note)
+            if (mark.id == flashing) drawMark(canvas, current, mark.page, mark.shares, "marker", mark.color, false)
         }
         selection?.let { active -> if (active.page - 1 in visible) drawSelection(canvas, current, active) }
     }
@@ -854,6 +934,9 @@ internal class PdfPagesView(
         const val SELECTION_ALPHA = 112
         /** 60% and 80% of the `--hl-*` colour, like `.n1` and `.hlp` in the prototype. */
         const val MARKER_ALPHA = 153
+        const val TAP_SLOP_DP = 8f
+        const val FLASH_DELAY_MS = 400L
+        const val FLASH_MS = 600L
         const val HALF_ALPHA = 204
         const val HANDLE_TARGET_DP = 24
     }

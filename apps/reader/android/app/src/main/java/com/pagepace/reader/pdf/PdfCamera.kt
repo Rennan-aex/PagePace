@@ -86,6 +86,37 @@ internal class PdfCamera(heights: FloatArray, private val gap: Float = PAGE_GAP)
         clamp()
     }
 
+    /**
+     * The reading position (A-029): the page right under the top padding, from 0, and the
+     * share (0 to 1) of that page above it.
+     */
+    fun position(): Pair<Int, Float> {
+        val y = if (!ready) offsetY else offsetY + topPadding / scale
+        val page = pageAt(y)
+        return page to ((y - tops[page]) / heights[page]).coerceIn(0f, 1f)
+    }
+
+    /** Back at a [position]: that share of the page sits right under the top padding. */
+    fun showPosition(page: Int, share: Float) {
+        if (!ready) return
+        val index = page.coerceIn(0, pageCount - 1)
+        offsetY = tops[index] + share.coerceIn(0f, 1f) * heights[index] - topPadding / scale
+        clamp()
+    }
+
+    /**
+     * Centres the space between [top] and [bottom] (shares of the height of [page]) in the
+     * part of the screen under the top padding (A-019: Ir para o trecho).
+     */
+    fun centerOn(page: Int, top: Float, bottom: Float) {
+        if (!ready) return
+        val index = page.coerceIn(0, pageCount - 1)
+        val middle = tops[index] + (top + bottom) / 2f * heights[index]
+        val visible = (viewHeight - topPadding) / scale
+        offsetY = middle - topPadding / scale - visible / 2f
+        clamp()
+    }
+
     /** Changes the zoom keeping the document point under (x, y) on screen in place. */
     fun zoomAround(target: Float, x: Float, y: Float) {
         if (!ready) return
