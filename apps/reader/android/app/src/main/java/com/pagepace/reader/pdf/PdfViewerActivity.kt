@@ -2,6 +2,7 @@ package com.pagepace.reader.pdf
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -10,6 +11,8 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
 import android.text.InputType
 import android.text.TextUtils
 import android.util.TypedValue
@@ -40,11 +43,15 @@ import java.text.NumberFormat
 class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     internal lateinit var pages: PdfPagesView
         private set
-    private lateinit var bar: LinearLayout
+    internal lateinit var bar: LinearLayout
+        private set
     private lateinit var statusStrip: View
-    private lateinit var pageField: EditText
-    private lateinit var pageTotal: TextView
-    private lateinit var failure: LinearLayout
+    internal lateinit var pageField: EditText
+        private set
+    internal lateinit var pageTotal: TextView
+        private set
+    internal lateinit var failure: LinearLayout
+        private set
     private lateinit var labels: Labels
     private lateinit var palette: Colors
     private var barShown = true
@@ -147,6 +154,15 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     }
 
     override fun onTap() = showBar(true)
+
+    // Debug builds log the time from the library tap to the first sharp page (phase exit: 2 s).
+    override fun onFirstPageShown() {
+        val requested = intent.getLongExtra(EXTRA_REQUESTED_AT, 0L)
+        val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (requested > 0L && debuggable) {
+            Log.i(LOG_TAG, "openMs=${SystemClock.uptimeMillis() - requested} pages=${pages.pageCount}")
+        }
+    }
 
     // TELAS-leitor-pdf §1: hides on scrolling down, returns on scrolling up or a tap.
     private fun showBar(show: Boolean) {
@@ -297,6 +313,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         const val EXTRA_INK = "com.pagepace.reader.pdf.INK"
         const val EXTRA_INK2 = "com.pagepace.reader.pdf.INK2"
         const val EXTRA_DARK = "com.pagepace.reader.pdf.DARK"
+        const val EXTRA_REQUESTED_AT = "com.pagepace.reader.pdf.REQUESTED_AT"
+        private const val LOG_TAG = "PdfViewer"
         private const val STATE_VIEWPORT = "viewport"
         private const val BAR_HEIGHT = 64
         private const val BAR_ANIMATION_MS = 250L

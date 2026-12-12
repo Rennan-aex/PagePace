@@ -1,6 +1,7 @@
 package com.pagepace.reader.pdf
 
 import android.graphics.Color
+import android.os.SystemClock
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -28,6 +29,7 @@ class PdfViewerPlugin : Plugin() {
             return
         }
         val intent = PdfViewerActivity.intent(context, requireNotNull(path))
+            .putExtra(PdfViewerActivity.EXTRA_REQUESTED_AT, SystemClock.uptimeMillis())
             .putExtra(PdfViewerActivity.EXTRA_BACK, labels.getString("back"))
             .putExtra(PdfViewerActivity.EXTRA_PAGE, labels.getString("page"))
             .putExtra(PdfViewerActivity.EXTRA_PAGE_ERROR, labels.getString("pageError"))

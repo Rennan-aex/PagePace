@@ -3,11 +3,10 @@ import { viewerOptions } from "./pdf-viewer-android";
 
 describe("viewerOptions", () => {
   it("sends the private copy, the catalogue texts and the theme colours", () => {
-    const colors: Record<string, string> = { "--bg": "#1e2023", "--ink": "#ece8d6", "--ink2": "#aba99c" };
     const options = viewerOptions(
       { pdfPath: "pdfs/abc.pdf" },
       (key) => `[${key}]`,
-      (token) => colors[token] ?? "",
+      (token) => `value of ${token}`,
       true,
     );
     expect(options).toEqual({
@@ -19,7 +18,7 @@ describe("viewerOptions", () => {
         pageError: "[pdf.pageError]",
         retry: "[common.retry]",
       },
-      colors: { bg: "#1e2023", ink: "#ece8d6", ink2: "#aba99c" },
+      colors: { bg: "value of --bg", ink: "value of --ink", ink2: "value of --ink2" },
     });
   });
 });

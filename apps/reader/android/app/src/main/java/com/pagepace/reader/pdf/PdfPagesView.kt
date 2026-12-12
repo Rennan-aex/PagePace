@@ -42,6 +42,7 @@ internal class PdfPagesView(
         fun onPageChanged(page: Int)
         fun onScrolled(down: Boolean)
         fun onTap()
+        fun onFirstPageShown()
     }
 
     private data class Detail(val page: Int, val zoom: Float, val area: RectF, val bitmap: Bitmap)
@@ -72,6 +73,7 @@ internal class PdfPagesView(
     private val failedDetails = HashSet<Int>()
     private val retryButtons = HashMap<Int, RectF>()
     private var lastPage = -1
+    private var firstPageShown = false
 
     private val density = resources.displayMetrics.density
     private val paper = Paint().apply { color = paperColor }
@@ -159,6 +161,7 @@ internal class PdfPagesView(
         failedDetails.clear()
         rendering = false
         lastPage = -1
+        firstPageShown = false
         scroller.forceFinished(true)
         invalidate()
         worker.execute {
@@ -317,10 +320,12 @@ internal class PdfPagesView(
         val current = camera ?: return
         if (!current.ready) return
         val nearby = current.nearbyPages()
-        // Evicted images are left to the garbage collector: the screen may still draw them.
-        images.keys.retainAll(nearby)
+        // Recycling is safe while a frame still uses the image: since Android 8 the
+        // renderer keeps its own reference to the pixels. Without it, a fast scroll
+        // through a scanned book waits on the garbage collector (A-036, A-088).
+        images.entries.removeAll { (index, bitmap) -> (index !in nearby).also { if (it) bitmap.recycle() } }
         val visible = current.visiblePages()
-        details.keys.retainAll(visible)
+        details.entries.removeAll { (index, detail) -> (index !in visible).also { if (it) detail.bitmap.recycle() } }
         val page = current.currentPage()
         if (page != lastPage) {
             lastPage = page
@@ -385,7 +390,7 @@ internal class PdfPagesView(
         val height = (width * current.heights[index]).roundToInt().coerceIn(1, MAX_PAGE_PIXELS / width)
         render(index, width, height, null) { bitmap ->
             if (bitmap == null) failedPages.add(index)
-            else if (index in current.nearbyPages()) images[index] = bitmap else bitmap.recycle()
+            else if (index in current.nearbyPages()) images.put(index, bitmap)?.recycle() else bitmap.recycle()
         }
     }
 
@@ -398,7 +403,7 @@ internal class PdfPagesView(
         render(index, width, height, Triple(scale, area.left, area.top)) { bitmap ->
             if (bitmap == null) failedDetails.add(index)
             else if (index in current.visiblePages()) {
-                details[index] = Detail(index, zoom, area, bitmap)
+                details.put(index, Detail(index, zoom, area, bitmap))?.bitmap?.recycle()
             } else bitmap.recycle()
         }
     }
@@ -439,6 +444,10 @@ internal class PdfPagesView(
                 }
                 rendering = false
                 done(bitmap)
+                if (!firstPageShown && visiblePagesSharp) {
+                    firstPageShown = true
+                    listener.onFirstPageShown()
+                }
                 invalidate()
                 scheduleRender()
             }
@@ -503,7 +512,9 @@ internal class PdfPagesView(
     }
 
     private fun clearImages() {
+        images.values.forEach(Bitmap::recycle)
         images.clear()
+        details.values.forEach { it.bitmap.recycle() }
         details.clear()
         retryButtons.clear()
     }
