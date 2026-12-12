@@ -8,7 +8,7 @@ import {
   parseAnnotation,
 } from "@pagepace/schema";
 import type { Text } from "../ui";
-import type { BookRecord, LibraryStorage } from "./storage";
+import type { BookRecord, LibraryStorage, PdfPosition } from "./storage";
 
 export interface PdfViewerOptions {
   path: string;
@@ -32,7 +32,29 @@ export interface PdfViewerOptions {
     marking: string;
     newNote: string;
     saveNote: string;
+    more: string;
+    menuDynamic: string;
+    highlights: string;
+    edit: string;
+    delete: string;
+    undo: string;
+    done: string;
+    noteDeleted: string;
+    highlightDeleted: string;
+    /** "Criada em {date} · {time}", "Editada em …" and "Destacado em …" (TEXTOS.md). */
+    created: string;
+    edited: string;
+    highlighted: string;
+    autosaved: string;
   };
+  /** BCP 47 tag of the app language, for the dates of the passage balloon. */
+  locale: string;
+  /** Where to open (A-029); without it the first page. */
+  start?: PdfPosition;
+  /** "Ir para o trecho": the annotation to centre and flash once (A-019). */
+  focusId?: string;
+  /** "Ler em dinâmico daqui" needs the extracted text of the book. */
+  dynamicAvailable: boolean;
   /** `#rrggbb` or `#aarrggbb`, as Android's `Color.parseColor` reads them. */
   colors: Record<ViewerColor, string>;
   /** The saved annotations of the book, as JSON of {@link ViewerMark}. */
@@ -51,6 +73,9 @@ type ViewerColor =
   | "hot2"
   | "onAmber"
   | "scrim"
+  | "danger"
+  | "toastBg"
+  | "toastInk"
   | HighlightColor;
 
 /** What the viewer needs to draw a saved annotation: page from 0, rectangles as shares. */
@@ -62,6 +87,11 @@ export interface ViewerMark {
   style: HighlightStyle;
   color: HighlightColor;
   note: boolean;
+  /** The note text, for the passage balloon (M3-T04). */
+  noteText?: string;
+  /** Milliseconds since 1970, for "Criada em", "Editada em" and "Destacado em". */
+  createdAt: number;
+  updatedAt: number;
 }
 
 export type SelectionAction = "highlight" | "note" | "dynamic";
@@ -86,16 +116,22 @@ export interface PdfSelectionAction {
   pageHeight: number;
   text: string;
   rects: PageRect[];
+  /** The book of the viewer that sent it (M3-T04). */
+  bookId?: string;
 }
 
 type Listener = { remove(): Promise<void> };
+type ViewerEvent =
+  | "selectionAction"
+  | "annotationSaved"
+  | "annotationEdited"
+  | "annotationDeleted"
+  | "positionChanged"
+  | "viewerAction";
 
 const viewer = registerPlugin<{
   open(options: PdfViewerOptions): Promise<void>;
-  addListener(
-    event: "selectionAction" | "annotationSaved",
-    listener: (data: unknown) => void,
-  ): Promise<Listener>;
+  addListener(event: ViewerEvent, listener: (data: unknown) => void): Promise<Listener>;
 }>("PdfViewer");
 
 /**
@@ -125,15 +161,28 @@ export function androidColor(value: string): string {
 
 /** The saved annotations in the compact form the viewer draws (M3-T03). */
 export function viewerMarks(annotations: readonly Annotation[]): string {
-  const marks: ViewerMark[] = annotations.map(({ id, page, rects, style, color, note }) => ({
-    id,
-    page,
-    rects: rects.flatMap(({ left, top, right, bottom }) => [left, top, right, bottom]),
-    style,
-    color,
-    note: note !== undefined,
-  }));
+  const marks: ViewerMark[] = annotations.map(
+    ({ id, page, rects, style, color, note, createdAt, updatedAt }) => ({
+      id,
+      page,
+      rects: rects.flatMap(({ left, top, right, bottom }) => [left, top, right, bottom]),
+      style,
+      color,
+      note: note !== undefined,
+      ...(note === undefined ? {} : { noteText: note }),
+      createdAt: Date.parse(createdAt),
+      updatedAt: Date.parse(updatedAt),
+    }),
+  );
   return JSON.stringify(marks);
+}
+
+/** Where the viewer opens and what else it may offer (M3-T04). */
+export interface ViewerOpening {
+  start?: PdfPosition | null;
+  focusId?: string;
+  dynamicAvailable?: boolean;
+  locale?: string;
 }
 
 /**
@@ -147,6 +196,7 @@ export function viewerOptions(
   dark: boolean,
   annotations: readonly Annotation[] = [],
   reduceEffects = false,
+  opening: ViewerOpening = {},
 ): PdfViewerOptions {
   const token = (name: string) => androidColor(color(name));
   return {
@@ -171,7 +221,24 @@ export function viewerOptions(
       marking: text("hl.marking"),
       newNote: text("note.new"),
       saveNote: text("note.save"),
+      more: text("card.more"),
+      menuDynamic: text("pdf.menu.dynamic"),
+      highlights: text("hl.title"),
+      edit: text("common.edit"),
+      delete: text("common.delete"),
+      undo: text("common.undo"),
+      done: text("common.done"),
+      noteDeleted: text("toast.noteDeleted"),
+      highlightDeleted: text("toast.highlightDeleted"),
+      created: text("note.created"),
+      edited: text("note.edited"),
+      highlighted: text("hl.on"),
+      autosaved: text("note.autosaved"),
     },
+    locale: opening.locale ?? "pt-BR",
+    ...(opening.start ? { start: opening.start } : {}),
+    ...(opening.focusId ? { focusId: opening.focusId } : {}),
+    dynamicAvailable: opening.dynamicAvailable ?? false,
     colors: {
       bg: token("--bg"),
       ink: token("--ink"),
@@ -184,6 +251,9 @@ export function viewerOptions(
       hot2: token(reduceEffects ? "--amber" : "--hot-2"),
       onAmber: token("--on-amber"),
       scrim: token("--scrim"),
+      danger: token("--danger"),
+      toastBg: token("--tbg"),
+      toastInk: token("--tfg"),
       yellow: token("--hl-yellow"),
       orange: token("--hl-orange"),
       green: token("--hl-green"),
@@ -219,7 +289,16 @@ export function parseSelectionAction(data: unknown): PdfSelectionAction | undefi
     if (right <= left || bottom <= top) return undefined;
     boxes.push({ left, top, right, bottom });
   }
-  return { action: action as SelectionAction, page, pageWidth, pageHeight, text, rects: boxes };
+  const { bookId } = event;
+  return {
+    action: action as SelectionAction,
+    page,
+    pageWidth,
+    pageHeight,
+    text,
+    rects: boxes,
+    ...(typeof bookId === "string" && bookId !== "" ? { bookId } : {}),
+  };
 }
 
 /**
@@ -279,7 +358,7 @@ export function parseViewerAnnotation(data: unknown): ViewerAnnotation | undefin
   if (!(HIGHLIGHT_COLORS as readonly unknown[]).includes(color)) return undefined;
   if (note !== undefined && note !== null && (typeof note !== "string" || note.trim() === ""))
     return undefined;
-  const { action: _, ...rest } = selection;
+  const { action: _, bookId: __, ...rest } = selection;
   return {
     ...rest,
     id,
@@ -342,16 +421,148 @@ export function onSelectionAction(listener: (selection: PdfSelectionAction) => v
   });
 }
 
+/** A note edited or a colour changed in the passage balloon (M3-T04). */
+export interface ViewerEdit {
+  id: string;
+  bookId: string;
+  style: HighlightStyle;
+  color: HighlightColor;
+  /** The note text; null keeps a plain highlight. */
+  note: string | null;
+}
+
+/** Checks the `annotationEdited` event of the native viewer. */
+export function parseViewerEdit(data: unknown): ViewerEdit | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { id, bookId, style, color, note } = data as Record<string, unknown>;
+  if (typeof id !== "string" || id === "" || typeof bookId !== "string") return undefined;
+  if (!(HIGHLIGHT_STYLES as readonly unknown[]).includes(style)) return undefined;
+  if (!(HIGHLIGHT_COLORS as readonly unknown[]).includes(color)) return undefined;
+  if (note !== undefined && note !== null && (typeof note !== "string" || note.trim() === ""))
+    return undefined;
+  return {
+    id,
+    bookId,
+    style: style as HighlightStyle,
+    color: color as HighlightColor,
+    note: typeof note === "string" ? note : null,
+  };
+}
+
+/** The saved annotation with the edit applied now; `updatedAt` never goes back. */
+export function editedAnnotation(saved: Annotation, edit: ViewerEdit, now: Date): Annotation {
+  const { note: _, ...rest } = saved;
+  const time = new Date(Math.max(now.getTime(), Date.parse(saved.createdAt))).toISOString();
+  return parseAnnotation({
+    ...rest,
+    style: edit.style,
+    color: edit.color,
+    ...(edit.note === null ? {} : { note: edit.note }),
+    updatedAt: time,
+  });
+}
+
+/** What the viewer asks the app to do after it closes (TELAS-leitor-pdf §1 ⋮, §2 Dinâmico). */
+export type ViewerAction =
+  | { action: "dynamicHere"; bookId: string; page: number }
+  | { action: "highlights"; bookId: string; page: number };
+
+export function parseViewerAction(data: unknown): ViewerAction | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { action, bookId, page } = data as Record<string, unknown>;
+  if (action !== "dynamicHere" && action !== "highlights") return undefined;
+  if (typeof bookId !== "string" || bookId === "") return undefined;
+  if (typeof page !== "number" || !Number.isInteger(page) || page < 0) return undefined;
+  return { action, bookId, page };
+}
+
+/** The `positionChanged` event: book, page from 0 and share of that page above the screen. */
+export function parseViewerPosition(
+  data: unknown,
+): { bookId: string; position: PdfPosition } | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { bookId, page, offset } = data as Record<string, unknown>;
+  if (typeof bookId !== "string" || bookId === "") return undefined;
+  if (typeof page !== "number" || !Number.isInteger(page) || page < 0) return undefined;
+  if (typeof offset !== "number" || !Number.isFinite(offset)) return undefined;
+  return { bookId, position: { page, offset: Math.min(1, Math.max(0, offset)) } };
+}
+
+/** The `annotationDeleted` event: the id of a highlight or note removed in the viewer. */
+export function parseViewerDeletion(data: unknown): { id: string; bookId: string } | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { id, bookId } = data as Record<string, unknown>;
+  if (typeof id !== "string" || id === "" || typeof bookId !== "string") return undefined;
+  return { id, bookId };
+}
+
+/**
+ * Applies the edits and removals of the passage balloon as they arrive (A-014). An edit
+ * of an annotation that is no longer saved is dropped.
+ */
+export function syncViewerChanges(
+  library: Pick<LibraryStorage, "listAnnotations" | "saveAnnotation" | "removeAnnotation">,
+  changed: () => void = () => undefined,
+) {
+  const edits = viewer.addListener("annotationEdited", (data) => {
+    const edit = parseViewerEdit(data);
+    if (!edit) return;
+    void library
+      .listAnnotations(edit.bookId)
+      .then(async (saved) => {
+        const current = saved.find((annotation) => annotation.id === edit.id);
+        if (!current) return;
+        await library.saveAnnotation(editedAnnotation(current, edit, new Date()));
+        changed();
+      })
+      .catch(() => undefined);
+  });
+  const removals = viewer.addListener("annotationDeleted", (data) => {
+    const removal = parseViewerDeletion(data);
+    if (!removal) return;
+    void library
+      .removeAnnotation(removal.id)
+      .then(changed)
+      .catch(() => undefined);
+  });
+  return Promise.all([edits, removals]);
+}
+
+/** Calls `listener` with each position the viewer reports when it leaves the screen. */
+export function onViewerPosition(
+  listener: (bookId: string, position: PdfPosition) => void,
+): Promise<Listener> {
+  return viewer.addListener("positionChanged", (data) => {
+    const event = parseViewerPosition(data);
+    if (event) listener(event.bookId, event.position);
+  });
+}
+
+/** Calls `listener` with each ⋮ action of the viewer, after it closed. */
+export function onViewerAction(listener: (action: ViewerAction) => void): Promise<Listener> {
+  return viewer.addListener("viewerAction", (data) => {
+    const event = parseViewerAction(data);
+    if (event) listener(event);
+  });
+}
+
 /**
  * Opens the original PDF of a library book in the standard reading (M3-T01, A-088), with
- * its saved highlights and notes (M3-T03). The PDF still opens when they cannot be read.
+ * its saved highlights and notes (M3-T03), at the saved position or at an annotation
+ * (M3-T04). The PDF still opens when they cannot be read.
  */
 export async function openOriginal(
   record: Pick<BookRecord, "id" | "pdfPath">,
   text: Text,
-  library: Pick<LibraryStorage, "listAnnotations">,
+  library: Pick<LibraryStorage, "listAnnotations" | "readPdfPosition">,
+  opening: Omit<ViewerOpening, "locale"> = {},
 ) {
-  const annotations = await library.listAnnotations(record.id).catch(() => []);
+  const [annotations, saved] = await Promise.all([
+    library.listAnnotations(record.id).catch(() => []),
+    opening.start === undefined && !opening.focusId
+      ? library.readPdfPosition(record.id).catch(() => null)
+      : Promise.resolve(opening.start ?? null),
+  ]);
   const root = document.documentElement;
   const style = getComputedStyle(root);
   return viewer.open(
@@ -362,6 +573,7 @@ export async function openOriginal(
       root.style.colorScheme === "dark",
       annotations,
       root.classList.contains("reduce-effects"),
+      { ...opening, start: saved, locale: root.lang || "pt-BR" },
     ),
   );
 }

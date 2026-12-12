@@ -170,3 +170,40 @@ export function switchRow(
   row.append(copy, input);
   return row;
 }
+
+/** The toast shown now; a new one replaces it and lets it finish (DESIGN §4). */
+let currentToast: { finish(): void } | undefined;
+
+/**
+ * Toast (DESIGN §4): `--tbg` with `--tfg` text and the action in `--hot-1`, above the
+ * bottom bar, gone after 5 s. `expired` runs when it leaves without the action.
+ */
+export function toast(
+  message: string,
+  action?: { label: string; run: () => void },
+  expired?: () => void,
+  timeoutMs = 5000,
+) {
+  currentToast?.finish();
+  const element = node("div", undefined, "toast");
+  element.setAttribute("role", "status");
+  element.append(node("span", message, "toast-text"));
+  let done = false;
+  const end = (undo: boolean) => {
+    if (done) return;
+    done = true;
+    window.clearTimeout(timer);
+    element.remove();
+    if (currentToast === handle) currentToast = undefined;
+    if (undo) action?.run();
+    else expired?.();
+  };
+  if (action) element.append(button(action.label, () => end(true), "toast-action"));
+  const handle = { finish: () => end(false) };
+  currentToast = handle;
+  const timer = window.setTimeout(() => end(false), timeoutMs);
+  // Inside an open modal dialog the toast must sit in the top layer too.
+  const host = Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).at(-1);
+  (host ?? document.body).append(element);
+  return handle;
+}

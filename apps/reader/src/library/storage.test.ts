@@ -144,6 +144,33 @@ describe("local library storage", () => {
     expect(await open().listAnnotations("cd".repeat(32))).toEqual([]);
   });
 
+  it("lists every annotation by last edit and removes one", async () => {
+    const library = open();
+    await library.save(record, book);
+    await library.saveAnnotation(highlight);
+    const edited = { ...note, updatedAt: "2026-12-12T12:00:00.000Z" };
+    await library.saveAnnotation(edited);
+    expect(await open().listAllAnnotations()).toEqual([edited, highlight]);
+    await open().removeAnnotation(edited.id);
+    expect(await open().listAllAnnotations()).toEqual([highlight]);
+    await open().remove(record.id);
+    expect(await open().listAllAnnotations()).toEqual([]);
+  });
+
+  it("keeps the PDF position and its page progress (A-029)", async () => {
+    const library = open();
+    await library.save(record, book);
+    expect(await library.readPdfPosition(record.id)).toBeNull();
+    await library.savePdfPosition(record.id, { page: 3, offset: 0.4 }, 40.4);
+    expect(await open().readPdfPosition(record.id)).toEqual({ page: 3, offset: 0.4 });
+    expect(await open().list()).toMatchObject([{ progress: 40 }]);
+    const reopened = open();
+    await reopened.savePdfPosition(record.id, { page: 5, offset: 2 });
+    expect(await open().readPdfPosition(record.id)).toEqual({ page: 5, offset: 1 });
+    expect(await open().list()).toMatchObject([{ progress: 40 }]);
+    await expect(reopened.savePdfPosition(record.id, { page: -1, offset: 0 })).rejects.toThrow();
+  });
+
   it("rejects an invalid annotation and drops the annotations of a removed book", async () => {
     const library = open();
     await library.save(record, book);

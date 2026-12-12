@@ -1,19 +1,9 @@
 import type { Book } from "@pagepace/schema";
-import {
-  type BookReading,
-  DEFAULT_PASSAGE_KEY,
-  DEFAULT_SPEED_KEY,
-  defaultSettings,
-  parseBookReading,
-} from "../reading/book-reading";
-import { openDynamicReader } from "../reading/dynamic-view";
-import { buildReadingPlan } from "../reading/passages";
-import { openPreparation } from "../reading/preparation-view";
 import { button, node, type Text } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
-import { openOriginal, saveViewerAnnotations } from "./pdf-viewer-android";
+import type { ReadingFlow } from "./reading-flow";
 import type { BookRecord, LibraryStorage } from "./storage";
 
 const failureText = {
@@ -26,9 +16,13 @@ const failureText = {
 
 type BookFailure = ExtractionFailure | "reopen" | "save";
 
-export function mountBooks(library: LibraryStorage, text: Text, changed: () => void) {
+export function mountBooks(
+  library: LibraryStorage,
+  text: Text,
+  changed: () => void,
+  flow: ReadingFlow,
+) {
   let queue: Promise<void> = Promise.resolve();
-  void saveViewerAnnotations(library);
 
   function add(initial: BookRecord, extractNow = false) {
     let record = initial;
@@ -54,7 +48,8 @@ export function mountBooks(library: LibraryStorage, text: Text, changed: () => v
       text("open.standard"),
       () => {
         standard.disabled = true;
-        void openOriginal(record, text, library)
+        void flow
+          .openStandard(record)
           .catch(() => {
             status.textContent = text("card.corrupt");
           })
@@ -68,54 +63,16 @@ export function mountBooks(library: LibraryStorage, text: Text, changed: () => v
     details.append(summary, content);
     cardBody.append(details, retry);
 
-    // The first opening asks "Como você quer ler?"; later ones resume the dynamic
-    // reader at the saved position (TELAS-biblioteca §5, A-029).
-    async function openReading(book: Book) {
-      const defaults = defaultSettings(
-        localStorage.getItem(DEFAULT_SPEED_KEY),
-        localStorage.getItem(DEFAULT_PASSAGE_KEY),
-      );
-      let stored: string | null = null;
-      try {
-        stored = await library.readReading(record.id);
-      } catch {
-        stored = null;
-      }
-      const save = (reading: BookReading, percent: number) => {
-        void library
-          .saveReading(record.id, JSON.stringify(reading), percent)
-          .catch(() => undefined);
-      };
-      const open = (reading: BookReading) =>
-        openDynamicReader(book, record.title, text, {
-          reading,
-          pageCount: record.pageCount,
-          save,
-          closed: changed,
-        });
-      const reading = parseBookReading(stored, defaults);
-      if (reading) {
-        open(reading);
-        return;
-      }
-      openPreparation(text, {
-        title: record.title,
-        plan: buildReadingPlan(book),
-        pageCount: record.pageCount,
-        defaults,
-        start(reading) {
-          save(reading, 0);
-          open(reading);
-        },
-      });
-    }
-
     function showChapters(book: Book) {
       const { toc } = book;
       // The library has no reading entry on the card yet: the expanded entry keeps
       // the provisional "Leitura dinâmica" button (LACUNAS 2026-12-11).
       content.append(
-        button(text("open.dynamic"), () => void openReading(book), "primary book-dynamic"),
+        button(
+          text("open.dynamic"),
+          () => void flow.openDynamic(record, book),
+          "primary book-dynamic",
+        ),
       );
       const heading = document.createElement("h2");
       heading.textContent = text("pdf.menu.toc");

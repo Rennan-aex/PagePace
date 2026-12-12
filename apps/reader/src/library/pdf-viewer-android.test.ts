@@ -3,8 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   androidColor,
   annotationFromViewer,
+  editedAnnotation,
   parseSelectionAction,
+  parseViewerAction,
   parseViewerAnnotation,
+  parseViewerDeletion,
+  parseViewerEdit,
+  parseViewerPosition,
   unrotatedRects,
   viewerOptions,
 } from "./pdf-viewer-android";
@@ -52,7 +57,16 @@ describe("viewerOptions", () => {
         marking: "[hl.marking]",
         newNote: "[note.new]",
         saveNote: "[note.save]",
+        more: "[card.more]",
+        menuDynamic: "[pdf.menu.dynamic]",
+        highlights: "[hl.title]",
+        edit: "[common.edit]",
+        delete: "[common.delete]",
+        undo: "[common.undo]",
+        noteDeleted: "[toast.noteDeleted]",
+        highlightDeleted: "[toast.highlightDeleted]",
       },
+      dynamicAvailable: false,
       colors: { bg: "#abcdef", hot1: "#abcdef", scrim: "#522f3338", yellow: "#abcdef" }, // design-allow: colour conversion fixture
     });
     expect(JSON.parse(options.annotations)).toEqual([
@@ -63,6 +77,8 @@ describe("viewerOptions", () => {
         style: "marker",
         color: "green",
         note: false,
+        createdAt: Date.parse("2026-12-12T10:00:00.000Z"),
+        updatedAt: Date.parse("2026-12-12T10:00:00.000Z"),
       },
       {
         id: "n1",
@@ -71,6 +87,9 @@ describe("viewerOptions", () => {
         style: "marker",
         color: "green",
         note: true,
+        noteText: "Read again.",
+        createdAt: Date.parse("2026-12-12T10:00:00.000Z"),
+        updatedAt: Date.parse("2026-12-12T10:00:00.000Z"),
       },
     ]);
   });
@@ -222,5 +241,83 @@ describe("unrotatedRects", () => {
       expect(result?.right).toBeCloseTo(expected.right);
       expect(result?.bottom).toBeCloseTo(expected.bottom);
     }
+  });
+});
+
+describe("opening the viewer at a place", () => {
+  it("passes the start position, the focused mark and the dynamic menu", () => {
+    const options = viewerOptions(
+      { id: bookId, pdfPath: "pdfs/abc.pdf" },
+      (key) => key,
+      () => "#000000", // design-allow: colour conversion fixture
+      false,
+      [],
+      false,
+      { start: { page: 4, offset: 0.25 }, focusId: "h1", dynamicAvailable: true, locale: "pt-BR" },
+    );
+    expect(options).toMatchObject({
+      start: { page: 4, offset: 0.25 },
+      focusId: "h1",
+      dynamicAvailable: true,
+      locale: "pt-BR",
+    });
+  });
+});
+
+describe("events of the passage balloon and the ⋮ menu", () => {
+  it("applies an edit, keeps the creation date and never moves updatedAt back", () => {
+    const edit = parseViewerEdit({ id: "h1", bookId, style: "half", color: "blue", note: "New." });
+    if (!edit) throw new Error("expected an edit");
+    const edited = editedAnnotation(highlight, edit, new Date("2026-12-13T09:00:00Z"));
+    expect(edited).toMatchObject({
+      id: "h1",
+      style: "half",
+      color: "blue",
+      note: "New.",
+      createdAt: highlight.createdAt,
+      updatedAt: "2026-12-13T09:00:00.000Z",
+    });
+    const plain = parseViewerEdit({
+      id: "h1",
+      bookId,
+      style: "marker",
+      color: "green",
+      note: null,
+    });
+    if (!plain) throw new Error("expected an edit");
+    const back = editedAnnotation({ ...highlight, note: "Old." }, plain, new Date("2020-01-01"));
+    expect(back.note).toBeUndefined();
+    expect(back.updatedAt).toBe(highlight.createdAt);
+  });
+
+  it("drops malformed edits", () => {
+    const edit = { id: "h1", bookId, style: "half", color: "blue", note: "x" };
+    for (const bad of [
+      { ...edit, id: "" },
+      { ...edit, style: "strike" },
+      { ...edit, color: "red" },
+      { ...edit, note: "   " },
+      null,
+    ]) {
+      expect(parseViewerEdit(bad)).toBeUndefined();
+    }
+  });
+
+  it("reads menu actions, positions and deletions", () => {
+    expect(parseViewerAction({ action: "highlights", bookId, page: 0 })).toEqual({
+      action: "highlights",
+      bookId,
+      page: 0,
+    });
+    expect(parseViewerAction({ action: "dynamicHere", bookId, page: 7 })?.page).toBe(7);
+    expect(parseViewerAction({ action: "print", bookId, page: 0 })).toBeUndefined();
+    expect(parseViewerAction({ action: "highlights", bookId, page: -1 })).toBeUndefined();
+    expect(parseViewerPosition({ bookId, page: 3, offset: 1.4 })).toEqual({
+      bookId,
+      position: { page: 3, offset: 1 },
+    });
+    expect(parseViewerPosition({ bookId, page: 1.5, offset: 0 })).toBeUndefined();
+    expect(parseViewerDeletion({ id: "n1", bookId })).toEqual({ id: "n1", bookId });
+    expect(parseViewerDeletion({ id: "", bookId })).toBeUndefined();
   });
 });

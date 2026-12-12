@@ -237,6 +237,13 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `notes.thisWeek` | Esta semana | This week |
 | `notes.older` | Mais antigas | Older |
 | `notes.results` | {n} resultados | {n} results |
+| `notes.resultOne` | 1 resultado | 1 result |
+| `notes.notes` | {n} notas | {n} notes |
+| `notes.noteOne` | 1 nota | 1 note |
+| `notes.books` | {n} livros | {n} books |
+| `notes.bookOne` | 1 livro | 1 book |
+| `notes.clear` | Limpar busca | Clear search |
+| `notes.noResult` | Nenhuma nota encontrada | No notes found |
 | `notes.empty.title` | Sem notas ainda | No notes yet |
 | `notes.empty.hint` | Selecione um trecho no PDF e toque em Nota para guardar o que você pensou. | Select a passage in the PDF and tap Note to keep what you thought. |
 | `notes.context` | {book} · pág. {n} | {book} · p. {n} |
@@ -246,6 +253,11 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `hl.empty.body` | Você ainda não destacou nada neste livro. | You haven't highlighted anything in this book yet. |
 | `hl.on` | Destacado em {date} · {time} | Highlighted {date} · {time} |
 | `hl.page` | Pág. {n} | p. {n} |
+| `hl.pageShort` | p. {n} | p. {n} |
+| `hl.count` | {n} destaques | {n} highlights |
+| `hl.countOne` | 1 destaque | 1 highlight |
+| `hl.noResult` | Nenhum destaque encontrado | No highlights found |
+| `hl.hasNote` | Com nota | With a note |
 | **Configurações e Sobre** | | |
 | `set.title` | Configurações | Settings |
 | `set.kicker` | Ajustes gerais | General settings |
@@ -256,6 +268,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `set.defaultSpeed` | Velocidade padrão | Default speed |
 | `set.countdown` | Contagem ao ler um trecho | Countdown for selected passages |
 | `set.countdown.none` | Sem | None |
+| `set.countdown.seconds` | {n} s | {n} s |
 | `set.countdown.body` | Tempo de espera antes de começar, quando você usa Dinâmico em um trecho selecionado do PDF. | Wait time before starting when you use Dynamic on a selected passage of the PDF. |
 | `set.askTitle` | Perguntar o título ao importar | Ask for the title when importing |
 | `set.reduce` | Reduzir efeitos | Reduce effects |

@@ -58,7 +58,8 @@ export function selectionPlan(
     while (next < words.length && (words[next] as ReadingWord).start < span.end) next += 1;
     if (next > first) sentences.push({ kind: "sentence", startWord: first, endWord: next });
   }
-  if (next < words.length) sentences.push({ kind: "sentence", startWord: next, endWord: words.length });
+  if (next < words.length)
+    sentences.push({ kind: "sentence", startWord: next, endWord: words.length });
   const whole = (kind: Passage["kind"]): Passage[] =>
     words.length ? [{ kind, startWord: 0, endWord: words.length }] : [];
   return {
@@ -101,7 +102,9 @@ export function locateSelection(plan: ReadingPlan, page: number, text: string): 
   const candidates = plan.words
     .map((word, index) => ({ word, index }))
     .filter(({ word }) => Math.abs(word.page - page) <= 1)
-    .sort((a, b) => Math.abs(a.word.page - page) - Math.abs(b.word.page - page) || a.index - b.index);
+    .sort(
+      (a, b) => Math.abs(a.word.page - page) - Math.abs(b.word.page - page) || a.index - b.index,
+    );
   for (const { index } of candidates) {
     const matches = wanted.every(
       (part, offset) => comparable(plan.words[index + offset]?.text ?? "") === part,

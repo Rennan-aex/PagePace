@@ -1997,15 +1997,7 @@ input.settings-switch:checked {
 
 /* "Voltar ao PDF" at the end of a selected passage: only the arrow (TELAS-leitor-dinamico §5). */
 .dyn-return .dyn-play-icon {
-  clip-path: polygon(
-    10% 50%,
-    45% 15%,
-    45% 40%,
-    90% 40%,
-    90% 60%,
-    45% 60%,
-    45% 85%
-  );
+  clip-path: polygon(10% 50%, 45% 15%, 45% 40%, 90% 40%, 90% 60%, 45% 60%, 45% 85%);
 }
 
 .dyn-countdown {
@@ -2280,4 +2272,382 @@ dialog.dyn-settings {
 .dyn-settings h2:focus,
 .skip-dialog h2:focus {
   outline: none;
+}
+
+/* Toast (DESIGN §4): above the bottom bar, gone after 5 s. */
+.toast {
+  position: fixed;
+  z-index: 3;
+  inset: auto var(--s5) calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 92px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  max-inline-size: 34rem;
+  min-block-size: 52px;
+  margin-inline: auto;
+  padding: var(--s1) var(--s2) var(--s1) var(--s4);
+  border-radius: var(--r-card);
+  background: var(--tbg);
+  color: var(--tfg);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.toast-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast .toast-action {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--hot-1);
+  font-weight: 700;
+}
+
+/* M3-T04: highlight colours as classes (tokens --hl-*). */
+.hl-yellow {
+  --hl: var(--hl-yellow);
+}
+
+.hl-orange {
+  --hl: var(--hl-orange);
+}
+
+.hl-green {
+  --hl: var(--hl-green);
+}
+
+.hl-blue {
+  --hl: var(--hl-blue);
+}
+
+.hl-pink {
+  --hl: var(--hl-pink);
+}
+
+.danger-outline {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+/* Notes tab and the book's Highlights screen (TELAS-notas-config §§1-2, frames 28-35). */
+.notes-search {
+  margin-block: var(--s4) var(--s3);
+}
+
+.notes-carousel {
+  display: flex;
+  gap: var(--s3);
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--s1));
+  padding: var(--s1) var(--s1) var(--s3);
+  scrollbar-width: none;
+}
+
+.notes-book {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: var(--s1);
+  inline-size: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.notes-book small {
+  overflow: hidden;
+  inline-size: 100%;
+  font-size: 0.6875rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notes-book[aria-pressed="true"] {
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.notes-cover {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--s1);
+  background: var(--page);
+  color: var(--on-paper);
+}
+
+.notes-cover svg {
+  inline-size: 55%;
+  block-size: 55%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.notes-cover-large {
+  inline-size: 56px;
+  block-size: 78px;
+}
+
+.notes-book[aria-pressed="true"] .notes-cover {
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
+}
+
+.notes-cover-small {
+  flex: none;
+  inline-size: 32px;
+  block-size: 44px;
+}
+
+.notes-sheet {
+  display: grid;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.notes-group {
+  margin: 0;
+  padding: var(--s3) var(--s3) var(--s1);
+  color: var(--ink2);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.notes-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-block-size: 60px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: start;
+}
+
+.notes-group + .notes-row,
+.notes-sheet > .notes-row:first-child {
+  border-block-start: 0;
+}
+
+.notes-row-text {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  gap: 2px;
+}
+
+.notes-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notes-title {
+  font-weight: 600;
+}
+
+.notes-text {
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
+.notes-quote,
+.highlights-quote {
+  font-family: var(--f-read);
+  font-style: italic;
+}
+
+.notes-chip {
+  flex: none;
+  align-self: stretch;
+  inline-size: 4px;
+  min-block-size: 40px;
+  border-radius: 2px;
+  background: var(--hl);
+}
+
+.search-mark {
+  border-radius: 2px;
+  background: var(--hl-yellow);
+  color: var(--on-paper);
+}
+
+.notes-no-result {
+  margin: var(--s5) 0;
+  color: var(--ink2);
+  text-align: center;
+}
+
+.notes-empty {
+  margin-block-start: var(--s6);
+}
+
+.highlights-screen {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--s4)) var(--s4)
+    calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--s5));
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.highlights-screen > * {
+  max-inline-size: 36rem;
+  margin-inline: auto;
+}
+
+.highlights-titles {
+  min-inline-size: 0;
+}
+
+.highlights-titles h1 {
+  font-size: 1.625rem;
+}
+
+.highlights-quote {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  min-inline-size: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.highlights-page {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--ink2);
+  font-size: 0.8125rem;
+}
+
+.highlights-page svg {
+  inline-size: 14px;
+  block-size: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Note / highlight dialog (frames 31 and 35). */
+.annotation-dialog .dialog-body {
+  position: relative;
+}
+
+.annotation-close {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--s2));
+  inset-inline-end: calc(-1 * var(--s2));
+  border: 0;
+  background: none;
+}
+
+.annotation-close svg {
+  inline-size: var(--s5);
+  block-size: var(--s5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.annotation-context,
+.annotation-label {
+  margin: 0;
+  padding-inline-end: var(--tap);
+  color: var(--ink2);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.annotation-quote {
+  margin: 0;
+  padding-inline-start: var(--s3);
+  border-inline-start: 3px solid var(--amber);
+  font-family: var(--f-read);
+  font-style: italic;
+}
+
+.annotation-note {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 112px;
+  padding: var(--s3);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-field);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.annotation-dates {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 0.75rem;
+}
+
+.annotation-colors {
+  display: flex;
+  gap: var(--s3);
+}
+
+.annotation-color {
+  inline-size: var(--tap);
+  min-inline-size: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.annotation-color::before {
+  content: "";
+  display: block;
+  inline-size: 34px;
+  block-size: 34px;
+  margin: auto;
+  border: 1px solid var(--swatch-outline);
+  border-radius: 50%;
+  background: var(--hl);
+}
+
+.annotation-color[aria-checked="true"]::before {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.annotation-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s2);
 }

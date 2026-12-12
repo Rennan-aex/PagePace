@@ -3,6 +3,7 @@ import { button, icon, node, type Text } from "../ui";
 import { openAndroidLibrary } from "./android";
 import { mountCatalog } from "./catalog-view";
 import { type CopiedPdf, registerCopiedPdf } from "./import";
+import { createReadingFlow } from "./reading-flow";
 
 interface PdfImportPlugin {
   addListener(event: "sourcesAvailable", listener: () => void): Promise<PluginListenerHandle>;
@@ -41,14 +42,29 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
     return result;
   }
 
-  const catalog = mountCatalog(section, pick, library, text, async (id) => {
-    await catalog.settled(id);
-    try {
-      await withFiles(() => library.remove(id));
-    } finally {
-      await catalog.refresh();
-    }
-  });
+  // Progress and annotations change while the PDF viewer or the dynamic reader is open.
+  let mounted: { refresh(): Promise<void> } | undefined;
+  const flow = createReadingFlow(
+    library,
+    text,
+    () => void mounted?.refresh().catch(() => undefined),
+  );
+  const catalog = mountCatalog(
+    section,
+    pick,
+    library,
+    text,
+    async (id) => {
+      await catalog.settled(id);
+      try {
+        await withFiles(() => library.remove(id));
+      } finally {
+        await catalog.refresh();
+      }
+    },
+    flow,
+  );
+  mounted = catalog;
   const { feedback } = catalog;
   let duplicateId: string | undefined;
   const openDuplicate = button(text("common.open"), () => {
@@ -179,5 +195,5 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
   });
   main.append(section);
   void drain();
-  return catalog;
+  return { ...catalog, flow, library };
 }

@@ -10,6 +10,12 @@ import {
 } from "./reading/book-reading";
 import { passageOptions } from "./reading/preparation-view";
 import { segmented, settingsHint, speedField } from "./reading/reading-settings-view";
+import {
+  PASSAGE_COUNTDOWN_KEY,
+  PASSAGE_COUNTDOWNS,
+  type PassageCountdown,
+  passageCountdownFrom,
+} from "./reading/selection";
 import { button, icon, modal, node, switchRow, vectorIcon } from "./ui";
 import "./style.css";
 
@@ -240,15 +246,33 @@ async function start(container: HTMLElement) {
   const home = node("div");
   const settings = node("section", undefined, "settings");
   settings.hidden = true;
-  container.append(home, settings);
+  // Notes tab (TELAS-notas-config §1): filled once the library opens on Android.
+  const notes = node("section", undefined, "settings notes");
+  notes.hidden = true;
+  container.append(home, notes, settings);
   if (localStorage.getItem("pagepace.onboarded") !== "true") await firstUse(home);
   const ask = () => localStorage.getItem("pagepace.askTitle") !== "false";
   let tags: ((host: HTMLElement) => Promise<void>) | undefined;
   let tagCount = () => 0;
+  let refreshNotes: (() => Promise<void>) | undefined;
   if (Capacitor.getPlatform() === "android") {
     try {
-      const { mountPdfImport } = await import("./library/import-android");
-      ({ manageTags: tags, tagCount } = await mountPdfImport(home, text, ask));
+      const [{ mountPdfImport }, { mountNotes }] = await Promise.all([
+        import("./library/import-android"),
+        import("./notes/notes-view"),
+      ]);
+      const mounted = await mountPdfImport(home, text, ask);
+      ({ manageTags: tags, tagCount } = mounted);
+      const view = mountNotes(notes, {
+        library: mounted.library,
+        text,
+        goTo: (annotation) => void mounted.flow.goTo(annotation),
+        changed: () => void mounted.refresh().catch(() => undefined),
+      });
+      refreshNotes = view.refresh;
+      mounted.flow.subscribe(() => {
+        if (!notes.hidden) void view.refresh().catch(() => undefined);
+      });
     } catch (error) {
       console.error("Could not open local library", error);
       home.append(node("p", text("catalog.openFailed")));
@@ -374,7 +398,33 @@ async function start(container: HTMLElement) {
     );
     dialog.showModal();
   });
+  // Wait before Dinâmico reads a passage selected in the PDF (TELAS-notas-config §2, A-028).
+  const countdownLabel = (value: PassageCountdown) =>
+    value === 0
+      ? text("set.countdown.none")
+      : text("set.countdown.seconds").replace("{n}", number.format(value));
+  const countdownRow = linkRow(text("set.countdown"), () => {
+    const { dialog, body } = choiceDialog(text("set.countdown"));
+    const choice = segmented(
+      text("set.countdown"),
+      PASSAGE_COUNTDOWNS.map((value) => ({ value: String(value), label: countdownLabel(value) })),
+      String(passageCountdownFrom(localStorage.getItem(PASSAGE_COUNTDOWN_KEY))),
+      (value) => {
+        localStorage.setItem(PASSAGE_COUNTDOWN_KEY, value);
+        showReadingDefaults();
+      },
+    );
+    body.append(
+      choice.group,
+      settingsHint(text("set.countdown.body")),
+      button(text("common.done"), () => dialog.close()),
+    );
+    dialog.showModal();
+  });
   function showReadingDefaults() {
+    countdownRow.value.textContent = countdownLabel(
+      passageCountdownFrom(localStorage.getItem(PASSAGE_COUNTDOWN_KEY)),
+    );
     const defaults = readingDefaults();
     speedRow.value.textContent = text("speed.short").replace(
       "{n}",
@@ -404,6 +454,7 @@ async function start(container: HTMLElement) {
       text("set.group.reading"),
       speedRow.row,
       passageRow.row,
+      countdownRow.row,
       focusRow,
     ),
     ...settingsGroup(
@@ -433,10 +484,10 @@ async function start(container: HTMLElement) {
   );
 
   const nav = node("nav", undefined, "app-nav");
-  const homeTab = button(text("nav.home"), () => show(false));
-  const notesTab = button(text("nav.notes"));
-  notesTab.disabled = true;
-  const settingsTab = button(text("nav.settings"), () => show(true));
+  const homeTab = button(text("nav.home"), () => show("home"));
+  const notesTab = button(text("nav.notes"), () => show("notes"));
+  notesTab.disabled = !refreshNotes;
+  const settingsTab = button(text("nav.settings"), () => show("settings"));
   const tabArtwork = [
     [homeTab, "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],
     [
@@ -453,20 +504,23 @@ async function start(container: HTMLElement) {
     glyph.append(vectorIcon(path));
     tab.prepend(glyph);
   }
-  function show(openSettings: boolean) {
-    if (openSettings) {
+  function show(screen: "home" | "notes" | "settings") {
+    if (screen === "settings") {
       showTagCount();
       focusSwitch.checked = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
     }
-    home.hidden = openSettings;
-    settings.hidden = !openSettings;
+    if (screen === "notes") void refreshNotes?.().catch(() => undefined);
+    home.hidden = screen !== "home";
+    notes.hidden = screen !== "notes";
+    settings.hidden = screen !== "settings";
     tagScreen.hidden = true;
-    homeTab.setAttribute("aria-pressed", String(!openSettings));
-    settingsTab.setAttribute("aria-pressed", String(openSettings));
+    homeTab.setAttribute("aria-pressed", String(screen === "home"));
+    notesTab.setAttribute("aria-pressed", String(screen === "notes"));
+    settingsTab.setAttribute("aria-pressed", String(screen === "settings"));
   }
   nav.append(homeTab, notesTab, settingsTab);
   container.append(nav);
-  show(false);
+  show("home");
 }
 
 void start(main);

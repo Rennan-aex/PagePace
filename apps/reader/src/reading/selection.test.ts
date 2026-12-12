@@ -41,7 +41,12 @@ const book: Book = {
 const plan = buildReadingPlan(book);
 const reading: BookReading = {
   mode: "dynamic",
-  settings: { speedWpm: 300, passageKind: "sentence", letterSize: "medium", continueAtChunkEnd: false },
+  settings: {
+    speedWpm: 300,
+    passageKind: "sentence",
+    letterSize: "medium",
+    continueAtChunkEnd: false,
+  },
   skippedPages: [],
   wordId: "p0:2",
 };

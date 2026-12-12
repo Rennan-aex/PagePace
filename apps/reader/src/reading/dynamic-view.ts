@@ -53,6 +53,7 @@ import {
   speedField,
 } from "./reading-settings-view";
 import { wordDurations, wordWeights } from "./rhythm";
+import { firstWordAtPage } from "./selection";
 
 export interface DynamicReaderOptions {
   /** Saved state of the book; without it the global defaults apply. */
@@ -61,8 +62,15 @@ export interface DynamicReaderOptions {
   pageCount?: number;
   /** Overrides the global resume preference (a restart keeps the exact word). */
   resumeAt?: ResumeAt;
-  /** Called on every pause, end and exit with the state to keep. */
-  save?: (reading: BookReading, progress: number) => void;
+  /**
+   * Called on every pause, end and exit with the state to keep and the PDF page (from 0)
+   * of the current word, so the standard reading opens at the same page (A-029).
+   */
+  save?: (reading: BookReading, progress: number, page: number | null) => void;
+  /** Opens at the first word of this PDF page (from 0): "Ler em dinâmico daqui" (A-029). */
+  startPage?: number;
+  /** Opens at this word of the whole book: ⏭ after a selected passage (A-028). */
+  startWord?: number;
   /** Called after the reader leaves the screen (the library refreshes its progress). */
   closed?: () => void;
   presence?: ReadingPresence;
@@ -162,9 +170,17 @@ export function openDynamicReader(
   const presence = options.presence ?? devicePresence();
   let focusLetter = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
   const resumeAt = options.resumeAt ?? resumeAtFrom(localStorage.getItem(RESUME_AT_KEY));
+  // A start page or word wins over the saved word and keeps the exact word.
+  const startWordId =
+    options.startWord !== undefined
+      ? (fullPlan.words[Math.min(options.startWord, fullPlan.words.length - 1)]?.id ?? null)
+      : options.startPage !== undefined
+        ? (fullPlan.words[firstWordAtPage(fullPlan, options.startPage)]?.id ?? null)
+        : (options.reading?.wordId ?? null);
+  const pinned = options.startWord !== undefined || options.startPage !== undefined;
   const startPosition = selection
     ? 0
-    : resumePosition(fullPlan, session, passages, options.reading?.wordId ?? null, resumeAt);
+    : resumePosition(fullPlan, session, passages, startWordId, pinned ? "word" : resumeAt);
   const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let pauseMode = options.pauseMode ?? pauseModeFrom(localStorage.getItem(PAUSE_MODE_KEY));
 
@@ -368,7 +384,11 @@ export function openDynamicReader(
     if (!opened) lastSaved = key;
     if (key === lastSaved && !(finished && opened)) return;
     lastSaved = key;
-    options.save(reading, readingProgress(plan, position, pageCount, finished));
+    options.save(
+      reading,
+      readingProgress(plan, position, pageCount, finished),
+      plan.words[position]?.page ?? null,
+    );
   }
 
   function paintContext(position: number, current: Passage) {
@@ -565,8 +585,15 @@ export function openDynamicReader(
     const progress = readingProgress(plan, playback.snapshot.position, pageCount, false);
     close();
     // The new session opens without saving, so its settings are kept here.
-    options.save?.(reading, progress);
-    const { speedWpm: _s, passageKind: _p, continueAtChunkEnd: _c, ...rest } = options;
+    options.save?.(reading, progress, plan.words[playback.snapshot.position]?.page ?? null);
+    const {
+      speedWpm: _s,
+      passageKind: _p,
+      continueAtChunkEnd: _c,
+      startPage: _page,
+      startWord: _word,
+      ...rest
+    } = options;
     const next = openDynamicReader(book, title, text, { ...rest, reading, resumeAt: "word" });
     next.focusSettings();
   }

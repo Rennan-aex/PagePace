@@ -1,0 +1,225 @@
+// M3-T04: how a book moves between the standard reading (Kotlin PDF viewer), the dynamic
+// reader, a selected passage and the Highlights screen, keeping one reading point (A-029).
+import type { Annotation, Book } from "@pagepace/schema";
+import { openHighlights } from "../notes/highlights-view";
+import {
+  type BookReading,
+  DEFAULT_PASSAGE_KEY,
+  DEFAULT_SPEED_KEY,
+  defaultSettings,
+  parseBookReading,
+} from "../reading/book-reading";
+import { openDynamicReader } from "../reading/dynamic-view";
+import { buildReadingPlan, segmentLang } from "../reading/passages";
+import { openPreparation } from "../reading/preparation-view";
+import {
+  locateSelection,
+  PASSAGE_COUNTDOWN_KEY,
+  pageProgress,
+  passageCountdownFrom,
+  readingAtPage,
+  selectionPlan,
+} from "../reading/selection";
+import type { Text } from "../ui";
+import {
+  onSelectionAction,
+  onViewerAction,
+  onViewerPosition,
+  openOriginal,
+  type PdfSelectionAction,
+  saveViewerAnnotations,
+  syncViewerChanges,
+  type ViewerOpening,
+} from "./pdf-viewer-android";
+import type { BookRecord, LibraryStorage } from "./storage";
+
+export type ReadingFlow = ReturnType<typeof createReadingFlow>;
+
+/** Where the dynamic reading of a book starts. */
+type DynamicStart = { page: number } | { word: number } | undefined;
+
+export function createReadingFlow(library: LibraryStorage, text: Text, changed: () => void) {
+  const listeners = new Set<() => void>();
+  function notify() {
+    changed();
+    for (const listener of listeners) listener();
+  }
+
+  function defaults() {
+    return defaultSettings(
+      localStorage.getItem(DEFAULT_SPEED_KEY),
+      localStorage.getItem(DEFAULT_PASSAGE_KEY),
+    );
+  }
+
+  async function storedReading(id: string): Promise<BookReading | null> {
+    const stored = await library.readReading(id).catch(() => null);
+    return parseBookReading(stored, defaults());
+  }
+
+  async function record(id: string): Promise<BookRecord | undefined> {
+    const books = await library.list().catch(() => []);
+    return books.find((book) => book.id === id);
+  }
+
+  async function bookOf(id: string): Promise<Book | null> {
+    const saved = await library.read(id).catch(() => null);
+    return saved?.book ?? null;
+  }
+
+  /** The standard reading, at the saved position, at a page or at an annotation. */
+  function openStandard(target: BookRecord, opening: Omit<ViewerOpening, "locale"> = {}) {
+    return openOriginal(target, text, library, {
+      dynamicAvailable: target.pageCount > 0,
+      ...opening,
+    });
+  }
+
+  /**
+   * The dynamic reading of a book. The first opening asks "Como você quer ler?"; later
+   * ones resume at the saved word, or start at a page or word of a mode switch (A-029).
+   */
+  async function openDynamic(target: BookRecord, book: Book, start?: DynamicStart) {
+    const reading = await storedReading(target.id);
+    const save = (next: BookReading, percent: number, page: number | null) => {
+      void library.saveReading(target.id, JSON.stringify(next), percent).catch(() => undefined);
+      // The standard reading follows the page of the dynamic one (A-029).
+      if (page === null) return;
+      void library
+        .readPdfPosition(target.id)
+        .then((saved) =>
+          saved?.page === page
+            ? undefined
+            : library.savePdfPosition(target.id, { page, offset: 0 }),
+        )
+        .catch(() => undefined);
+    };
+    const open = (state: BookReading, at: DynamicStart) =>
+      openDynamicReader(book, target.title, text, {
+        reading: state,
+        pageCount: target.pageCount,
+        save,
+        closed: notify,
+        ...(at && "page" in at ? { startPage: at.page } : {}),
+        ...(at && "word" in at ? { startWord: at.word } : {}),
+      });
+    if (reading) {
+      open(reading, start);
+      return;
+    }
+    if (start) {
+      // A mode switch keeps the point, so it skips the first-opening dialog.
+      const first: BookReading = {
+        mode: "dynamic",
+        settings: defaults(),
+        skippedPages: [],
+        wordId: null,
+      };
+      open(first, start);
+      return;
+    }
+    openPreparation(text, {
+      title: target.title,
+      plan: buildReadingPlan(book),
+      pageCount: target.pageCount,
+      defaults: defaults(),
+      start(next) {
+        save(next, 0, null);
+        open(next, undefined);
+      },
+    });
+  }
+
+  /** Dinâmico on a selection: only the passage, then back to the PDF (A-028). */
+  async function openSelection(selection: PdfSelectionAction, bookId: string) {
+    const target = await record(bookId);
+    if (!target) return;
+    const [book, reading] = await Promise.all([bookOf(bookId), storedReading(bookId)]);
+    const page = selection.page - 1;
+    const lang = book ? segmentLang(book) : document.documentElement.lang === "en" ? "en" : "pt";
+    const plan = selectionPlan(selection.text, lang, page, bookId);
+    if (plan.words.length === 0) return;
+    openDynamicReader(book, target.title, text, {
+      reading: reading ?? { mode: "dynamic", settings: defaults(), skippedPages: [], wordId: null },
+      pageCount: target.pageCount,
+      selection: {
+        plan,
+        countdownSeconds: passageCountdownFrom(localStorage.getItem(PASSAGE_COUNTDOWN_KEY)),
+        backToPdf: () => void openStandard(target).catch(() => undefined),
+        ...(book
+          ? {
+              continueInBook() {
+                const full = buildReadingPlan(book);
+                const word = locateSelection(full, page, selection.text) + plan.words.length;
+                void openDynamic(target, book, { word: Math.min(word, full.words.length - 1) });
+              },
+            }
+          : {}),
+      },
+    });
+  }
+
+  async function showHighlights(target: BookRecord) {
+    await openHighlights(target, {
+      library,
+      text,
+      goTo: (annotation) => void goTo(annotation),
+      changed: notify,
+    });
+  }
+
+  /** "Ir para o trecho": the PDF centred on the annotation, which flashes once (A-019). */
+  async function goTo(annotation: Annotation) {
+    const target = await record(annotation.bookId);
+    if (target) await openStandard(target, { focusId: annotation.id }).catch(() => undefined);
+  }
+
+  // The viewer runs in another process: its events reach the app through the plugin.
+  void saveViewerAnnotations(library);
+  void syncViewerChanges(library, notify);
+  void onViewerPosition((bookId, position) => {
+    void (async () => {
+      const target = await record(bookId);
+      if (!target) return;
+      const progress = pageProgress(position.page, target.pageCount);
+      await library.savePdfPosition(bookId, position, progress);
+      // The dynamic reading follows the page of the standard one (A-029).
+      const reading = await storedReading(bookId);
+      const book = reading ? await bookOf(bookId) : null;
+      if (reading && book) {
+        const next = readingAtPage(reading, buildReadingPlan(book), position.page);
+        if (next !== reading) await library.saveReading(bookId, JSON.stringify(next), progress);
+      }
+      notify();
+    })().catch(() => undefined);
+  });
+  void onSelectionAction((selection) => {
+    if (selection.action === "dynamic" && selection.bookId) {
+      void openSelection(selection, selection.bookId);
+    }
+  });
+  void onViewerAction((event) => {
+    void (async () => {
+      const target = await record(event.bookId);
+      if (!target) return;
+      if (event.action === "highlights") {
+        await showHighlights(target);
+        return;
+      }
+      const book = await bookOf(event.bookId);
+      if (book) await openDynamic(target, book, { page: event.page });
+    })().catch(() => undefined);
+  });
+
+  return {
+    openStandard,
+    openDynamic,
+    showHighlights,
+    goTo,
+    /** Runs after every change of annotations or reading point. */
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
