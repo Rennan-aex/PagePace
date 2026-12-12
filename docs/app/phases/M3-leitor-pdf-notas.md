@@ -28,7 +28,7 @@
 - **Testes:** Testes de conversão com rotação/zoom e checklist manual com alças, barra e Voltar.
 
 ### M3-T03 · Contrato e salvamento de anotações
-- **Status:** `todo`
+- **Status:** `done` (A-090, ADR-117)
 - **Requisitos:** A-014, A-019; perguntas 8–9.
 - **Objetivo:** Gravar destaque e nota com âncora estável no PDF.
 - **Entradas / dependências:** M3-T02; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §§2–3; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§1–2. Aplicar [DESIGN.md](../DESIGN.md).

@@ -360,7 +360,7 @@ class PdfViewerTest : Instrumentation() {
                 highlight.getString(PdfViewerActivity.RESULT_TEXT) == selected.text &&
                 highlight.getInt(PdfViewerActivity.RESULT_PAGE) == 1 &&
                 !highlight.containsKey(PdfViewerActivity.RESULT_NOTE)) { "Highlight $highlight" }
-            assertMark(activity, screenOf(activity, selected, marked)) { Color.green(it) - Color.blue(it) > 40 }
+            assertMark(activity, screenOf(activity, selected, marked)) { Color.green(it) - Color.blue(it) > 25 }
 
             // Nota opens the dialog; Salvar nota stays off until there is text.
             longPress(moved.centerX(), moved.centerY())

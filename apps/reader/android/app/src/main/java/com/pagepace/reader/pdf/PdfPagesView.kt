@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Matrix
@@ -135,7 +136,10 @@ internal class PdfPagesView(
             field = value
             invalidate()
         }
-    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    // Multiply keeps the printed text dark under the colour, like a real marker pen.
+    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        if (Build.VERSION.SDK_INT >= 29) blendMode = BlendMode.MULTIPLY
+    }
     private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = paperInk
         style = Paint.Style.STROKE
@@ -731,7 +735,8 @@ internal class PdfPagesView(
 
     /**
      * TELAS-leitor-pdf §2: underline, lower half or full marker in the `--hl-*` colour, as
-     * in the prototype (60% marker, 80% half). A note adds a dotted line in the page ink.
+     * in the prototype (60% marker, 80% half), multiplied over the page so the text stays
+     * readable (LACUNAS 2026-12-12). A note adds a dotted line in the page ink.
      */
     private fun drawMark(
         canvas: Canvas,

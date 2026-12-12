@@ -1,11 +1,11 @@
-# Esquema (contrato) v1.2.0
+# Esquema (contrato) v1.3.0
 
-> **Status:** **`1.2.0`** — fechado em `1.0.0` pela E1-T01 (2026-10-05), ampliado pela E1-T03 (`source.ocrTextLayer`, 2026-10-05) e pela E4-T04 (`source.title`/`author`/`lang`, 2026-10-15, ver changelog). A fonte de verdade em código é `packages/schema` (tipos TypeScript + validadores de runtime com `zod` — `parseRawDocument`, `parseBook`, `parseOverlay`, `parseAnchor`); este documento explica a intenção. Qualquer mudança segue as regras de versionamento abaixo.
+> **Status:** **`1.3.0`** — fechado em `1.0.0` pela E1-T01 (2026-10-05), ampliado pela E1-T03 (`source.ocrTextLayer`, 2026-10-05), pela E4-T04 (`source.title`/`author`/`lang`, 2026-10-15) e pela M3-T03 do app (`Annotation`, 2026-12-12, ver changelog). A fonte de verdade em código é `packages/schema` (tipos TypeScript + validadores de runtime com `zod` — `parseRawDocument`, `parseBook`, `parseOverlay`, `parseAnchor`); este documento explica a intenção. Qualquer mudança segue as regras de versionamento abaixo.
 
 ## Versionamento
 `MAJOR.MINOR.PATCH` em `SCHEMA_VERSION`.
 - **PATCH:** esclarecimento/doc, sem mudar tipos.
-- **MINOR:** campo opcional novo ou tipo de bloco novo (consumidores antigos continuam funcionando).
+- **MINOR:** campo opcional novo ou tipo de bloco novo (consumidores antigos continuam funcionando). Documentos de uma MINOR anterior da mesma MAJOR continuam válidos (`isReadableSchemaVersion`, ADR-117).
 - **MAJOR:** mudança incompatível; exige função de migração `migrate(vN → vN+1)` e teste.
 Toda mudança: entrada no changelog abaixo, `DECISIONS.md`, tag `schema-vX.Y.Z`.
 
@@ -131,6 +131,22 @@ type CorrectionOp = { id: string; createdAt: string; target: Anchor } & (
 ```
 `applyOverlay(book, overlay) → { book, unapplied: CorrectionOp[] }`: operações que não reancoram vão para `unapplied` (mostradas ao usuário, nunca descartadas em silêncio). **Implementado na E7-T02** (`packages/schema/src/apply.ts`, ADR-072): reancoragem por id + citação nos offsets gravados e, se o id sumir ou o texto mudar, busca **única** da citação com prefixo/suffix em todo o livro (zero ou vários achados = `unapplied`); offsets internos das operações deslocam pelo delta da reancoragem; `split_at` cria id `<id>#<n>` determinístico; `merge_with_next` mantém o id/tipo do primeiro bloco e retargeta toc/noteRef/âncora; `edit_text` substiti a faixa com texto simples e marca o bloco como confiança 1 sem flags (verdade do usuário); `delete_block` nunca remove o último bloco e limpa ponteiros órfãos; `set_style` liga/desliga flags por faixa; overlay de outro `bookId` inteiro vai para `unapplied`.
 
+## 5. `Annotation` (destaque ou nota no PDF original, A-019)
+```ts
+interface Annotation {
+  id: string; bookId: string;              // bookId = sha256 do PDF
+  page: number;                            // base 0
+  rects: { left: number; top: number; right: number; bottom: number }[]; // frações 0..1 da página, topo-esquerdo
+  quote: string;                           // texto selecionado
+  style: "underline" | "half" | "marker";
+  color: "yellow" | "orange" | "green" | "blue" | "pink";   // --hl-*
+  note?: string;                           // presente = nota (destaque + sublinhado pontilhado)
+  anchor?: Anchor;                         // posição no texto extraído, quando conhecida
+  createdAt: string; updatedAt: string;    // ISO-8601 com fuso, edição ≥ criação
+}
+```
+Guardada pelo app (SQLite, A-031); `parseAnnotation` valida. A seleção é de uma página só (TELAS-leitor-pdf §2).
+
 ## Changelog
 - `0.0.0`: placeholder do pacote.
 - `0.1.0-draft`: rascunho inicial (E1-T01 o transforma em `1.0.0`).
@@ -138,3 +154,4 @@ type CorrectionOp = { id: string; createdAt: string; target: Anchor } & (
 - `1.0.0` (2026-10-05, E1-T01): contrato fechado em código. `structTree?: unknown` → **`tagHints?: TagHints`** (a árvore crua não é persistida — ADR-025). Validação de runtime com `zod` (ADR-024): objetos estritos (chaves desconhecidas rejeitadas), `confidence`/`avgConfidence` em 0..1, `blocks` e `runs` não vazios, `heading` exige `level`, `origin.pageTo >= pageFrom`, `Anchor.end >= start`, `CorrectionOp` como união discriminada por `op`, `createdAt` ISO-8601 com fuso. Fixtures válidas e inválidas em `packages/schema/src/fixtures.ts`.
 - `1.1.0` (2026-10-05, E1-T03): **MINOR** — campo opcional `source.ocrTextLayer?: boolean` no `RawDocument`, marcado quando a maioria dos caracteres vem de uma camada de OCR invisível (`Tr 3`, ADR-019/ADR-029); é ele que o construtor do `Book` transforma em `extraction.warnings: ["ocr-text-layer"]`, confiança reduzida e runs sem negrito/itálico. Sem migração (nada foi removido); como `schemaVersion` é literal, JSON gravado como `1.0.0` deixa de validar — hoje não existe nenhum artefato gravado. Detector A (ADR-018) não acrescenta campo: PDF sem camada de texto não gera `RawDocument` (`ScannedPdfError`).
 - `1.2.0` (2026-10-15, E4-T04): **MINOR** — três campos opcionais em `RawDocument.source`: `title?`, `author?` e `lang?`, a cópia cruza do que o próprio PDF declara (`Info.Title`, `Info.Author` e o `/Lang` do catálogo, lidos pelo PDF.js na ingestão). São alegação do produtor, não verdade: o extrator saneia antes de virar `Book.metadata` (ADR-057). Sem migração; os campos são ausentes quando o PDF não os declara (mesmo padrão do `producer`).
+- `1.3.0` (2026-12-12, M3-T03 do app): **MINOR** — tipo novo `Annotation` (§5) com `parseAnnotation`/`safeParseAnnotation`, `HIGHLIGHT_STYLES` e `HIGHLIGHT_COLORS`. `schemaVersion` deixa de ser literal: aceita a versão atual e toda 1.x anterior (ADR-117), então `Book`, `RawDocument` e `Overlay` 1.0–1.2 já gravados continuam válidos. Sem migração.

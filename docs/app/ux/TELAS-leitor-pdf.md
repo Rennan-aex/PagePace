@@ -35,7 +35,8 @@ Aceite: a barra não cobre a seleção; o seletor mostra cor e estilo juntos; o 
 **Conferência no app (M3-T02, A-089)**
 - [x] Com seleção, a barra sobe com Destacar, Nota e Dinâmico e não cobre a palavra; some ao Copiar, ao tocar fora, no Voltar e depois de um botão.
 - [x] Voltar com seleção encerra só a seleção; o livro continua aberto.
-- [ ] Seletor de destaque, diálogo da nota e Dinâmico do trecho (M3-T03 e M3-T04).
+- [x] Seletor de destaque (estilo e cor juntos, prévia na seleção) e diálogo da nota; reabrem no lugar após fechar o leitor (M3-T03, A-090).
+- [ ] Ver nota, Editar, Excluir e Dinâmico do trecho (BACKLOG e M3-T04).
 
 ## 3. Âncora e posição (para o código)
 Anotação = `Annotation` do schema (A-019): página, retângulos normalizados na página sem rotação, texto citado. No protótipo Kotlin, o resultado bruto da seleção usa página de base 1 e pontos PDF a partir do topo esquerdo (A-043). Posição de retomada: página + posição na página. Progresso do card = página atual / total.

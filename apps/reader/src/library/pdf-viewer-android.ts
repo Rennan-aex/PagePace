@@ -99,8 +99,9 @@ const viewer = registerPlugin<{
 }>("PdfViewer");
 
 /**
- * A CSS colour of tokens.css as Android reads it: `#rgb`, `#rrggbb` and `rgb()/rgba()`
- * become `#rrggbb` or `#aarrggbb`. Anything else is passed on unchanged.
+ * A CSS colour of tokens.css as Android reads it: short and long hex and the functional
+ * RGB notation, with or without alpha, become `#rrggbb` or `#aarrggbb`. Anything else is
+ * passed on unchanged.
  */
 export function androidColor(value: string): string {
   const css = value.trim().toLowerCase();

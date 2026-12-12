@@ -30,7 +30,7 @@ describe("viewerOptions", () => {
     const options = viewerOptions(
       { id: bookId, pdfPath: "pdfs/abc.pdf" },
       (key) => `[${key}]`,
-      (token) => (token === "--scrim" ? "rgba(47, 51, 56, 0.32)" : "#ABCDEF"),
+      (token) => (token === "--scrim" ? "rgba(47, 51, 56, 0.32)" : "#ABCDEF"), // design-allow: colour conversion fixture
       true,
       [highlight, { ...highlight, id: "n1", note: "Read again." }],
     );
@@ -53,7 +53,7 @@ describe("viewerOptions", () => {
         newNote: "[note.new]",
         saveNote: "[note.save]",
       },
-      colors: { bg: "#abcdef", hot1: "#abcdef", scrim: "#522f3338", yellow: "#abcdef" },
+      colors: { bg: "#abcdef", hot1: "#abcdef", scrim: "#522f3338", yellow: "#abcdef" }, // design-allow: colour conversion fixture
     });
     expect(JSON.parse(options.annotations)).toEqual([
       {
@@ -80,22 +80,22 @@ describe("viewerOptions", () => {
       { id: bookId, pdfPath: "pdfs/abc.pdf" },
       (key) => key,
       (token) =>
-        ({ "--amber": "#FFB000", "--hot-1": "#ffc400", "--hot-2": "#ff6a00" })[token] ?? "#000000",
+        ({ "--amber": "#FFB000", "--hot-1": "#ffc400", "--hot-2": "#ff6a00" })[token] ?? "#000000", // design-allow: colour conversion fixture
       false,
       [],
       true,
     );
-    expect(options.colors).toMatchObject({ hot1: "#ffb000", hot2: "#ffb000" });
+    expect(options.colors).toMatchObject({ hot1: "#ffb000", hot2: "#ffb000" }); // design-allow: colour conversion fixture
     expect(options.annotations).toBe("[]");
   });
 });
 
 describe("androidColor", () => {
   it("turns the token formats into what Color.parseColor reads", () => {
-    expect(androidColor(" #FFD84D ")).toBe("#ffd84d");
-    expect(androidColor("#fff")).toBe("#ffffff");
-    expect(androidColor("rgba(0, 0, 0, 0.6)")).toBe("#99000000");
-    expect(androidColor("rgb(47,51,56)")).toBe("#2f3338");
+    expect(androidColor(" #FFD84D ")).toBe("#ffd84d"); // design-allow: colour conversion fixture
+    expect(androidColor("#fff")).toBe("#ffffff"); // design-allow: colour conversion fixture
+    expect(androidColor("rgba(0, 0, 0, 0.6)")).toBe("#99000000"); // design-allow: colour conversion fixture
+    expect(androidColor("rgb(47,51,56)")).toBe("#2f3338"); // design-allow: colour conversion fixture
   });
 });
 
@@ -145,7 +145,7 @@ describe("parseViewerAnnotation and annotationFromViewer", () => {
       { ...event, id: "" },
       { ...event, bookId: 3 },
       { ...event, style: "strike" },
-      { ...event, color: "#ffd84d" },
+      { ...event, color: "#ffd84d" }, // design-allow: colour conversion fixture
       { ...event, note: "  " },
       { ...event, rects: [] },
       null,
