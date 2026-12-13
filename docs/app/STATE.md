@@ -1,9 +1,10 @@
 # STATE: app
 
-- **Fase atual:** M3. M3-T04 concluída na branch `m3-t04-notes-and-modes` (A-091).
-- **Próxima tarefa:** M3-T05 · Correções do texto. O checklist manual do M2 segue com o PO.
+- **Fase atual:** M3. M3-T05 concluída na branch `m3-t05-text-corrections` (A-092).
+- **Próxima tarefa:** M3-T06 · Medição com extração concorrente. O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **M3-T05:** "Corrigir texto" no ⋮ do livro (`library/corrections-view.ts`): juntar, separar, marcar título/parágrafo, Desfazer e Ver original. Ops em `library/corrections.ts` (espaço na emenda, título nível 2, palavra do Dinâmico remapeada); `Overlay` na coluna `overlay` (migração 7). `reading-flow.ts` aplica as correções em todo `Book` do Dinâmico (`readDynamic` no card). Testes em `corrections.test.ts` e `storage.test.ts`; tela conferida no navegador; APK instalado no Redmi sem tocar na tela. Falta o PO conferir `tests/manual/m3-t05-corrections-checklist.md`.
 - **M3-T04:** aba Notas (`notes/notes-view.ts`), Destaques do livro (`highlights-view.ts`, pelo ⋮ do livro), diálogo da nota com Excluir e Desfazer (`annotation-dialog.ts`, `toast` em `ui.ts`), `reading-flow.ts` liga biblioteca, leitor e Dinâmico. Leitor Kotlin: balão do trecho, ⋮ (Dinâmico daqui, Destaques), excluir com Desfazer 5 s, editar nota, posição salva (`pdfPosition`, migração 6) e "Ir para o trecho" centraliza e pisca. Dinâmico do trecho: `reading/selection.ts`, contagem nos Ajustes. `PdfViewerTest` passa no Redmi. Falta o PO conferir `tests/manual/m3-t04-notes-checklist.md`.
 - **M3-T03:** esquema 1.3.0 com `Annotation` e leitura das versões 1.x anteriores (ADR-117). Leitor Kotlin: Destacar abre o seletor (`PdfMarkingViews.kt`, prévia na seleção), Nota abre o diálogo, `PdfMarks.kt` e `PdfPagesView` desenham as marcas; o leitor envia `annotationSaved` e `saveViewerAnnotations` grava em `library_annotations` (migração 5). Ao abrir, `openOriginal` manda as marcas no intent. `PdfViewerTest` passa no Redmi; o destaque real chegou ao banco com o leitor aberto. Falta o PO conferir `tests/manual/m3-t03-annotations-checklist.md` (fechar à força e reabrir). Ver nota/Editar/Excluir entram na M3-T04 (PO): tocar no trecho abre o balão com uma linha por destaque sobreposto e lixeira, Desfazer 5 s (BACKLOG). Tag `schema-v1.3.0` criada.
 - **M3-T02:** `PdfSelection.kt` e seleção em `PdfPagesView` (Android 15+: pressão longa, alças, Copiar do sistema, destaque `--hl-blue`); barra de 88 dp em `PdfViewerActivity`; Voltar encerra a seleção. Os botões entregam ação, página e retângulos em pontos PDF pelo `ResultReceiver` do plugin, que emite `selectionAction`; TS: `onSelectionAction`, `parseSelectionAction` e `unrotatedRects` (`pdf-viewer-android.ts`, 5 testes). `PdfViewerTest` passa no Redmi, API 26 e 34 (sem seleção). Destacar, Nota e Dinâmico só entregam a seleção: o uso vem na M3-T03 e M3-T04. Checklist em `tests/manual/m3-t02-selection-checklist.md`.
@@ -18,11 +19,12 @@
 - Conferir a seleção da M3-T02 no Redmi (`tests/manual/m3-t02-selection-checklist.md`).
 - Conferir destaques e notas da M3-T03 no Redmi (`tests/manual/m3-t03-annotations-checklist.md`).
 - Conferir notas, balão e troca de modo da M3-T04 no Redmi (`tests/manual/m3-t04-notes-checklist.md`).
+- Conferir as correções do texto da M3-T05 no Redmi (`tests/manual/m3-t05-corrections-checklist.md`).
 
 ## Log
 
+- **2026-12-13 · M3-T05 Correções do texto.** Tela "Corrigir texto" pelo ⋮ do livro: juntar, separar e marcar título ficam salvos e o Dinâmico lê o texto corrigido (A-092).
+  Testes automáticos e tela conferida no navegador. Próximo passo: M3-T06.
+
 - **2026-12-13 · M3-T04 Notas e troca de modo.** Aba Notas, Destaques do livro, balão do trecho no PDF (ver, editar, excluir com Desfazer), Ir para o trecho e Dinâmico do trecho (A-091).
   Teste automático no Redmi. Próximo passo: M3-T05.
-
-- **2026-12-12 · M3-T03 Destaques e notas.** Destacar e Nota salvam no banco do app e reaparecem ao reabrir o PDF; esquema 1.3.0 com `Annotation` (A-090, ADR-117).
-  Teste automático no Redmi. Próximo passo: M3-T04.

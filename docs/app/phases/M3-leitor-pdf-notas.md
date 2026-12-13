@@ -48,7 +48,7 @@
 - **Testes:** Testes de navegação entre modos e seleção local. Verificar as três ações no Redmi.
 
 ### M3-T05 · Correções do texto
-- **Status:** `todo`
+- **Status:** `done` (A-092)
 - **Requisitos:** A-032.
 - **Objetivo:** Corrigir o texto extraído sem editar o PDF original.
 - **Entradas / dependências:** M3-T04; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §6 e [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §1. Aplicar [DESIGN.md](../DESIGN.md).

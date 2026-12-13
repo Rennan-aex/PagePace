@@ -76,6 +76,12 @@ export async function openCorrections(
     return { id: `fix-${Date.now().toString(36)}-${sequence}`, at: new Date().toISOString() };
   }
 
+  /** "1" or "1–2": a joined or split passage can cover more than one page. */
+  function pages({ origin }: Block): string {
+    const from = number.format(origin.pageFrom + 1);
+    return origin.pageTo > origin.pageFrom ? `${from}–${number.format(origin.pageTo + 1)}` : from;
+  }
+
   function kindLabel(block: Block): string {
     if (block.kind === "heading") return text("fix.kind.heading");
     if (block.kind === "paragraph") return text("fix.kind.paragraph");
@@ -116,11 +122,7 @@ export async function openCorrections(
     const meta = node("span", undefined, "fix-meta");
     meta.append(
       node("span", kindLabel(block), "fix-kind"),
-      node(
-        "span",
-        text("hl.pageShort").replace("{n}", number.format(block.origin.pageFrom + 1)),
-        "highlights-page",
-      ),
+      node("span", text("hl.pageShort").replace("{n}", pages(block)), "highlights-page"),
     );
     const words = node(
       "span",

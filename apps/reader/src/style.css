@@ -2611,7 +2611,7 @@ dialog.dyn-settings {
 
 .fix-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  /* Full-width stacked buttons: "Juntar com o seguinte" does not fit in half a row (DESIGN §3). */
   gap: var(--s2);
   padding: var(--s2) var(--s3) var(--s3);
   background: var(--bg);
