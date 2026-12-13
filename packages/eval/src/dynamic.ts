@@ -15,7 +15,7 @@
 //
 // The unit is the extracted block (what the reader actually meets). Each one
 // takes the label of the golden block of the same page(s) that holds the most
-// of its text (character trigrams after `normalizeText`, at least
+// of its text (character trigrams, counted with repeats, after `normalizeText`, at least
 // `DYNAMIC_HOLD` either way, so a block the extraction cut or merged still
 // finds its golden block). No golden block holds it: noise.
 
@@ -96,20 +96,30 @@ export interface DynamicReadingResult {
   noiseBlocks: DynamicNoiseBlock[];
 }
 
-function trigramsOf(text: string): Set<string> {
-  const trigrams = new Set<string>();
-  for (let i = 0; i + 3 <= text.length; i++) trigrams.add(text.slice(i, i + 3));
+/** Every trigram of a text with how many times it occurs (a multiset). */
+function trigramsOf(text: string): Map<string, number> {
+  const trigrams = new Map<string, number>();
+  for (let i = 0; i + 3 <= text.length; i++) {
+    const trigram = text.slice(i, i + 3);
+    trigrams.set(trigram, (trigrams.get(trigram) ?? 0) + 1);
+  }
   return trigrams;
 }
 
 interface Prepared {
   text: string;
-  trigrams: Set<string>;
+  trigrams: Map<string, number>;
+  /** Number of trigrams, repeats included (`text.length - 2`). */
+  size: number;
 }
 
 function prepare(text: string): Prepared {
   const normalized = normalizeText(text);
-  return { text: normalized, trigrams: trigramsOf(normalized) };
+  return {
+    text: normalized,
+    trigrams: trigramsOf(normalized),
+    size: Math.max(0, normalized.length - 2),
+  };
 }
 
 /**
@@ -120,9 +130,10 @@ function prepare(text: string): Prepared {
 function sharedWhenHeld(a: Prepared, b: Prepared): number {
   if (a.text.length < 4 || b.text.length < 4) return a.text === b.text ? 1 : -1;
   let shared = 0;
-  for (const trigram of a.trigrams) if (b.trigrams.has(trigram)) shared++;
-  const ofA = shared / a.trigrams.size;
-  const ofB = shared / b.trigrams.size;
+  for (const [trigram, count] of a.trigrams)
+    shared += Math.min(count, b.trigrams.get(trigram) ?? 0);
+  const ofA = shared / a.size;
+  const ofB = shared / b.size;
   return Math.max(ofA, ofB) >= DYNAMIC_HOLD ? shared : -1;
 }
 

@@ -9,7 +9,13 @@ import { ingestPdfjs } from "@pagepace/extractor";
 import { describe, expect, it } from "vitest";
 import { type CorpusEntry, loadCorpus, REPO_ROOT } from "./corpus";
 import { headerFooterRemoval } from "./eval";
-import { type Golden, hasGolden, parseGolden, resolveGoldenPath } from "./golden";
+import {
+  type Golden,
+  hasGolden,
+  isAcceptanceGolden,
+  parseGolden,
+  resolveGoldenPath,
+} from "./golden";
 
 /** E3-T02: minimum `header_footer_f1` of an N1 document (EVALUATION.md). */
 const HEADER_FOOTER_F1_TARGET_N1 = 0.98;
@@ -37,7 +43,7 @@ const measured: { entry: CorpusEntry; golden: Golden }[] = [];
 for (const entry of corpus.entries) {
   if (entry.level !== "N1" || !hasGolden(entry)) continue;
   const golden = readGolden(entry);
-  if (golden !== null) measured.push({ entry, golden });
+  if (golden !== null && isAcceptanceGolden(golden)) measured.push({ entry, golden });
 }
 
 function readDocument(entry: CorpusEntry) {

@@ -11,7 +11,13 @@ import { ingestPdfjs } from "@pagepace/extractor";
 import { describe, expect, it } from "vitest";
 import { type CorpusEntry, loadCorpus, REPO_ROOT } from "./corpus";
 import { blockReadingOrder } from "./eval";
-import { type Golden, hasGolden, parseGolden, resolveGoldenPath } from "./golden";
+import {
+  type Golden,
+  hasGolden,
+  isAcceptanceGolden,
+  parseGolden,
+  resolveGoldenPath,
+} from "./golden";
 
 /** E2-T06: minimum `reading_order` of an N1 document (EVALUATION.md). */
 const READING_ORDER_TARGET_N1 = 0.99;
@@ -43,7 +49,7 @@ function measuredAtLevel(level: "N1" | "N2"): { entry: CorpusEntry; golden: Gold
   for (const entry of corpus.entries) {
     if (entry.level !== level || !hasGolden(entry)) continue;
     const golden = readGolden(entry);
-    if (golden !== null) measured.push({ entry, golden });
+    if (golden !== null && isAcceptanceGolden(golden)) measured.push({ entry, golden });
   }
   return measured;
 }

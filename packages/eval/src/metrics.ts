@@ -57,6 +57,58 @@ function editDistance(a: readonly string[], b: readonly string[]): number {
   return previous[m] ?? 0;
 }
 
+/** Narrowest diagonal band `textCer` tries first (it doubles from here). */
+export const CER_FIRST_BAND = 64;
+
+/**
+ * Exact Levenshtein distance computed inside a diagonal band (REV-T01,
+ * Ukkonen's cut-off): only cells with `|i - j| <= band` are filled, the rest
+ * count as infinite. A result `<= band` is the true distance; a larger one
+ * means the band was too narrow, and the band doubles until it holds the
+ * answer or covers the whole table. Close texts (a good extraction against
+ * its golden) cost `O(n · band)` instead of `O(n · m)`, so a dozen pages of
+ * a real book fit. Returns `null` when the band needed passes `maxCells`.
+ */
+function bandedEditDistance(
+  a: readonly string[],
+  b: readonly string[],
+  maxCells: number,
+): number | null {
+  const n = a.length;
+  const m = b.length;
+  if (n === 0) return m;
+  if (m === 0) return n;
+  const infinite = n + m + 1;
+  let band = Math.max(Math.abs(n - m), CER_FIRST_BAND);
+  for (;;) {
+    const width = Math.min(m + 1, 2 * band + 1);
+    if (n * width > maxCells) return null;
+    let previous = new Int32Array(m + 1).fill(infinite);
+    let current = new Int32Array(m + 1).fill(infinite);
+    for (let j = 0; j <= Math.min(m, band); j++) previous[j] = j;
+    for (let i = 1; i <= n; i++) {
+      const from = Math.max(1, i - band);
+      const to = Math.min(m, i + band);
+      current[from - 1] = from - 1 === 0 && i <= band ? i : infinite;
+      const left = a[i - 1];
+      for (let j = from; j <= to; j++) {
+        const cost = left === b[j - 1] ? 0 : 1;
+        const deletion = (previous[j] ?? infinite) + 1;
+        const insertion = (current[j - 1] ?? infinite) + 1;
+        const substitution = (previous[j - 1] ?? infinite) + cost;
+        current[j] = Math.min(deletion, insertion, substitution);
+      }
+      if (to < m) current[to + 1] = infinite;
+      const swap = previous;
+      previous = current;
+      current = swap;
+    }
+    const distance = previous[m] ?? infinite;
+    if (distance <= band || width === m + 1) return distance;
+    band *= 2;
+  }
+}
+
 export interface CerResult {
   /** `edits / refChars`, 0 when both sides are empty (see `textCer`). */
   cer: number;
@@ -94,15 +146,14 @@ export function textCer(
   }
 
   const maxCells = options.maxCells ?? MAX_CER_CELLS;
-  if (refChars * hypChars > maxCells) {
+  const edits = bandedEditDistance(golden, extracted, maxCells);
+  if (edits === null) {
     throw new Error(
       `textCer: comparison too large (${refChars} x ${hypChars} characters, ` +
         `limit ${maxCells} cells). Limit the golden with "coverage.pages" ` +
         `or split it into smaller documents.`,
     );
   }
-
-  const edits = editDistance(golden, extracted);
   return { cer: edits / refChars, edits, refChars, hypChars };
 }
 

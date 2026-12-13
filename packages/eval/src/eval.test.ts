@@ -4,7 +4,8 @@ import path from "node:path";
 import { ingestPdfjs, SCANNED_PDF_MESSAGE, sha256Hex } from "@pagepace/extractor";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildPdf, textStream } from "../../extractor/test/minipdf";
-import { HELP, type IngestFn, runEval, runEvalCli } from "./eval";
+import { coverageStretches, HELP, type IngestFn, runEval, runEvalCli } from "./eval";
+import type { Golden } from "./golden";
 import { documentText } from "./text";
 
 interface EntrySpec {
@@ -452,7 +453,11 @@ describe("baseline and CI gate", () => {
     // per-kind matching on normalized text never finds a hit (E5-T04). This
     // fixture exercises the gate, not the metric. And
     // `confidence_calibration` is 0 because every extracted block is wrong
-    // (the convention of E7-T01: confidence separated nothing).
+    // (the convention of E7-T01: confidence separated nothing). And
+    // `dynamic_noise` is 0.95 because the golden puts the whole text on page 1:
+    // the blocks of pages 2-20 find no golden block on their page and count
+    // as noise read (REV-T01); there is no paratext, so `paratext_recall` is 1
+    // and `paratext_false_positive` 0.
     expect(JSON.parse(first)).toEqual({
       version: 1,
       tolerance: 0.002,
@@ -460,12 +465,15 @@ describe("baseline and CI gate", () => {
         "n1-en-sample": {
           block_kind_f1: 0,
           confidence_calibration: 0,
+          dynamic_noise: 0.95,
           footnote_link_acc: 1,
           header_footer_f1: 1,
           heading_f1: 1,
           heading_level_acc: 1,
           hyphen_join_acc: 1,
           para_boundary_f1: 1,
+          paratext_false_positive: 0,
+          paratext_recall: 1,
           reading_order: 0,
           style_f1: 1,
           text_cer: 0,
@@ -664,5 +672,38 @@ describe("runEvalCli", () => {
     expect(await runEvalCli(["--update-baseline", "--ci"], logs.io)).toBe(2);
     expect(await runEvalCli(["--update-baseline", "--diff"], logs.io)).toBe(2);
     expect(logs.err.join("")).toMatch(/--update-baseline cannot be combined/);
+  });
+});
+
+describe("coverageStretches (REV-T01)", () => {
+  const block = (pageFrom: number, pageTo: number): Golden["blocks"][number] => ({
+    kind: "paragraph",
+    runs: [{ text: "x" }],
+    origin: { pageFrom, pageTo },
+  });
+  const golden = (blocks: Golden["blocks"]): Golden => ({
+    id: "g",
+    schemaVersion: "1.2.0",
+    source: "hand-annotated",
+    coverage: [1, 2, 3, 5, 6],
+    blocks,
+  });
+
+  it("cuts at every page break no golden block crosses, and at every gap", () => {
+    expect(coverageStretches(golden([block(1, 1), block(2, 3)]), [1, 2, 3, 5, 6])).toEqual([
+      [1],
+      [2, 3],
+      [5],
+      [6],
+    ]);
+  });
+
+  it("never joins pages across a gap, even when a block claims both", () => {
+    expect(coverageStretches(golden([block(3, 5), block(5, 6)]), [1, 2, 3, 5, 6])).toEqual([
+      [1],
+      [2],
+      [3],
+      [5, 6],
+    ]);
   });
 });

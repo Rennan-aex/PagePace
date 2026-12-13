@@ -336,6 +336,17 @@ export function serializeGolden(golden: Golden): string {
   return `${JSON.stringify(document, null, 2)}\n`;
 }
 
+/**
+ * Whether the fixed-target acceptance tests of E2–E7 measure this golden.
+ * Hand-annotated pages of real books (REV-T01) are measured by the baseline
+ * gate (`pnpm eval --ci`) instead: they record where the extractor stands
+ * before the REV track fixes it (ADR-121), so a fixed target there would fail
+ * on day one. The REV tasks bring the targets back as they fix each metric.
+ */
+export function isAcceptanceGolden(golden: Pick<Golden, "source">): boolean {
+  return golden.source !== "hand-annotated";
+}
+
 /** `golden: none` (or an absent field) means "this document has no golden". */
 export function hasGolden(entry: Pick<CorpusEntry, "golden">): boolean {
   return entry.golden !== null && entry.golden !== "" && entry.golden !== "none";

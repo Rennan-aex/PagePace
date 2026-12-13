@@ -9,7 +9,14 @@ import path from "node:path";
 import { ingestPdfjs } from "@pagepace/extractor";
 import { describe, expect, it } from "vitest";
 import { type CorpusEntry, loadCorpus, REPO_ROOT } from "./corpus";
-import { type Golden, goldenText, hasGolden, parseGolden, resolveGoldenPath } from "./golden";
+import {
+  type Golden,
+  goldenText,
+  hasGolden,
+  isAcceptanceGolden,
+  parseGolden,
+  resolveGoldenPath,
+} from "./golden";
 import { textCer } from "./metrics";
 import { documentText } from "./text";
 
@@ -39,7 +46,7 @@ const measurable: { entry: CorpusEntry; golden: Golden }[] = [];
 for (const entry of corpus.entries) {
   if (entry.level !== "N1" || !hasGolden(entry)) continue;
   const golden = readGolden(entry);
-  if (golden !== null) measurable.push({ entry, golden });
+  if (golden !== null && isAcceptanceGolden(golden)) measurable.push({ entry, golden });
 }
 
 describe("E2-T03: text_cer on N1 against the golden", () => {

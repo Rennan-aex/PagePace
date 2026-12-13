@@ -40,6 +40,7 @@ import {
   type BlockKindF1Result,
   type BlockKindLike,
   blockKindF1,
+  type CerResult,
   type ConfidenceCalibrationResult,
   confidenceCalibration,
   type FootnoteLinkResult,
@@ -367,8 +368,7 @@ async function measure(
     );
   }
 
-  const extracted = documentText(document, coverage);
-  const result = textCer(goldenText(golden), extracted);
+  const result = documentCer(golden, document, coverage);
   return {
     status: "measured",
     cer: result.cer,
@@ -387,6 +387,60 @@ async function measure(
     dynamic: blockDynamicReading(golden, document, coverage),
     error: null,
   };
+}
+
+/**
+ * Covered pages split into stretches the golden can be cut at (REV-T01): two
+ * consecutive covered pages stay together while a golden block runs from one
+ * into the other (its text cannot be split by page); any other page break,
+ * and any gap in `coverage.pages`, starts a new stretch.
+ */
+export function coverageStretches(golden: Golden, coverage: readonly number[]): number[][] {
+  const stretches: number[][] = [];
+  for (const page of coverage) {
+    const current = stretches.at(-1);
+    const previous = current?.at(-1);
+    const joined =
+      current !== undefined &&
+      previous === page - 1 &&
+      golden.blocks.some(
+        (block) =>
+          block.origin !== null && block.origin.pageFrom <= previous && block.origin.pageTo >= page,
+      );
+    if (joined) current.push(page);
+    else stretches.push([page]);
+  }
+  return stretches;
+}
+
+/**
+ * `text_cer` of one document. A golden with `coverage.pages` is compared one
+ * stretch at a time (`coverageStretches`) and the edits are summed (REV-T01):
+ * the edit distance is quadratic, and a real book with a dozen annotated
+ * pages would pass `MAX_CER_CELLS` as a single comparison. A whole-document
+ * golden is one comparison, as before.
+ */
+export function documentCer(
+  golden: Golden,
+  document: RawDocument,
+  coverage: number[] | null = golden.coverage,
+): CerResult {
+  if (coverage === null) return textCer(goldenText(golden), documentText(document, null));
+  let edits = 0;
+  let refChars = 0;
+  let hypChars = 0;
+  for (const pages of coverageStretches(golden, coverage)) {
+    const inside = new Set(pages);
+    const blocks = golden.blocks.filter(
+      (block) => block.origin !== null && inside.has(block.origin.pageFrom),
+    );
+    const part = textCer(goldenText({ ...golden, blocks }), documentText(document, pages));
+    edits += part.edits;
+    refChars += part.refChars;
+    hypChars += part.hypChars;
+  }
+  const cer = refChars === 0 ? (hypChars === 0 ? 0 : 1) : edits / refChars;
+  return { cer, edits, refChars, hypChars };
 }
 
 /**

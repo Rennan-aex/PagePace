@@ -1,0 +1,302 @@
+{
+  "id": "n2-en-arxiv-phobos",
+  "schemaVersion": "1.2.0",
+  "source": "hand-annotated",
+  "coverage": {
+    "pages": [
+      1
+    ]
+  },
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Astronomy & Astrophysics",
+          "italic": true
+        },
+        {
+          "text": " manuscript no. main February 26, 2026"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "©ESO 2026"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "heading",
+      "level": 1,
+      "runs": [
+        {
+          "text": "Tidal disruptions of rubble piles: The case of Phobos"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "H. Agrusa1 and P. Michel1, 2"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "1 Université Côte d'Azur, Observatoire de la Côte d'Azur, CNRS, Laboratoire Lagrange, Nice, France"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "2 The University of Tokyo, Department of Systems Innovation, School of Engineering, Tokyo 113-0033, Japan"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Received 5 November, 2025 / Accepted 9 January 2026"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "runs": [
+        {
+          "text": "ABSTRACT"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Context.",
+          "italic": true
+        },
+        {
+          "text": " Many small satellites in the Solar System have sub-synchronous orbits, meaning their orbits are decaying due to tidal dissipation. Unless they have substantial material strength, they will eventually tidally disrupt before reaching their planet's surface."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Aims.",
+          "italic": true
+        },
+        {
+          "text": " We studied the fate of rubble-pile satellites as they migrate inward, with a particular focus on the case of Phobos."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Methods.",
+          "italic": true
+        },
+        {
+          "text": " We used a combination of analytic estimates and numerical simulations to determine the failure mode and tidal disruption distance of a Phobos-like satellite, as a function of its shape and cohesive strength."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Results.",
+          "italic": true
+        },
+        {
+          "text": " Both analytically and numerically, we identify a regime for satellites with low cohesive strengths whereby their surface can be tidally stripped without undergoing internal failure. Our numerical simulations demonstrate that Phobos will be destroyed beyond 2 Mars radii if it has a bulk strength similar to those estimated for small bodies recently visited by spacecraft."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Conclusions.",
+          "italic": true
+        },
+        {
+          "text": " Based on our results and some additional arguments, we suggest that previous studies on the fate of Phobos have overestimated its strength, and therefore underestimated its tidal disruption distance. We also speculate that if Phobos undergoes some tidal stripping, its ultimate fate may be determined by runaway collisional erosion rather than a pure tidal disruption. However, the ultimate tidal disruption distance for Phobos will depend on its unknown internal structure and bulk material properties, which will be constrained by JAXA's Martian Moons eXploration (MMX) mission and its IDEFIX rover. These results have implications for theories about the origin and evolution of the Martian moons and for tidal disruptions of other small, irregularly shaped satellites."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Key words.",
+          "bold": true
+        },
+        {
+          "text": " Planets and satellites: individual: Phobos - Planets and satellites: dynamical evolution and stability –"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "arXiv:2602.21912v1 [astro-ph.EP] 25 Feb 2026"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "runs": [
+        {
+          "text": "1. Introduction"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Phobos orbits within the synchronous radius, meaning its orbital period is shorter than Mars' rotation period, causing its orbit to decay due to the Martian tides. When Phobos reaches its Roche limit, tidal stresses are expected to disrupt the body and form a ring (Black & Mittal 2015). Today, there are already visible signs of Phobos' eventual tidal demise on its surface. The enigmatic grooves on Phobos' surface may be caused by tidal stresses leading to surface fractures (Hurford et al. 2016; Cheng et al. 2022). There is evidence of mass wasting due to Phobos orbital decay (Shi et al. 2016). In addition, granular creep motion driven by time-varying tidal and rotational forces may explain the origin of the blue units on Phobos' surface (Ballouz et al. 2019). The precise distance at which Phobos will undergo tidal disruption is highly dependent on Phobos' shape, which is well known, and Phobos' material properties and internal structure, which are poorly constrained (Holsapple & Michel 2006, 2008; Black & Mittal 2015)."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "The origin of Mars' two moons remains an open question. Their shapes, spectra, and surfaces resemble asteroids, suggesting that they could be captured bodies (e.g., Burns 1978). However, their circular and coplanar orbits challenge this hypothesis because two random captures are unlikely to result in such a configuration (Burns 1992) and tides cannot circularize their orbits within the Solar System's lifetime (Rosenblatt 2011). Alternatively, the two moons would naturally have circular and coplanar orbits if they accreted from a giant impact-generated debris disk (e.g., Craddock 2011). The Japanese Martian Moons eXploration (MMX) mission will launch in 2026 to explore Phobos in great detail, including returning a sample to Earth in 2031, and also conduct several close flybys of Deimos (Kuramoto et al. 2022). A principal goal of the mission is to determine the origin of the Martian Moons. In addition to constraining Phobos origin, MMX will also greatly improve our understanding of Phobos' fate by constraining its internal structure and material properties through gravity science, shape modeling, spectral analysis, and in situ investigations with the IDEFIX rover (e.g., Matsumoto et al. 2021; Nakamura et al. 2021; Barucci et al. 2025; Michel et al. 2022; Ulamec et al. 2025)."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Here, we explore the fate of a rubble-pile Phobos as it migrates inward as a function of its shape and material properties. In Sect. 2 we estimate Phobos' Roche limit analytically and also demonstrate that material may be stripped from its surface well outside of the orbital distance at which it will undergo internal failure. Then, in Sect. 3 we numerically model the inward migration and tidal disruption of Phobos and verify the analytic predictions. The results are discussed and contrasted with previous studies in Sect. 4, followed by conclusions in Sect. 5."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "runs": [
+        {
+          "text": "2. Analytic estimate for the Roche limit"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Here, we provide two independent analytic estimates for the Roche limit for a uniform-density, ellipsoidal satellite. The first is a simple estimate of the orbital distance at which the tidal and centrifugal accelerations overcome self-gravity, which defines the point at which loose material would be stripped from the surface. The second is an analysis of the point at which the"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    }
+  ]
+}

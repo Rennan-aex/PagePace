@@ -116,6 +116,7 @@ export {
   goldenLinesPerPage,
   goldenText,
   hasGolden,
+  isAcceptanceGolden,
   parseGolden,
   resolveGoldenPath,
   serializeGolden,
