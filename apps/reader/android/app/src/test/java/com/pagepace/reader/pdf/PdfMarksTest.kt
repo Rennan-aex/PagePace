@@ -73,4 +73,30 @@ class PdfMarksTest {
             PdfMarks.dated("Created {date} · {time}", millis, "MMM d, y", "HH:mm", Locale.US, utc),
         )
     }
+
+    @Test
+    fun readsThePassageBoxesOfVerOriginal() {
+        val boxes = PdfMarks.passageBoxes(floatArrayOf(3f, 50f, 600f, 450f, 720f, 4f, 50f, 60f, 450f, 140f))
+        assertEquals(listOf(PassageBox(3, 50f, 600f, 450f, 720f), PassageBox(4, 50f, 60f, 450f, 140f)), boxes)
+        assertEquals(emptyList<PassageBox>(), PdfMarks.passageBoxes(null))
+        assertEquals(emptyList<PassageBox>(), PdfMarks.passageBoxes(floatArrayOf(1f, 2f, 3f)))
+        // Negative or fractional page, empty box and NaN are dropped.
+        val odd = floatArrayOf(-1f, 0f, 0f, 9f, 9f, 1.5f, 0f, 0f, 9f, 9f, 2f, 5f, 5f, 5f, 9f, 2f, Float.NaN, 0f, 9f, 9f)
+        assertEquals(emptyList<PassageBox>(), PdfMarks.passageBoxes(odd))
+    }
+
+    @Test
+    fun underlinesEveryLineInsideThePassageBox() {
+        val box = PassageBox(0, 50f, 100f, 450f, 160f)
+        val lines = floatArrayOf(
+            50f, 80f, 450f, 95f, // the line above: middle out of the box
+            60f, 100f, 450f, 118f,
+            50f, 120f, 450f, 138f,
+            50f, 140f, 200f, 158f,
+            50f, 170f, 450f, 188f, // the line below
+        )
+        val inside = PdfMarks.passageLines(box, lines)
+        assertEquals(listOf(60f, 100f, 450f, 118f, 50f, 120f, 450f, 138f, 50f, 140f, 200f, 158f), inside.toList())
+        assertEquals(listOf(50f, 100f, 450f, 160f), PdfMarks.passageLines(box, FloatArray(0)).toList())
+    }
 }

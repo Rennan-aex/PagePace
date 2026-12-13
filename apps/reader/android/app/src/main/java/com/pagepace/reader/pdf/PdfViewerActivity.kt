@@ -328,7 +328,9 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         onBackPressedDispatcher.addCallback(this, closeBalloon)
         val startPage = intent.getIntExtra(EXTRA_START_PAGE, -1)
         val start = if (startPage >= 0) startPage to intent.getFloatExtra(EXTRA_START_OFFSET, 0f) else null
-        pages.open(file, state?.getFloatArray(STATE_VIEWPORT), start, intent.getStringExtra(EXTRA_FOCUS_ID))
+        // "Ver original" (M3-T05): only this opening shows the passage; nothing is saved.
+        val passage = PdfMarks.passageBoxes(intent.getFloatArrayExtra(EXTRA_PASSAGE))
+        pages.open(file, state?.getFloatArray(STATE_VIEWPORT), start, intent.getStringExtra(EXTRA_FOCUS_ID), passage)
     }
 
     override fun onSaveInstanceState(state: Bundle) {
@@ -1386,6 +1388,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         const val EXTRA_START_OFFSET = "com.pagepace.reader.pdf.START_OFFSET"
         /** A mark to centre and flash once (Ir para o trecho, A-019). */
         const val EXTRA_FOCUS_ID = "com.pagepace.reader.pdf.FOCUS_ID"
+        /** "Ver original": page, left, top, right, bottom in points for each box (M3-T05). */
+        const val EXTRA_PASSAGE = "com.pagepace.reader.pdf.PASSAGE"
         /** Whether ⋮ offers Ler em dinâmico daqui (the book has its text). */
         const val EXTRA_DYNAMIC_AVAILABLE = "com.pagepace.reader.pdf.DYNAMIC_AVAILABLE"
         /** BCP 47 language of the app, for the dates of the balloon. */

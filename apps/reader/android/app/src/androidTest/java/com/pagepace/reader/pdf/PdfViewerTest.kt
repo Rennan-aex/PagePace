@@ -461,13 +461,43 @@ class PdfViewerTest : Instrumentation() {
             var page = -1
             runOnMainSync { page = focused.pages.camera?.currentPage() ?: -1 }
             check(page == 0) { "Focused on page $page" }
+        } finally {
+            runOnMainSync { focused.finish() }
+        }
+
+        // Ver original (M3-T05): lines 2 to 4 of page 3 flash once and stay underlined.
+        val box = floatArrayOf(2f, 60f, TEXT_TOP + 2 * TEXT_LEADING - 25f, 500f, TEXT_TOP + 4 * TEXT_LEADING + 10f)
+        val original = launch(path, passage = box, start = 2 to 0f)
+        try {
+            var flashed = false
+            await {
+                if (original.pages.passageFlashingNow) flashed = true
+                flashed && !original.pages.passageFlashingNow
+            }
+            var lines: List<Pair<Int, List<Share>>> = emptyList()
+            var page = -1
+            runOnMainSync {
+                lines = original.pages.passageLines
+                page = original.pages.camera?.currentPage() ?: -1
+            }
+            val expected = if (Build.VERSION.SDK_INT >= 35) 3 else 1
+            check(lines.size == 1 && lines[0].first == 2 && lines[0].second.size == expected) { "Passage $lines" }
+            check(page == 2) { "Passage on page $page" }
+        } finally {
+            runOnMainSync { original.finish() }
+        }
+        val plain = launch(path)
+        try {
+            var lines: List<Pair<Int, List<Share>>> = listOf(0 to emptyList())
+            runOnMainSync { lines = plain.pages.passageLines }
+            check(lines.isEmpty()) { "Passage left over: $lines" }
             return listOf(
                 "selection=line", "highlight=1x,4x,scrolled", "copy=exact", "back=ends-selection",
                 "picker=marker-green", "note=saved", "bar=dynamic-sent", "marks=reopened",
-                "balloon=edit,undo,delete", "menu=highlights", "focus=flash",
+                "balloon=edit,undo,delete", "menu=highlights", "focus=flash", "passage=flash,underline",
             )
         } finally {
-            runOnMainSync { focused.finish() }
+            runOnMainSync { plain.finish() }
             receiverThread.quitSafely()
         }
     }
@@ -663,6 +693,7 @@ class PdfViewerTest : Instrumentation() {
         annotations: String? = null,
         focus: String? = null,
         start: Pair<Int, Float>? = null,
+        passage: FloatArray? = null,
     ): PdfViewerActivity {
         val intent = PdfViewerActivity.intent(targetContext, path)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -702,6 +733,7 @@ class PdfViewerTest : Instrumentation() {
         if (annotations != null) intent.putExtra(PdfViewerActivity.EXTRA_ANNOTATIONS, annotations)
         if (receiver != null) intent.putExtra(PdfViewerActivity.EXTRA_RECEIVER, receiver)
         if (focus != null) intent.putExtra(PdfViewerActivity.EXTRA_FOCUS_ID, focus)
+        if (passage != null) intent.putExtra(PdfViewerActivity.EXTRA_PASSAGE, passage)
         if (start != null) {
             intent.putExtra(PdfViewerActivity.EXTRA_START_PAGE, start.first)
                 .putExtra(PdfViewerActivity.EXTRA_START_OFFSET, start.second)

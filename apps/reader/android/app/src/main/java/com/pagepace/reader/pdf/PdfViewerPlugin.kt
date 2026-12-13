@@ -119,6 +119,10 @@ class PdfViewerPlugin : Plugin() {
         call.getString("focusId")?.takeIf { it.isNotEmpty() }?.let {
             intent.putExtra(PdfViewerActivity.EXTRA_FOCUS_ID, it)
         }
+        call.getArray("passage")?.let { values ->
+            val numbers = FloatArray(values.length()) { values.optDouble(it, Double.NaN).toFloat() }
+            if (numbers.isNotEmpty()) intent.putExtra(PdfViewerActivity.EXTRA_PASSAGE, numbers)
+        }
         call.getObject("start")?.let { start ->
             val page = start.optInt("page", -1)
             if (page >= 0) {
