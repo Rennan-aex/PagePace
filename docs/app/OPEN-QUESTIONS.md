@@ -24,6 +24,6 @@
 
 20. **Pausa padrão do leitor dinâmico (M2-T03, A-085). Respondida em 2026-12-11, opção 1A: Simples (A-086).** Ao pausar, o livro novo mostra a pausa simples (vizinhas na mesma linha) ou a pausa com contexto (página em volta da palavra)? Provisório: Simples, como no protótipo. A escolha da pessoa fica salva no aparelho.
 
-21. **Teto de memória de 300 MB somados (M3-T06, A-093).** No Redmi, nada cabe nele nem sozinho: biblioteca parada 214 MB, leitor de PDF rolando 320–381 MB, extração do Phobos 473–489 MB. A extração simultânea com a rolagem foi barrada (398/555 MB). Opções: (a) manter 300 MB e criar tarefas para reduzir a memória do extrator e encerrar o processo do leitor ao fechar; (b) adotar um teto por operação, como os 500 MB do leitor (A-036); (c) outro valor. Não bloqueia: a extração já espera o leitor fechar.
+21. **Teto de memória de 300 MB somados (M3-T06, A-093). Respondida em 2026-12-13, opção B com a tarefa de fechar o leitor (A-094).** No Redmi, nada cabe nele nem sozinho: biblioteca parada 214 MB, leitor de PDF rolando 320–381 MB, extração do Phobos 473–489 MB. A extração simultânea com a rolagem foi barrada (398/555 MB). Opções: (a) manter 300 MB e criar tarefas para reduzir a memória do extrator e encerrar o processo do leitor ao fechar; (b) adotar um teto por operação, como os 500 MB do leitor (A-036); (c) outro valor. Não bloqueia: a extração já espera o leitor fechar.
 
 Respondidas nas ADRs: figuras/recorte no modo normal (A-017 — a leitura padrão passou a ser o PDF original) e Bionic/régua de foco no modo normal (A-032).
