@@ -18,7 +18,8 @@
 - **Aceite:** `pnpm eval` mostra os 3 documentos reais com números; baseline regravado com o estado atual (piora zero, só entrada nova); teste da métrica com `Book` sintético. Skill `write-golden-test`.
 - **Fora de escopo:** mudar heurística.
 
-### REV-T02 · Contrato: "fora do Dinâmico" no esquema · `todo`
+### REV-T02 · Contrato: "fora do Dinâmico" no esquema · `done` (2026-12-13, ADR-122)
+- **Feito:** esquema **1.4.0** com `Block.role` opcional (`credits`, `toc`, `index`, `figure_list`, `promo`, `paratext`), op `set_role` (`role` ou `null`) e `isOutOfDynamic`; `isReadInDynamic` do eval respeita o `role`; versões 1.0–1.3 seguem lidas. Baseline intacto.
 - **Objetivo:** decidir e implementar como um bloco diz "não ler no Dinâmico" e como o usuário muda isso.
 - **Passos:** comparar (a) `role` novo no bloco (`front_matter`, `toc`, `index`, `credits`), (b) `BlockKind` novos, (c) flag. Recomendação: (a) campo opcional `role` + op de overlay `set_role` (MINOR do esquema, versões 1.x continuam lidas, ADR-117). O texto do bloco nunca some.
 - **Aceite:** ADR, nota em `SCHEMA.md`, bump MINOR e tag; testes de leitura das versões anteriores passam. Skill `evolve-schema`.
