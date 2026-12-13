@@ -120,6 +120,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-115 | Portão de design ligado ao `verify` e ao CI | accepted |
 | ADR-116 | Estilos explícitos nas fontes de teste do Canvas | accepted |
 | ADR-117 | `Annotation` no esquema 1.3.0 e leitura das versões 1.x anteriores | accepted |
+| ADR-118 | Marco E11: paratexto fora do Dinâmico, depois da M3-T06 | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -916,3 +917,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) tipo só no app (contrato duplicado) · B) MINOR 1.3.0 com `schemaVersion` literal e regravar os livros guardados · C) MINOR 1.3.0 e aceitar toda versão 1.x até a atual (escolhida).
 **Decisão:** **C** — `Annotation` (página de base 0, retângulos em frações da página, citação, estilo, cor, `note?`, `anchor?`, criação e edição) entra junto da primeira tela que grava, sem migração. `isReadableSchemaVersion` aceita a mesma MAJOR com MINOR até a atual; documentos novos seguem com `SCHEMA_VERSION`.
 **Consequências:** livros 1.0–1.2 abrem sem reextrair; a chave do cache do extrator muda com a versão (reextrai uma vez). Tag `schema-v1.3.0` depois do merge.
+
+### ADR-118 · Marco E11: paratexto fora do Dinâmico, depois da M3-T06 · accepted · 2026-12-13
+**Contexto:** ao conferir a M3-T05, o PO viu copyright e textos parecidos entrando no modo dinâmico e pediu o refinamento do extrator na trilha. Nenhum marco cobria isso (E3 tira cabeçalho e rodapé, não páginas de créditos).
+**Alternativas:** A) só o usuário corrige na tela "Corrigir texto" · B) heurística no app · C) marco novo no extrator que marca o paratexto no `Book` e o app pula.
+**Decisão:** **C** — `phases/E11-paratext.md`: gabarito e métrica primeiro, depois contrato, créditos/copyright, sumário e índice, e o app pula e deixa o usuário mudar. Entra depois da M3-T06 e antes do M4.
+**Consequências:** mudança de esquema provável (E11-T02); dedicatória, epígrafe e agradecimentos esperam resposta do PO (E11-T01).

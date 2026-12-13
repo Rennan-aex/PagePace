@@ -24,10 +24,10 @@ import type { Text } from "../ui";
 import { correctedBook, emptyOverlay, remapWordId } from "./corrections";
 import { openCorrections as openCorrectionsView } from "./corrections-view";
 import {
+  blockPassage,
   onSelectionAction,
   onViewerAction,
   onViewerPosition,
-  blockPassage,
   openOriginal,
   type PdfSelectionAction,
   saveViewerAnnotations,
