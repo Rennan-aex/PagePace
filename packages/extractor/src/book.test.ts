@@ -690,3 +690,26 @@ describe("staged pipeline (E8-T01)", () => {
     expect(chunks[0]?.blocks[0]?.origin).toMatchObject({ pageFrom: 0, pageTo: 1 });
   });
 });
+
+describe("buildBook: credits role (REV-T04)", () => {
+  it("marks the copyright line with the credits role and keeps its text", () => {
+    const book = buildBook(
+      doc([
+        page([
+          item("Copyright © 2020 Sample Press.", MARGIN, 100, BODY),
+          item("All rights reserved.", MARGIN, 140, BODY),
+        ]),
+        ...Array.from({ length: 9 }, (_, index) => page([...twoParagraphs.items], index + 1)),
+      ]),
+    );
+    expect(() => parseBook(book)).not.toThrow();
+    const credits = book.blocks.filter((block) => block.role === "credits");
+    expect(credits.every((block) => block.origin.pageFrom === 0)).toBe(true);
+    expect(credits.map((block) => block.runs.map((run) => run.text).join(""))).toContain(
+      "All rights reserved.",
+    );
+    expect(book.blocks.filter((block) => block.origin.pageFrom > 0).some((b) => b.role)).toBe(
+      false,
+    );
+  });
+});
