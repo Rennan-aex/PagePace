@@ -171,6 +171,37 @@ describe("local library storage", () => {
     await expect(reopened.savePdfPosition(record.id, { page: -1, offset: 0 })).rejects.toThrow();
   });
 
+  it("keeps the text corrections across reopening and leaves the Book untouched (M3-T05)", async () => {
+    const library = open();
+    await library.save(record, book);
+    expect(await library.readOverlay(record.id)).toBeNull();
+    const overlay = {
+      schemaVersion: SCHEMA_VERSION,
+      bookId: record.id,
+      ops: [
+        {
+          id: "fix-1",
+          createdAt: "2026-12-13T10:00:00.000Z",
+          target: {
+            blockId: "example",
+            start: 0,
+            end: 5,
+            quote: "Texto",
+            prefix: "",
+            suffix: " de teste",
+          },
+          op: "set_kind" as const,
+          kind: "heading" as const,
+          level: 2,
+        },
+      ],
+    };
+    await library.saveOverlay(overlay);
+    expect(await open().readOverlay(record.id)).toEqual(overlay);
+    expect((await open().read(record.id))?.book).toEqual(book);
+    await expect(open().saveOverlay({ ...overlay, bookId: "nope" })).rejects.toThrow();
+  });
+
   it("rejects an invalid annotation and drops the annotations of a removed book", async () => {
     const library = open();
     await library.save(record, book);
