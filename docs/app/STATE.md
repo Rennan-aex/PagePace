@@ -1,7 +1,7 @@
 # STATE: app
 
 - **Fase atual:** M3. M3-T05 concluída na branch `m3-t05-text-corrections` (A-092).
-- **Próxima tarefa:** M3-T06 · Medição com extração concorrente; depois o E11 do extrator (paratexto fora do Dinâmico, ADR-118) e então o M4. O checklist manual do M2 segue com o PO.
+- **Próxima tarefa:** M3-T06 · Medição com extração concorrente; depois a trilha REV do extrator (revisão completa, 1ª etapa REV-T00 = análise e plano, ADR-119) e então o M4. O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
 - **M3-T05:** "Corrigir texto" no ⋮ do livro (`library/corrections-view.ts`): juntar, separar, marcar título/parágrafo, Desfazer e Ver original. Ops em `library/corrections.ts` (espaço na emenda, título nível 2, palavra do Dinâmico remapeada); `Overlay` na coluna `overlay` (migração 7). `reading-flow.ts` aplica as correções em todo `Book` do Dinâmico (`readDynamic` no card). Testes em `corrections.test.ts` e `storage.test.ts`; tela conferida no navegador; APK instalado no Redmi sem tocar na tela. Ajustes do PO (branch `m3-t05-fix-review`): trecho aberto mostra o texto inteiro; Ver original manda as caixas do bloco (`passage`), o leitor centraliza e desenha o sublinhado linha por linha, sem piscar (Android 15+; a última linha curta é achada por `PdfMarks.selectToLastLine`) enquanto aquela abertura durar (`PdfMarks.passageLines`); `PdfViewerTest` passa no Redmi.

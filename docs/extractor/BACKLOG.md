@@ -50,4 +50,4 @@ Regra: ideia nova nunca entra direto no código. Anote aqui com data e contexto;
 Notas (2026-10-04):
 - O item "recompor acento destacado (LaTeX)" saiu daqui e virou a tarefa **E3-T01b** (fase E3, prioridade P1), decisão do PO.
 - O item "detectar camada de texto invisível (`Tr 3`) em scans com OCR" saiu daqui e virou parte da tarefa **E1-T03** (detectores A e B), decisão do PO, registrada na **ADR-019**.
-| 2026-12-13 | **Paratexto (copyright, ficha catalográfica, ISBN, sumário impresso, índice) entra no modo dinâmico** — pedido do PO na M3-T05. Promovido a marco: `phases/E11-paratext.md` (ADR-118). | M3-T05 (PO) | P1 |
+| 2026-12-13 | **Paratexto (copyright, ficha catalográfica, ISBN, sumário impresso, índice) entra no modo dinâmico** — pedido do PO na M3-T05. Promovido a marco: `phases/E11-paratext.md` (ADR-118), depois absorvido pela trilha REV (`phases/REV-extractor-review.md`, ADR-119). | M3-T05 (PO) | P1 |

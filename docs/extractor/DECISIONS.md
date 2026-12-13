@@ -120,7 +120,8 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-115 | Portão de design ligado ao `verify` e ao CI | accepted |
 | ADR-116 | Estilos explícitos nas fontes de teste do Canvas | accepted |
 | ADR-117 | `Annotation` no esquema 1.3.0 e leitura das versões 1.x anteriores | accepted |
-| ADR-118 | Marco E11: paratexto fora do Dinâmico, depois da M3-T06 | accepted |
+| ADR-118 | Marco E11: paratexto fora do Dinâmico, depois da M3-T06 — **substituída pela ADR-119** | superseded |
+| ADR-119 | Trilha REV: revisão completa do extrator, que absorve o E11 | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -918,8 +919,14 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Decisão:** **C** — `Annotation` (página de base 0, retângulos em frações da página, citação, estilo, cor, `note?`, `anchor?`, criação e edição) entra junto da primeira tela que grava, sem migração. `isReadableSchemaVersion` aceita a mesma MAJOR com MINOR até a atual; documentos novos seguem com `SCHEMA_VERSION`.
 **Consequências:** livros 1.0–1.2 abrem sem reextrair; a chave do cache do extrator muda com a versão (reextrai uma vez). Tag `schema-v1.3.0` depois do merge.
 
-### ADR-118 · Marco E11: paratexto fora do Dinâmico, depois da M3-T06 · accepted · 2026-12-13
+### ADR-118 · Marco E11: paratexto fora do Dinâmico, depois da M3-T06 · superseded (ADR-119) · 2026-12-13
 **Contexto:** ao conferir a M3-T05, o PO viu copyright e textos parecidos entrando no modo dinâmico e pediu o refinamento do extrator na trilha. Nenhum marco cobria isso (E3 tira cabeçalho e rodapé, não páginas de créditos).
 **Alternativas:** A) só o usuário corrige na tela "Corrigir texto" · B) heurística no app · C) marco novo no extrator que marca o paratexto no `Book` e o app pula.
 **Decisão:** **C** — `phases/E11-paratext.md`: gabarito e métrica primeiro, depois contrato, créditos/copyright, sumário e índice, e o app pula e deixa o usuário mudar. Entra depois da M3-T06 e antes do M4.
 **Consequências:** mudança de esquema provável (E11-T02); dedicatória, epígrafe e agradecimentos esperam resposta do PO (E11-T01).
+
+### ADR-119 · Trilha REV: revisão completa do extrator, que absorve o E11 · accepted · 2026-12-13
+**Contexto:** o PO repensou a ADR-118: em vez de rever só o paratexto, quer uma trilha só de revisão, que reveja e teste todas as funções do extrator, corrija e aperfeiçoe, e marque também os trechos que não são títulos mas não devem entrar no Dinâmico.
+**Alternativas:** A) manter o E11 e rever o resto aos poucos, por pedido · B) uma tarefa de revisão por marco antigo (E1–E10) · C) trilha REV com uma 1ª etapa de análise profunda e plano, e as etapas seguintes escritas a partir dela.
+**Decisão:** **C** — `phases/REV-extractor-review.md`. A REV-T00 analisa o extrator inteiro e escreve o plano da trilha; o E11 vira a etapa de paratexto dentro dela. Fica onde o E11 ficava: depois da M3-T06 e antes do M4, porque o OCR (M4) usa a mesma saída do extrator.
+**Consequências:** o M4 começa depois da REV. A REV-T00 não muda código e termina com o plano aprovado pelo PO.

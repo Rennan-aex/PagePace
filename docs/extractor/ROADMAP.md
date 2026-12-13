@@ -16,14 +16,14 @@ Ordem: **E0 → E1 → E2 → E3 → E4 → E5 → E6 → E7 → E8 → E9 → E
 | **E8** Desempenho | Streaming por página, cache, orçamento de tempo/memória | 15 | Metas de desempenho no Android de entrada | `phases/E8-performance.md` |
 | **E9** OCR | Adaptador OCR para escaneados | 20 | Nível 5 abre e é legível, com confiança calibrada | `phases/E9-ocr.md` |
 | **E10** Não textual | Tabelas, equações, figuras | 11 | Blocos corretos e fora do fluxo de leitura dinâmica | `phases/E10-nontext.md` |
-| **E11** Paratexto | Copyright, ficha catalográfica, sumário impresso e índice fora do Dinâmico (ADR-118) | 06 | Paratexto do gabarito fora do Dinâmico sem tirar texto corrido | `phases/E11-paratext.md` |
+| **REV** Revisão do extrator | Rever e testar todas as funções, corrigir e aperfeiçoar; paratexto (copyright, ficha, sumário impresso, índice) fora do Dinâmico. 1ª etapa: análise profunda e plano (ADR-119, absorve o E11) | todos | Módulos revistos e testados, paratexto fora do Dinâmico, nenhuma métrica pior | `phases/REV-extractor-review.md` |
 | **SEG** Segmentador | Frases e palavras pt/en | SEG-01..03 | Suíte de casos pt/en passando | `phases/SEG-segmenter.md` |
 
 ## Marcos de integração com o app
 - O app só começa o **M2** (leitura dinâmica) com E1–E4 + SEG concluídos num nível razoável para livros simples.
 - O app só começa o **M3** (modo normal) com E5 (notas) razoavelmente pronto.
 - A tela de correção do app depende do E7.
-- O **E11** (paratexto) entra depois da M3-T06 e antes do M4 do app (ADR-118).
+- A trilha **REV** (revisão do extrator, que absorve o E11) entra depois da M3-T06 e antes do M4 do app (ADR-119).
 
 ## Regras de mudança de plano
 Reordenar ou cortar marcos exige entrada em `DECISIONS.md`. Itens novos vão para `BACKLOG.md` primeiro.

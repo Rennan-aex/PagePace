@@ -4,7 +4,7 @@
 
 ## Situação
 - **Fase atual:** **SEG concluída (2026-11-12)** — T01–T05 done; E10/E9/E8/E7/E6/E5/E4/E3/E2/E1/E0 fechadas. Nenhuma tarefa aberta no extrator.
-- **Próxima tarefa:** **E11-T01** (gabarito e métrica de paratexto, `phases/E11-paratext.md`, ADR-118), depois da M3-T06 do app.
+- **Próxima tarefa:** **REV-T00** (análise profunda do extrator e plano da trilha de revisão, `phases/REV-extractor-review.md`, ADR-119), depois da M3-T06 do app.
 - **Ação pendente do PO:** liberar o M0 do app.
 - **Status:** **PUB-05 (triagem dos PRs do Dependabot) — CONCLUÍDA em 2026-11-13** (branch `chore/align-types-node-24`): dos 7 PRs abertos, #6 (biome/canvas/zod), #2 (upload-artifact 7.0.2), #4 (checkout 7.0.1) e #7 (TypeScript 7.0.2) mesclados; #13 fechado como superado pelo #6; #14 (vitest 4) e #8 (`@types/node` 26) fechados com `@dependabot ignore this major version`; `@types/node` alinhado a `^24` e regra de ignore de major no `dependabot.yml`; os 3 PRs de Actions que o Dependabot abriu depois (#17 cache/save, #18 setup-node, #19 pnpm/action-setup) também mesclados, com o `cache/restore` alinhado a v6 no #20; ADR-111/112; fila do Dependabot vazia e `main` verde. Antes: **PUB-04 (READMEs)**, **PUB-03 (PR #11)** e **PUB-02 (PR #9)**.
 - **Última atualização:** 2026-11-30 (guarda de e-mail, ADR-114 / PR #24).

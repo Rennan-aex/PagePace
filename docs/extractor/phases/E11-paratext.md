@@ -1,5 +1,7 @@
 # E11 · Paratexto fora da leitura dinâmica
 
+> **Absorvido pela trilha REV (ADR-119).** Este arquivo fica como rascunho da etapa de paratexto; a REV-T00 decide a forma final das tarefas. Os ids E11-Txx não são mais usados.
+
 **Origem:** pedido do PO em 2026-12-13, ao conferir a M3-T05: copyright, ficha catalográfica e textos parecidos entram no modo dinâmico como se fossem parte do livro (ADR-118).
 **Requisitos:** REQ-EXT-06 (limpeza) e A-015 do app (o Dinâmico pula o que não é texto corrido).
 **Depende de:** E3, E4, E7 e esquema 1.3.0. **Vem na trilha:** depois da M3-T06 e antes do M4 do app.
