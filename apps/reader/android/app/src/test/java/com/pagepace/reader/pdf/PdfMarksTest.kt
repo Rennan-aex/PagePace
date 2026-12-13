@@ -156,4 +156,14 @@ class PdfMarksTest {
         val whole = floatArrayOf(56f, 433f, 558f, 446f, 57f, 449f, 555f, 462f, 57f, 465f, 554f, 478f)
         assertEquals(whole.toList(), PdfMarks.selectToLastLine(box) { whole }.toList())
     }
+
+    @Test
+    fun givesAShortenedLastLineTheUsualHeight() {
+        val box = PassageBox(6, 56.69f, 431.95f, 555.3f, 473.75f)
+        // What the Redmi returned for page 7, paragraph 5 of the philosophy book.
+        val rows = floatArrayOf(56f, 433f, 558f, 446f, 57f, 449f, 558f, 462f, 57f, 465f, 232f, 474f)
+        val lines = PdfMarks.passageLines(box, rows).toList()
+        assertEquals(listOf(57f, 465f, 232f, 478f), lines.subList(8, 12))
+        assertEquals(446f, lines[3])
+    }
 }

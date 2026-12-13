@@ -148,6 +148,14 @@ internal object PdfMarks {
                 row[3] = maxOf(row[3], bottom)
             }
         }
+        // A selection that ends inside a line can come back shorter than the line (on the
+        // Redmi the last line was 9 points against 13), which put the underline across the
+        // letters. A row lower than the usual row height grows down to it.
+        if (rows.size > 1) {
+            val heights = rows.map { it[3] - it[1] }.sorted()
+            val usual = heights[heights.size / 2]
+            for (row in rows) if (row[3] - row[1] < usual) row[3] = row[1] + usual
+        }
         return FloatArray(rows.size * 4) { rows[it / 4][it % 4] }
     }
 
