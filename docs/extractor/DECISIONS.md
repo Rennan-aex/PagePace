@@ -120,8 +120,9 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-115 | Portão de design ligado ao `verify` e ao CI | accepted |
 | ADR-116 | Estilos explícitos nas fontes de teste do Canvas | accepted |
 | ADR-117 | `Annotation` no esquema 1.3.0 e leitura das versões 1.x anteriores | accepted |
-| ADR-118 | Marco E11: paratexto fora do Dinâmico, depois da M3-T06 — **substituída pela ADR-119** | superseded |
+| ADR-118 | Marco E11: paratexto fora do Dinâmico, depois da M3-T06 | superseded |
 | ADR-119 | Trilha REV: revisão completa do extrator, que absorve o E11 | accepted |
+| ADR-120 | Plano da trilha REV: medir em páginas reais antes de corrigir | provisional |
 <!-- INDEX:END -->
 
 ---
@@ -930,3 +931,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) manter o E11 e rever o resto aos poucos, por pedido · B) uma tarefa de revisão por marco antigo (E1–E10) · C) trilha REV com uma 1ª etapa de análise profunda e plano, e as etapas seguintes escritas a partir dela.
 **Decisão:** **C** — `phases/REV-extractor-review.md`. A REV-T00 analisa o extrator inteiro e escreve o plano da trilha; o E11 vira a etapa de paratexto dentro dela. Fica onde o E11 ficava: depois da M3-T06 e antes do M4, porque o OCR (M4) usa a mesma saída do extrator.
 **Consequências:** o M4 começa depois da REV. A REV-T00 não muda código e termina com o plano aprovado pelo PO.
+
+### ADR-120 · Plano da trilha REV: medir em páginas reais antes de corrigir · provisional · 2026-12-13
+**Contexto:** a REV-T00 (`spikes/REV-T00-analise.md`) achou que as 12 métricas só medem sintéticos e que o Dinâmico lê rodapés, paratexto, linhas de referência e diálogos como lista nos livros reais.
+**Alternativas:** A) corrigir os achados direto · B) gabarito de páginas reais e métricas novas primeiro, depois contrato e correções por impacto · C) só o paratexto (o E11 antigo).
+**Decisão:** **B** — 13 tarefas em `phases/REV-extractor-review.md`. O contrato recomendado é um campo `role` opcional no bloco + op `set_role` no overlay (decidido de vez na REV-T02). Matemática e figuras ficam no BACKLOG.
+**Consequências:** fica `accepted` quando o PO aprovar o plano (pergunta 3 do OPEN-QUESTIONS).

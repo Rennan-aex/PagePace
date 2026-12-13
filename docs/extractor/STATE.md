@@ -4,24 +4,22 @@
 
 ## Situação
 - **Fase atual:** **SEG concluída (2026-11-12)** — T01–T05 done; E10/E9/E8/E7/E6/E5/E4/E3/E2/E1/E0 fechadas. Nenhuma tarefa aberta no extrator.
-- **Próxima tarefa:** **REV-T00** (análise profunda do extrator e plano da trilha de revisão, `phases/REV-extractor-review.md`, ADR-119), depois da M3-T06 do app.
-- **Ação pendente do PO:** liberar o M0 do app.
+- **Próxima tarefa:** **REV-T01** (gabarito de páginas reais e métricas do Dinâmico), assim que o PO aprovar o plano da REV (pergunta 3 do OPEN-QUESTIONS, ADR-120).
+- **Ação pendente do PO:** aprovar o plano da trilha REV (pergunta 3).
 - **Status:** **PUB-05 (triagem dos PRs do Dependabot) — CONCLUÍDA em 2026-11-13** (branch `chore/align-types-node-24`): dos 7 PRs abertos, #6 (biome/canvas/zod), #2 (upload-artifact 7.0.2), #4 (checkout 7.0.1) e #7 (TypeScript 7.0.2) mesclados; #13 fechado como superado pelo #6; #14 (vitest 4) e #8 (`@types/node` 26) fechados com `@dependabot ignore this major version`; `@types/node` alinhado a `^24` e regra de ignore de major no `dependabot.yml`; os 3 PRs de Actions que o Dependabot abriu depois (#17 cache/save, #18 setup-node, #19 pnpm/action-setup) também mesclados, com o `cache/restore` alinhado a v6 no #20; ADR-111/112; fila do Dependabot vazia e `main` verde. Antes: **PUB-04 (READMEs)**, **PUB-03 (PR #11)** e **PUB-02 (PR #9)**.
-- **Última atualização:** 2026-11-30 (guarda de e-mail, ADR-114 / PR #24).
+- **Última atualização:** 2026-12-13 (REV-T00, análise e plano).
 
 ## Tarefa atual
-Nenhuma. Última concluída: **PUB-05 — triagem dos PRs do Dependabot** (branch `chore/align-types-node-24`).
+**REV-T00 — análise e plano da trilha REV** (branch `rev-t00-extractor-analysis`): feita; espera a aprovação do PO. Relatório em `spikes/REV-T00-analise.md`, plano (REV-T01 a T13) em `phases/REV-extractor-review.md`, ADR-120 `provisional`.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **Guarda de e-mail (2026-11-30, ADR-114):** os 2 commits do topo do `main` foram reescritos para tirar o `Co-authored-by` de conta de terceiros (force-push feito pelo PO, ruleset `protect-main` religada; backup local `backup-before-lamziqi-rewrite`); o gráfico de contribuidores está em recálculo. Branch `docs/email-id-guard` mesclada no **PR #24** (regra na skill `start-session` + ADR-114).
-- **PUB-05 (Dependabot):** #6 `8797251` (biome 2.6.6, `@napi-rs/canvas` 1.1.0, zod 4.6.7), #2 `be698c5` (upload-artifact 7.0.2) e #4 `1758fe8` (checkout 7.0.1) mesclados com o `verify` verde; as duas Actions seguem **por SHA com o comentário da versão** no `ci.yml`.
-- **#7 TypeScript 7.0.2 `a805340` mesclado** depois de `pnpm verify`, `pnpm eval --ci` e `pnpm bench --ci --runs 3` verdes na branch; o typecheck foi conferido reprovando um erro plantado (não é no-op).
-- **Causa do #14 (vitest 4):** peer `vite ^6 || ^7 || ^8` contra `vite@5.4.21` no lockfile (o workspace não declara `vite`) → `ERR_PACKAGE_PATH_NOT_EXPORTED` no `pnpm test`; reproduzido localmente e registrado no BACKLOG como "avaliar quando maduro".
-- **#8 (`@types/node` 26):** fechado porque o runtime é Node 24; os tipos foram para `^24.0.0` (24.19.2) e o `dependabot.yml` ignora majors dele, com comentário. ADR-111 cobre os três majors.
-- **Próximo passo:** o PO libera o M0 do app (único bloqueio aberto).
+- **REV-T00 (2026-12-13):** nenhum código mudou. `pnpm verify`, `pnpm eval` e `pnpm bench` verdes; os 17 PDFs digitais do corpus extraídos e lidos como o Dinâmico lê. Os 3 livros do PO no Redmi são o Rebus e os 2 SciELO do corpus (mesmo sha-256).
+- **Achado principal:** o `pnpm eval` só mede os 12 sintéticos; nenhum PDF real tem gabarito. Por isso a REV-T01 cria gabarito de páginas reais (só CC BY) antes de qualquer correção.
+- **Maiores erros no Dinâmico:** rodapé de página ímpar e fólio sobram (29 páginas no Rebus) e impedem a junção entre páginas; paratexto (créditos, licença, sumário) é lido; travessão de diálogo vira lista; 2ª linha de referência é lida; fonte trocada no Sofia pt.
+- **Próximo passo:** o PO responde a pergunta 3; então `ADR-120` vira `accepted` e começa a REV-T01 (branch `rev-t01-real-golden`).
 
 ## Bloqueios / ações do humano (PO) (só abertos; passo a passo na mensagem do report-to-po)
-- Liberar o M0 do app (fases e tarefas) para o M2 começar.
+- Aprovar o plano da trilha REV e dizer o que mais sai do Dinâmico (pergunta 3 do OPEN-QUESTIONS).
 
 ## Progresso por marco
 | Marco | Status |
@@ -45,8 +43,8 @@ Nenhuma. Última concluída: **PUB-05 — triagem dos PRs do Dependabot** (branc
 - Gate: `pnpm eval --ci` falha (exit 1) se piorar mais que 0,002 por documento; `--update-baseline` regrava; `--diff` compara.
 
 ## Log de sessões (mais recente em cima; só as 2 últimas; anteriores: archive/)
+- 2026-12-13 · **REV-T00 (análise e plano da trilha REV)** · nenhum código mudou; o eval só mede sintéticos; 17 PDFs reais lidos como o Dinâmico; achados A–K e 13 tarefas no arquivo da fase; ADR-120 provisional até o PO aprovar.
 - 2026-11-30 · **Guarda de e-mail (ADR-114) — CONCLUÍDA (PR #24)** · os 2 commits do topo do `main` foram reescritos para tirar o `Co-authored-by` de uma conta de terceiros (force-push do PO com a ruleset `protect-main` religada; backup local `backup-before-lamziqi-rewrite`); a skill `start-session` agora confere o id do e-mail do git no início de toda sessão; gráfico de contribuidores em recálculo.
-- 2026-11-13 · **PUB-05 (triagem dos PRs do Dependabot) — CONCLUÍDO** · 11 PRs: #6/#2/#4/#7 mesclados, #13 superado, #14 e #8 fechados com `@dependabot ignore this major version`; depois #17/#18/#19 mesclados e #20 (restore v6) próprio; TS 7 passou verify/eval/bench; `@types/node` em `^24` + ignore de major no `dependabot.yml`; ADR-111/112; fila vazia, `main` verde.
-- Sessões anteriores: PUB-04 em `archive/STATE-log-2026-11-13-pub04.md`; PUB-03 em `archive/STATE-log-2026-11-13-pub03.md`; PUB-02 em `archive/STATE-log-2026-11-13-pub02.md`; 2026-11-12 SEG-T05 (`archive/STATE-log-2026-11-12-segt05.md`), 2026-11-11 SEG-T04 (PR #110, ADR-107), `archive/STATE-log-2026-11-11-segt03.md`, `archive/STATE-log-2026-11-11-segt02.md`, `archive/STATE-log-2026-11-11-corpus-vendored.md`, `archive/STATE-log-2026-11-11-e10t04.md`, `archive/STATE-full-2026-10-10.md`, `archive/STATE-log-2026-10-12.md`, `archive/STATE-log-2026-10-14.md`, `archive/STATE-log-2026-10-17.md`, `archive/STATE-log-2026-10-19.md`, `archive/STATE-log-2026-10-20.md`, `archive/STATE-handoff-2026-10-22.md`, `archive/STATE-log-2026-10-27-e8t03.md`, `archive/STATE-log-2026-10-28-e8t02.md`, `archive/STATE-log-2026-10-28-e8t03-fatia3.md`, `archive/STATE-log-2026-11-02-e9t04.md`.
+- Sessões anteriores: PUB-05 em `archive/STATE-log-2026-11-13-pub05.md`; PUB-04 em `archive/STATE-log-2026-11-13-pub04.md`; PUB-03 em `archive/STATE-log-2026-11-13-pub03.md`; PUB-02 em `archive/STATE-log-2026-11-13-pub02.md`; 2026-11-12 SEG-T05 (`archive/STATE-log-2026-11-12-segt05.md`), 2026-11-11 SEG-T04 (PR #110, ADR-107), `archive/STATE-log-2026-11-11-segt03.md`, `archive/STATE-log-2026-11-11-segt02.md`, `archive/STATE-log-2026-11-11-corpus-vendored.md`, `archive/STATE-log-2026-11-11-e10t04.md`, `archive/STATE-full-2026-10-10.md`, `archive/STATE-log-2026-10-12.md`, `archive/STATE-log-2026-10-14.md`, `archive/STATE-log-2026-10-17.md`, `archive/STATE-log-2026-10-19.md`, `archive/STATE-log-2026-10-20.md`, `archive/STATE-handoff-2026-10-22.md`, `archive/STATE-log-2026-10-27-e8t03.md`, `archive/STATE-log-2026-10-28-e8t02.md`, `archive/STATE-log-2026-10-28-e8t03-fatia3.md`, `archive/STATE-log-2026-11-02-e9t04.md`.
 
 Histórico completo: docs/extractor/archive/
