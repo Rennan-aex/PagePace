@@ -1,0 +1,424 @@
+{
+  "id": "n3-en-scielo-climatejustice",
+  "schemaVersion": "1.2.0",
+  "source": "hand-annotated",
+  "coverage": {
+    "pages": [
+      1,
+      2,
+      3
+    ]
+  },
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Article",
+          "bold": true
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "doi: 10.4013/fsu.2026.271.17"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "heading",
+      "level": 1,
+      "runs": [
+        {
+          "text": "Climate justice, land-use change emissions and global health"
+        },
+        {
+          "text": "*",
+          "noteRef": "*"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Justiça climática, emissões decorrentes da mudança no uso da terra e saúde global",
+          "italic": true
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Milene Consenso Tonetto",
+          "bold": true
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Universidade Federal de Santa Catarina – UFSC, Programa de Pós-Graduação em Filosofia, Florianópolis, SC, Brasil."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Editores responsáveis:",
+          "bold": true
+        },
+        {
+          "text": " Inácio Helfer Leonardo Marques Kussler Luís Miguel Rechiki Meirelles"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "ABSTRACT:",
+          "bold": true
+        },
+        {
+          "text": " Climate change is one of the most pressing global challenges, demanding strong ethical commitments to address its interconnected environmental and health risks. In Brazil, the leading source of greenhouse gas emissions is the land use, land-use change, and forestry (LULUCF) sector, particularly deforestation in the Amazon rainforest. This not only accelerates global warming but also increases the risk of epidemics and infectious disease spillovers, as highlighted by the IPCC in 2023. As the global carbon budget rapidly shrinks, the need for urgent and equitable climate action becomes increasingly evident, especially in countries like Brazil. This paper proposes a hybrid responsibility model that incorporates three key considerations: historical emissions (polluter pays), national capacity to act (ability to pay), and the ethical imperative to protect biodiversity, particularly due to its role in preventing future pandemic risks. While grounded in the principle of Common but Differentiated Responsibilities and Respective Capabilities (CBDR-RC), this model offers a more just and practical framework to guide both mitigation and adaptation efforts. Brazil's dual role as a major emitter due to deforestation and as a crucial steward of global biodiversity requires climate policies that are ethically robust and ecologically informed. In alignment with the One Health approach, which emphasizes the interdependence of human, animal, and ecosystem health, this paper examines Brazil's ongoing deforestation crisis in the Amazon as a case study in the fair distribution of global climate responsibilities."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Keywords:",
+          "bold": true
+        },
+        {
+          "text": " land-use change emissions, climate justice, deforestation, epidemics, biodiversity, One Health, adaptation, mitigation, CBDR-RC."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "footnote",
+      "runs": [
+        {
+          "text": "* The author gratefully acknowledges the support of the PQ-CNPq scholarship (CNPq 303202/2022-0) and the project "
+        },
+        {
+          "text": "BIOJUSPAN – Bioethics, Distributive Justice and Pandemics",
+          "italic": true
+        },
+        {
+          "text": " (project number 409953/2022-9, CNPq). An earlier version of this article was presented at the III Workshop BIOJUSPAN, held at the Praia Vermelha campus of the Universidade Federal do Rio de Janeiro (UFRJ)."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Como citar:",
+          "bold": true
+        },
+        {
+          "text": " Tonetto, M. C. 2026. Climate justice, land-use change emissions and global health. "
+        },
+        {
+          "text": "FilosofiaUnisinos,27",
+          "italic": true
+        },
+        {
+          "text": "(1):1-20,e27117. doi: 10.4013/fsu.2026.271.17"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "RESUMO:",
+          "bold": true
+        },
+        {
+          "text": " A mudança climática é um dos desafios globais mais urgentes, exigindo compromissos éticos robustos para enfrentar seus riscos ambientais e de saúde interconectados. No Brasil, a principal fonte de emissões de gases de efeito estufa é o setor de uso da terra, mudança no uso da terra e florestas (LULUCF), particularmente o desmatamento na Floresta Amazônica. Isso não apenas acelera o aquecimento global, mas também aumenta o risco de epidemias e de transbordamentos de doenças infecciosas, conforme destacado pelo IPCC em 2023. À medida que o orçamento global de carbono se reduz rapidamente, torna-se cada vez mais evidente a necessidade de uma ação climática urgente e equitativa, especialmente em países como o Brasil. Este artigo propõe um modelo híbrido de responsabilidade que incorpora três considerações centrais: as emissões históricas (o princípio do poluidor-pagador), a capacidade nacional de agir (capacidade de pagamento) e o imperativo ético de proteger a biodiversidade, particularmente devido ao seu papel na prevenção de futuros riscos pandêmicos. Embora fundamentado no princípio das Responsabilidades Comuns, mas Diferenciadas e das Respectivas Capacidades (CBDR-RC), esse modelo oferece uma estrutura mais justa e prática para orientar tanto os esforços de mitigação quanto de adaptação. O papel dual do Brasil, como grande emissor devido ao desmatamento e como guardião crucial da biodiversidade global, exige políticas climáticas que sejam eticamente robustas e ecologicamente informadas. Em consonância com a abordagem One Health, que enfatiza a interdependência entre a saúde humana, animal e dos ecossistemas, este artigo examina a atual crise de desmatamento na Amazônia brasileira como um estudo de caso na distribuição justa das responsabilidades climáticas globais."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Palavras-chaves:",
+          "bold": true
+        },
+        {
+          "text": " emissões por mudança no uso da terra, justiça climática, desmatamento, epidemias, biodiversidade, One Health, adaptação, mitigação, CBDR-RC."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "runs": [
+        {
+          "text": "1 Introduction"
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Climate change is one of the most urgent and complex global challenges of our time. It demands not only coordinated political and technological efforts but also robust ethical commitments to address its far-reaching environmental and health impacts. The accelerating rise in global temperatures, biodiversity loss, and the intensification of climate-related disasters reveal the interdependence of ecological systems and human well-being. Among the foundational principles guiding international climate governance is the principle of Common but Differentiated Responsibilities and Respective Capabilities (CBDR-RC), enshrined in the Paris Agreement (UNFCCC, 2015). This principle recognizes that, although all countries share a duty to combat climate change, their responsibilities vary according to their historical contributions to the problem, financial and technological capacity, and current development needs."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Philosophers working on climate justice have largely endorsed differentiated responsibilities, emphasizing fairness in global burden-sharing. They typically consider three dimensions: (1) historical emissions, which support the Polluter Pays Principle (PPP); (2) accrued benefits from carbon-intensive development, aligned with the Beneficiary Pays Principle (BPP); and (3) economic capacity to act, reflected in the Ability to Pay Principle (APP). However, differentiation does not imply that low- and middle-income countries, such as Brazil, are exempt from responsibility. On the contrary, countries with high emissions from land-use change and deforestation play a crucial role in any ethically robust climate strategy."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "A critical element in understanding the fairness and urgency of global climate responsibilities is the concept of the remaining carbon budget. This budget represents the total amount of carbon dioxide that can still be emitted while keeping global temperature rise below critical thresholds—1.5°C or 2°C above pre-industrial levels, as targeted by the Paris Agreement. The Global Carbon Budget (2024) warns that, at current rates, the 1.5°C threshold will likely be exceeded within the next six years. This reality underscores the need for immediate, decisive mitigation efforts, not only from industrialized countries but also from major land-use emitters."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "In Brazil, the land use, land-use change, and forestry (LULUCF) sector, particularly deforestation in the Amazon rainforest, remains the dominant source of the country's greenhouse gas emissions (Friedlingstein et al., 2022). In 2024, widespread wildfires, driven by severe droughts and land-clearing activities, have intensified this trend. However, the impacts go far beyond carbon outputs: tropical deforestation increases the risk of biodiversity loss and poses serious public health threats, including the rise of zoonotic and vector-borne diseases and the potential for future epidemics. According to the Intergovernmental Panel on Climate Change (IPCC, 2023), environmental disruption in high-biodiversity areas substantially raises the chances of infectious disease spillovers. This intersection of ecological degradation and health vulnerability, highlighted by the "
+        },
+        {
+          "text": "One Health",
+          "italic": true
+        },
+        {
+          "text": " framework (WHO, 2021), underscores the need to place biodiversity conservation at the heart of climate action."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "This paper proposes a hybrid responsibility model to developing countries with significant land-use emissions. The model integrates three key considerations: historical responsibility for emissions (PPP), current capacity to act (APP), and the ethical imperative to halt deforestation and preserve biodiversity to prevent cascading impacts to climate, ecosystems, and human health. It argues that if emerging economies can pursue sustainable development"
+        },
+        {
+          "text": "1",
+          "bold": true,
+          "noteRef": "1"
+        },
+        {
+          "text": " without extensive deforestation or fossil fuel use, especially at a reasonable cost, then maintaining high levels of emissions becomes ethically indefensible. Choosing low-emission pathways may thus be understood as a "
+        },
+        {
+          "text": "prima facie",
+          "italic": true
+        },
+        {
+          "text": " duty"
+        },
+        {
+          "text": "2",
+          "bold": true,
+          "noteRef": "2"
+        },
+        {
+          "text": ". This hybrid responsibility model, which emphasizes the preservation of biodiversity, aims to complement the principles of justice and equity outlined in Article 4 of the Declaration of Ethical Principles in Relation to Climate Change (UNESCO, 2017)."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "To develop this argument, the paper is structured in four parts. The first section explores the main ethical and philosophical challenges raised by climate change. The second section analyzes the principle of Common but Differentiated Responsibilities and its evolving role in shaping international climate policy. The third section examines different approaches to the fair allocation of climate responsibilities, including PPP, BPP, APP, and hybrid models, and proposes an additional principle focused on biodiversity protection. It argues that countries such as Brazil, and others that share the Amazon basin, have a duty to end deforestation as a central mitigation strategy. The final section considers the implications of these ethical commitments for both national governments and citizens and uses Brazil's ongoing deforestation crisis as a case study in the fair distribution of global climate responsibilities."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "runs": [
+        {
+          "text": "2 Practical and ethical challenges of climate change"
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Since the early 20th century, evidence of climate change has gradually emerged, revealing patterns that cannot be explained solely by natural influences. Scientific research now confirms that these changes are primarily driven by human activities, with an anthropogenic origin. The most recent IPCC Synthesis Report clearly states:"
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "blockquote",
+      "runs": [
+        {
+          "text": "A.1. Human activities, principally through emissions of greenhouse gases, have unequivocally caused global warming, with global surface temperature reaching 1.1°C above 1850-1900 in 2011-2020. Global greenhouse gas emissions have continued to increase, with unequal historical and ongoing contributions arising from unsustainable energy use, land use and land-use change, lifestyles and patterns of consumption and production across regions, between and within countries, and among individuals (high confidence). (IPCC, 2023, p. 04)"
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "This warning aligns with the observed changes and impacts (Copernicus, 2024; NOAA, 2024), confirming the unequivocal contribution of human activities to climate change. Climate change driven by human activity is already affecting numerous weather and climate extremes in every region globally."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "footnote",
+      "runs": [
+        {
+          "text": "1",
+          "bold": true
+        },
+        {
+          "text": " Sustainable development is defined as development that meets the needs of the present without compromising the ability of future generations to meet their own needs. See: (WCED, 1987)."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "footnote",
+      "runs": [
+        {
+          "text": "2",
+          "bold": true
+        },
+        {
+          "text": " A "
+        },
+        {
+          "text": "prima facie",
+          "italic": true
+        },
+        {
+          "text": " duty is an ethical concept popularized by philosopher W.D. Ross, referring to a moral obligation that should be fulfilled unless it conflicts with a stronger duty in a given situation. See: (Ross, 2002, p.19-20)."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    }
+  ]
+}

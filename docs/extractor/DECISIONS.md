@@ -123,6 +123,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-118 | Marco E11: paratexto fora do Dinâmico, depois da M3-T06 | superseded |
 | ADR-119 | Trilha REV: revisão completa do extrator, que absorve o E11 | accepted |
 | ADR-120 | Plano da trilha REV: medir em páginas reais antes de corrigir | accepted |
+| ADR-121 | Gabarito de páginas reais e métricas do Dinâmico | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -937,3 +938,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) corrigir os achados direto · B) gabarito de páginas reais e métricas novas primeiro, depois contrato e correções por impacto · C) só o paratexto (o E11 antigo).
 **Decisão:** **B** — 13 tarefas em `phases/REV-extractor-review.md`. O contrato recomendado é um campo `role` opcional no bloco + op `set_role` no overlay (decidido de vez na REV-T02). Matemática e figuras ficam no BACKLOG.
 **Consequências:** aprovada pelo PO (1A, 2A): saem do Dinâmico também colofão, listas de figuras/tabelas, elogios e "outros livros do autor"; dedicatória, epígrafe, prefácio, agradecimentos e "sobre o autor" ficam.
+
+### ADR-121 · Gabarito de páginas reais e métricas do Dinâmico · accepted · 2026-12-13
+**Contexto:** a REV-T01 precisa medir os livros reais antes de corrigir (ADR-120). O formato do gabarito não sabia dizer "fora do Dinâmico", o `text_cer` estourava o limite de células numa dúzia de páginas e os testes de aceite com meta fixa (E2–E7) pegariam as páginas reais no 1º dia.
+**Alternativas:** marca no bloco (`dynamic: false`) ou lista de páginas de paratexto; métrica por caractere ou por bloco extraído; gabarito com bordas cortadas ou só de páginas que terminam o parágrafo.
+**Decisão:** formato do gabarito **1.2.0** com `dynamic: false` opcional no bloco. Métricas por **bloco extraído**, rotulado pelo bloco do gabarito da mesma página que mais o contém (trigramas, ≥ 0,7): `paratext_recall` (↑), `paratext_false_positive` (↓) e `dynamic_noise` (↓; paratexto ou linha fora do gabarito lida). "Lido" = tipo fora de `SKIPPED_BLOCK_KINDS` do app (teste espelha a lista). `text_cer` por faixa de páginas e com distância de edição em faixa diagonal (resultado exato). Gabaritos `hand-annotated` saem dos testes de meta fixa e ficam no portão do baseline.
+**Consequências:** gabarito de 21 páginas (Rebus p3–8, p21–27, p53 no lugar da p45, que corta o parágrafo; SciELO pt e en p1–3; Phobos p1); bordas e regras em `corpus/golden/README.md`. Baseline regravado só com entradas novas. Sem e-mail no gabarito (regra 11).

@@ -70,11 +70,23 @@ export {
   resolveCorpusPrivateDirDetailed,
   SYNTHETIC_DIR,
 } from "./corpus";
-
+export {
+  DYNAMIC_HOLD,
+  DYNAMIC_SKIPPED_KINDS,
+  type DynamicHypothesisBlock,
+  type DynamicLabel,
+  type DynamicNoiseBlock,
+  type DynamicReadingResult,
+  type DynamicReferenceBlock,
+  dynamicReading,
+  isReadInDynamic,
+} from "./dynamic";
 export {
   blockConfidenceCalibration,
+  blockDynamicReading,
   blockKindDetection,
   blockReadingOrder,
+  bookDynamicReading,
   type DocumentResult,
   type DocumentStatus,
   type EvalIo,
@@ -104,6 +116,7 @@ export {
   goldenLinesPerPage,
   goldenText,
   hasGolden,
+  isAcceptanceGolden,
   parseGolden,
   resolveGoldenPath,
   serializeGolden,

@@ -12,7 +12,13 @@ import { ingestPdfjs } from "@pagepace/extractor";
 import { describe, expect, it } from "vitest";
 import { type CorpusEntry, loadCorpus, REPO_ROOT } from "./corpus";
 import { footnoteLinks } from "./eval";
-import { type Golden, hasGolden, parseGolden, resolveGoldenPath } from "./golden";
+import {
+  type Golden,
+  hasGolden,
+  isAcceptanceGolden,
+  parseGolden,
+  resolveGoldenPath,
+} from "./golden";
 
 /** E5-T02: minimum `footnote_link_acc` of an N3 document (EVALUATION.md). */
 const FOOTNOTE_LINK_ACC_TARGET_N3 = 0.9;
@@ -40,7 +46,7 @@ const measured: { entry: CorpusEntry; golden: Golden }[] = [];
 for (const entry of corpus.entries) {
   if (entry.level !== "N3" || !hasGolden(entry)) continue;
   const golden = readGolden(entry);
-  if (golden !== null) measured.push({ entry, golden });
+  if (golden !== null && isAcceptanceGolden(golden)) measured.push({ entry, golden });
 }
 
 function readDocument(entry: CorpusEntry) {

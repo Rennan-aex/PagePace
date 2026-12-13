@@ -17,6 +17,9 @@
 | `footnote_link_acc` | Notas detectadas e ligadas à chamada correta | E5 |
 | `block_kind_f1` | F1 por tipo de bloco (citação, lista, referência...) | E5+ |
 | `confidence_calibration` | Correlação entre confiança e erro (blocos de baixa confiança devem ser os errados) | E7-T01 |
+| `paratext_recall` | Fração dos blocos do gabarito com `dynamic: false` que o Dinâmico pula (bloco extraído casado por trigramas, ADR-121) | REV-T01+ |
+| `paratext_false_positive` | Fração dos blocos do livro que o Dinâmico pula sem dever (menor é melhor) | REV-T01+ |
+| `dynamic_noise` | Fração dos blocos lidos pelo Dinâmico que não são do livro: paratexto ou texto sem par no gabarito, como cabeçalho e fólio (menor é melhor) | REV-T01+ |
 | `ms_per_page` / `peak_mb` | Desempenho em Node (e, no E8, medido em Android) | E8 |
 
 ## Metas (PROVISÓRIAS: ajustadas após o baseline do E1)

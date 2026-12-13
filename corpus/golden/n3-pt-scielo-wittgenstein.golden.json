@@ -1,0 +1,521 @@
+{
+  "id": "n3-pt-scielo-wittgenstein",
+  "schemaVersion": "1.2.0",
+  "source": "hand-annotated",
+  "coverage": {
+    "pages": [
+      1,
+      2,
+      3
+    ]
+  },
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Artigo",
+          "bold": true
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "doi: 10.4013/fsu.2026.271.03"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "heading",
+      "level": 1,
+      "runs": [
+        {
+          "text": "Wittgenstein e o ceticismo"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Wittgenstein and skepticism",
+          "italic": true
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Daniel Temp",
+          "bold": true
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Universidade Federal de Santa Maria, Santa Maria, RS, Brasil."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "RESUMO:",
+          "bold": true
+        },
+        {
+          "text": " O artigo sustenta a ideia de que Wittgenstein, apesar das reservas, ainda assim considera haver uma espécie de verdade no ceticismo. Para tanto, parte-se do pressuposto de que olhar para o texto de "
+        },
+        {
+          "text": "Sobre a certeza",
+          "italic": true
+        },
+        {
+          "text": " será instrutivo a fim de elucidar no que exatamente consiste e qual o significado desta pretensa verdade."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Palavras-Chaves:",
+          "bold": true
+        },
+        {
+          "text": " ceticismo, certeza, dúvida, Wittgenstein."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "ABSTRACT:",
+          "bold": true
+        },
+        {
+          "text": " The article intends to support the idea that Wittgenstein, despite reservations, still considers that there is a kind of truth in skepticism. For this purpose, it is assumed that looking at the text of "
+        },
+        {
+          "text": "On Certainty",
+          "italic": true
+        },
+        {
+          "text": " will be instructive in order to elucidate what exactly it consists of and what is the meaning of this alleged truth."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Keywords:",
+          "bold": true
+        },
+        {
+          "text": " skepticism, certainty, doubt, Wittgenstein."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Editores responsáveis:",
+          "bold": true
+        },
+        {
+          "text": " Inácio Helfer Leonardo Marques Kussler Luís Miguel Rechiki Meirelles"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "runs": [
+        {
+          "text": "1 Considerações iniciais"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "À procura de uma certeza cuja evidência inconteste pudesse fundamentar todo o conhecimento, logo na primeira de suas meditações metafísicas Descartes adota um preceito dos mais rigorosos: não se fiar em absolutamente nada que de alguma forma possa se mostrar enganoso. O desenrolar da história é conhecido: depois de levar o ceticismo às alturas ao duvidar dos sentidos, das coisas gerais e da existência do mundo exterior, não tarda até que Descartes anuncie, já na meditação seguinte, a certeza indubitável do "
+        },
+        {
+          "text": "cogito.",
+          "italic": true
+        },
+        {
+          "text": " Assim, não é à toa que a dúvida entra em cena logo na primeira meditação: o ceticismo hiperbólico de Descartes é, afinal, um lance premeditado, um obstáculo cuja função metódica era, desde o início, ser vencido pelo estabelecimento de uma certeza clara e distinta que o refutasse. O ponto é que, assim entendido, o ceticismo representa antes de mais nada um problema epistemológico: quer dizer, é um expediente teórico a que se recorre no intuito de se pôr à prova a ideia de conhecimento. O próprio Descartes, instado por objetores, esclarecia a função metódica da dúvida através de uma analogia bastante eloquente: \"Se vós tivésseis um cesto de maçãs dentre as quais várias estivessem podres, contaminando assim as restantes, o que fazer senão esvaziá-lo todo e, tomando cada maçã, uma a uma, recolocar as boas no cesto e jogar fora as más?\" ("
+        },
+        {
+          "text": "Respostas às sétimas objeções,",
+          "italic": true
+        },
+        {
+          "text": " p. 324). Ou seja, a ideia é que o ceticismo epistemológico cumpre uma espécie de função profilática, funcionando como um filtro que é útil para separar o que é verdadeiro e certo do que é falso e duvidoso."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Como citar:",
+          "bold": true
+        },
+        {
+          "text": " Temp, D. 2026. Wittgenstein e o ceticismo. "
+        },
+        {
+          "text": "Filosofia Unisinos, 27",
+          "italic": true
+        },
+        {
+          "text": "(1):1-11, e27103. doi: 10.4013/fsu.2026.271.03"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      },
+      "dynamic": false
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Não espanta, pois, que o ceticismo seja objeto de infindáveis refutações, sobretudo por parte de filósofos empenhados na tarefa de fundamentar o conhecimento. Dentre inúmeras outras, uma investida anticética das mais discutidas na filosofia contemporânea está associada ao nome de Wittgenstein. Posta numa fórmula lapidar, a ideia é que o ceticismo não é falso, mas simplesmente sem sentido (cf., por exemplo, TLP 6.51). Como é largamente sabido, o detalhe aí é que, mediante essa ideia, Wittgenstein repudia não só o ceticismo epistemológico, mas também as teorias e argumentos que pretendem refutá-lo. Ou seja, num mesmo fôlego ele repudia tanto o ceticismo hiperbólico quanto a ideia programática de que o conhecimento repousa sobre fundamentos últimos que possam ser explicitados no corpo de uma teoria. Nesse sentido, frente à sugestão metafórica de que o ceticismo seria um expediente legítimo a fim de limpar o espírito de opiniões enganosas assim como esvaziar o cesto seria a ação mais prudente a fim de verificar o estado das maçãs que vão nele, Wittgenstein retruca: \"Caso o vendedor pretendesse mesmo investigar, sem mais, cada uma de suas maçãs no intuito de se certificar sobre elas, por que ele não precisaria (então) investigar a investigação?\" (SC 459)"
+        },
+        {
+          "text": "1",
+          "bold": true,
+          "noteRef": "1"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Esse pequeno trecho de "
+        },
+        {
+          "text": "Sobre a certeza",
+          "italic": true
+        },
+        {
+          "text": " é um bom exemplo da atitude ambivalente de Wittgenstein diante do ceticismo. Por um lado, pode-se enxergar na interrogação levantada no trecho uma pergunta meramente retórica cujo propósito não é senão apontar para o fato de que a dúvida encontra sempre um ponto limítrofe, sob pena de simplesmente deixar de ser uma operação legível. A rigor, tal maneira de encarar as coisas reafirma a convicção tradicional de que, aos olhos de Wittgenstein, o ceticismo é sem sentido, e a dúvida cartesiana, por tabela, um devaneio ilusório a ser dissipado por meio da análise da linguagem. Por outro lado, porém, nada impede que o mesmo trecho também possa ser objeto de uma leitura mais literal. Isto é, a pergunta acerca da necessidade de investigar a própria investigação não precisa ser encarada somente como uma pergunta retórica formulada no intento de evidenciar o absurdo da suspeita cética, mas pode ser vista como aquilo que é, notadamente, um questionamento acerca da possibilidade de fundamentar definitivamente nossas crenças. Embora possa soar insólita, essa não é uma sugestão de todo incomum"
+        },
+        {
+          "text": "2",
+          "bold": true,
+          "noteRef": "2"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "No rastro da interpretação de Stanley Cavell (1979), a ideia a ser explorada no presente artigo é que, apesar de repudiá-lo na versão epistemológica, Wittgenstein ainda assim vislumbra uma ponta de verdade no ceticismo. Mas alto lá: vislumbrar uma verdade no ceticismo não significa reclamar que o ceticismo seja verdadeiro — nem muito menos que Wittgenstein seja cético em qualquer sentido. Caso alguém disser que enxerga uma verdade na história de Caim e Abel (uma verdade acerca do mal e da inveja na condição humana, por exemplo), não se segue daí que a pessoa que disse isso considere a história verdadeira; tampouco se segue que pense que exista alguma verdade nas crenças que, na história, levam ao fratricídio. Aquele que afirma haver uma verdade na história, no fundo, afirma que a história "
+        },
+        {
+          "text": "evidencia",
+          "italic": true
+        },
+        {
+          "text": " ou "
+        },
+        {
+          "text": "mostra",
+          "italic": true
+        },
+        {
+          "text": " e, por sequência, comunica ou ensina algo acerca da condição humana"
+        },
+        {
+          "text": "3",
+          "bold": true,
+          "noteRef": "3"
+        },
+        {
+          "text": ". De maneira análoga, a ponta de verdade que Wittgenstein vislumbra no ceticismo diz respeito a algo que o ceticismo evidencia ou ensina, e isso a despeito de sua cidadania teórica."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "footnote",
+      "runs": [
+        {
+          "text": "1",
+          "bold": true
+        },
+        {
+          "text": " \"Wenn der Kaufmann jeden seiner Äpfel ohne Grund untersuchen wollte, um da recht sicherzugehen, warum muss er (dann) nicht die Untersuchung untersuchen?\". Nas vezes em que faço referência ao texto original a tradução poderá ter sofrido pequenas alterações."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "footnote",
+      "runs": [
+        {
+          "text": "2",
+          "bold": true
+        },
+        {
+          "text": " Neste ponto, a interpretação de Stanley Cavell é a referência incontornável: \"[a]n admission of some question as to the mystery of the existence, or the being, of the world is a serious bond between the teaching of Wittgenstein and that of Heidegger. The bond is one, in particular, that implies a shared view of what I have called the truth of skepticism, or what I might call the moral of skepticism, namely, that the human creature's basis in the world as a whole, its relation to the world as such, is not that of knowing, anyway not what we think of as knowing\" (1979, p. 241)."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Nesse sentido, sustenta-se que, em vez de reivindicar apenas que o ceticismo é pura e simplesmente sem sentido, Wittgenstein procura sobretudo mostrar que sem sentido é justamente a inclinação a encarar nossa relação com o mundo primordialmente como uma relação de conhecimento — uma inclinação que se expressa de forma sintomática precisamente no tipo de reflexão epistemológica que faz surgir a dúvida cética. Daí a razão para a dissolução da dúvida cética pressupor, ao mesmo tempo e um tanto quanto paradoxalmente, uma certa afirmação do ceticismo: pois não se trata somente de uma refutação teórica, mas sim de uma reinterpretação do próprio significado do problema cético e daquilo que o faz surgir"
+        },
+        {
+          "text": "4",
+          "bold": true,
+          "noteRef": "4"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "heading",
+      "level": 2,
+      "runs": [
+        {
+          "text": "2 Das incertezas sobre o conhecimento"
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Suponhamos que o vendedor imaginário do excerto mencionado acima não está seguro de quantas maçãs traz em seu cesto: ele então resolve contá-las. Escrupuloso que é, finda a contagem, ele a repete uma vez mais a fim de se certificar de que contou corretamente. Só depois de repetir a contagem ele se dá por satisfeito: daí por diante, acredita saber quantas maçãs traz no seu cesto. A pergunta é: por mais que repetir a contagem com efeito possa diminuir a "
+        },
+        {
+          "text": "probabilidade",
+          "italic": true
+        },
+        {
+          "text": " de que se engane (supondo que chegue sempre ao mesmo resultado), a "
+        },
+        {
+          "text": "possibilidade",
+          "italic": true
+        },
+        {
+          "text": " do erro jamais desaparece de todo, uma vez que ele pode enganar-se na própria repetição da contagem; nesse caso, por que então o vendedor, se quer mesmo estar seguro de que não contou errado, não procede a uma terceira recontagem, e assim sucessivamente, a fim de se certificar de que não comete nenhum erro ao recontar o que contou? Ou, como diz Wittgenstein, por que ele não segue adiante e passa a investigar a própria investigação?"
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "A razão pela qual essa pergunta desde logo soa despropositada é uma razão muito cara à argumentação de Wittgenstein em "
+        },
+        {
+          "text": "Sobre a certeza",
+          "italic": true
+        },
+        {
+          "text": ": porque simplesmente não é assim que se procede na vida. É dizer, em circunstâncias que não sejam absolutamente extraordinárias, chega sempre o momento em que consideramos nossas crenças como suficientemente justificadas, e não porque eliminamos de vez a possibilidade do erro, mas sim porque consideramos suficiente qualquer exame ou justificativa que, uma vez estabelecido, nos permita seguir adiante com nossos propósitos práticos. Nesse sentido, recontar uma vez o número de maçãs é o suficiente para o vendedor dizer que sabe quantas maçãs possui — não faria sentido ele prosseguir a conferência ao infinito, pois isso não apenas o levaria à conclusão absurda de que no fim das contas não sabe ao certo quantas maçãs vão no cesto, como ainda a própria noção de \"contar\" perderia de todo o significado."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Essa pequena anedota ilustra a ideia que atravessa "
+        },
+        {
+          "text": "Sobre a certeza",
+          "italic": true
+        },
+        {
+          "text": ": a ideia de que um particular estado de confiança precede a instauração da dúvida (SC 354) — ou, na expressão de Bento Prado Jr. (2004), a ideia de que a dúvida pressupõe algo como um horizonte prévio de certeza. Aos olhos de Wittgenstein, o comportamento em que não tem lugar a dúvida nada mais é do que o modo como ordinariamente"
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "footnote",
+      "runs": [
+        {
+          "text": "3",
+          "bold": true
+        },
+        {
+          "text": " Devo essa ideia a um parecerista anônimo que revisou uma versão anterior deste texto."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    },
+    {
+      "kind": "footnote",
+      "runs": [
+        {
+          "text": "4",
+          "bold": true
+        },
+        {
+          "text": " Tal interpretação naturalmente suscita uns quantos escrúpulos. Diante desse cenário, explorando uma perspectiva que permanece inabordada na leitura de Cavell, cuja interpretação se refere sobretudo às "
+        },
+        {
+          "text": "Investigações Filosóficas",
+          "italic": true
+        },
+        {
+          "text": " e escritos de seu entorno, o presente artigo parte da suposição de que olhar para o escrito póstumo "
+        },
+        {
+          "text": "Sobre a certeza",
+          "italic": true
+        },
+        {
+          "text": " será instrutivo a fim de elucidar no que exatamente consiste e qual o significado da pretensa verdade que Wittgenstein teria enxergado no ceticismo. Trabalhos que seguem no encalço da interpretação de Cavell e que servem de referência para o presente artigo são Kern (2004) e sobretudo Techio (2020). Entretanto, a exemplo de Cavell, ambos se concentram nas "
+        },
+        {
+          "text": "Investigações",
+          "italic": true
+        },
+        {
+          "text": " e em textos próximos. Nesse sentido, importantes exceções são Gutschmidt (2016) e sobretudo Pritchard (2015, 2016, 2023), cujos trabalhos procuram justamente encontrar ressonâncias da interpretação de Cavell no texto de "
+        },
+        {
+          "text": "Sobre a certeza",
+          "italic": true
+        },
+        {
+          "text": "."
+        }
+      ],
+      "origin": {
+        "pageFrom": 3,
+        "pageTo": 3
+      }
+    }
+  ]
+}

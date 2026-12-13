@@ -102,6 +102,46 @@ describe("textCer", () => {
     expect(textCer(golden, extracted).edits).toBe(2);
   });
 
+  it("gives the exact distance through the diagonal band on long texts (REV-T01)", () => {
+    // Full-table Levenshtein, the reference the banded version must match.
+    const naive = (a: string, b: string): number => {
+      let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        const current = [i];
+        for (let j = 1; j <= b.length; j++) {
+          current[j] = Math.min(
+            (previous[j] ?? 0) + 1,
+            (current[j - 1] ?? 0) + 1,
+            (previous[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1),
+          );
+        }
+        previous = current;
+      }
+      return previous[b.length] ?? 0;
+    };
+    let seed = 7;
+    const random = (): number => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    const letters = "abcdefgh ";
+    for (const edits of [3, 90, 400]) {
+      const golden = Array.from({ length: 1500 }, () => letters[Math.floor(random() * 9)]).join("");
+      let extracted = golden;
+      for (let k = 0; k < edits; k++) {
+        const at = Math.floor(random() * extracted.length);
+        const op = Math.floor(random() * 3);
+        const letter = letters[Math.floor(random() * 8)] ?? "a";
+        if (op === 0) extracted = extracted.slice(0, at) + extracted.slice(at + 1);
+        else if (op === 1) extracted = extracted.slice(0, at) + letter + extracted.slice(at);
+        else extracted = extracted.slice(0, at) + letter + extracted.slice(at + 1);
+      }
+      expect(textCer(golden, extracted).edits).toBe(
+        naive(normalizeText(golden), normalizeText(extracted)),
+      );
+    }
+  });
+
   it("refuses a comparison above the cell ceiling instead of hanging", () => {
     expect(() => textCer("a".repeat(10), "b".repeat(10), { maxCells: 10 })).toThrow(
       /coverage\.pages/,

@@ -16,6 +16,7 @@ import {
   type Golden,
   goldenLinesPerPage,
   hasGolden,
+  isAcceptanceGolden,
   parseGolden,
   resolveGoldenPath,
 } from "./golden";
@@ -47,7 +48,7 @@ const withoutLayout: { entry: CorpusEntry; golden: Golden }[] = [];
 for (const entry of corpus.entries) {
   if (entry.level !== "N1" || !hasGolden(entry)) continue;
   const golden = readGolden(entry);
-  if (golden === null) continue;
+  if (golden === null || !isAcceptanceGolden(golden)) continue;
   const expected = goldenLinesPerPage(golden);
   if (expected === null) withoutLayout.push({ entry, golden });
   else checkable.push({ entry, expected });

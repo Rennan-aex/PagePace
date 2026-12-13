@@ -27,9 +27,13 @@ export class GoldenError extends Error {
  *
  * History: 1.0.0 closed the format (ADR-036); 1.1.0 (E5-T02) adds the
  * optional `noteRef` of a run — the **label** (`"1"`, `"*"`) of the footnote
- * the run calls, ground truth for `footnote_link_acc`.
+ * the run calls, ground truth for `footnote_link_acc`. 1.2.0 (REV-T01) adds
+ * the optional `dynamic: false` of a block — paratext (credits, copyright,
+ * licence, table of contents...) that the dynamic reader should not read,
+ * ground truth for `paratext_recall`, `paratext_false_positive` and
+ * `dynamic_noise`.
  */
-export const GOLDEN_FORMAT_VERSION = "1.1.0";
+export const GOLDEN_FORMAT_VERSION = "1.2.0";
 
 export interface GoldenRun {
   text: string;
@@ -57,6 +61,12 @@ export interface GoldenBlock {
   level?: number;
   runs: GoldenRun[];
   origin: GoldenOrigin | null;
+  /**
+   * `false` = paratext the dynamic reader skips (REV-T01, ADR-121): credits,
+   * copyright, licence, ISBN, catalogue record, table of contents, index,
+   * colophon. Absent = the block belongs to the reading flow.
+   */
+  dynamic?: false;
 }
 
 export interface Golden {
@@ -78,7 +88,7 @@ const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const FORMAT_MAJOR = GOLDEN_FORMAT_VERSION.split(".")[0];
 const TOP_LEVEL_KEYS = new Set(["id", "schemaVersion", "source", "coverage", "blocks"]);
-const BLOCK_KEYS = new Set(["kind", "level", "runs", "origin"]);
+const BLOCK_KEYS = new Set(["kind", "level", "runs", "origin", "dynamic"]);
 const RUN_KEYS = new Set(["text", "bold", "italic", "noteRef"]);
 
 function fail(source: string, message: string): never {
@@ -223,7 +233,16 @@ export function parseGolden(text: string, source: string): Golden {
       origin = { pageFrom, pageTo };
     }
 
-    return { kind, ...(level !== undefined ? { level } : {}), runs, origin };
+    if (block.dynamic !== undefined && block.dynamic !== false) {
+      fail(source, `${where}.dynamic must be false when present (omit it for reading-flow blocks)`);
+    }
+    return {
+      kind,
+      ...(level !== undefined ? { level } : {}),
+      runs,
+      origin,
+      ...(block.dynamic === false ? { dynamic: false as const } : {}),
+    };
   });
 
   // A partial golden measures only `coverage.pages` (the runner crops the
@@ -311,9 +330,21 @@ export function serializeGolden(golden: Golden): string {
         ...(run.noteRef !== undefined ? { noteRef: run.noteRef } : {}),
       })),
       origin: block.origin,
+      ...(block.dynamic === false ? { dynamic: false } : {}),
     })),
   };
   return `${JSON.stringify(document, null, 2)}\n`;
+}
+
+/**
+ * Whether the fixed-target acceptance tests of E2–E7 measure this golden.
+ * Hand-annotated pages of real books (REV-T01) are measured by the baseline
+ * gate (`pnpm eval --ci`) instead: they record where the extractor stands
+ * before the REV track fixes it (ADR-121), so a fixed target there would fail
+ * on day one. The REV tasks bring the targets back as they fix each metric.
+ */
+export function isAcceptanceGolden(golden: Pick<Golden, "source">): boolean {
+  return golden.source !== "hand-annotated";
 }
 
 /** `golden: none` (or an absent field) means "this document has no golden". */

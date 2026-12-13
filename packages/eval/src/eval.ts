@@ -21,7 +21,7 @@ import {
   ScannedPdfError,
   stripRepeatedRegions,
 } from "@pagepace/extractor";
-import type { RawDocument } from "@pagepace/schema";
+import type { Book, RawDocument } from "@pagepace/schema";
 import {
   BASELINE_FORMAT_VERSION,
   BASELINE_RELATIVE_PATH,
@@ -34,11 +34,13 @@ import {
   writeBaseline,
 } from "./baseline";
 import { type CorpusEntry, CorpusError, loadCorpus, REPO_ROOT } from "./corpus";
+import { type DynamicReadingResult, dynamicReading, isReadInDynamic } from "./dynamic";
 import { type Golden, GoldenError, goldenText, parseGolden, resolveGoldenPath } from "./golden";
 import {
   type BlockKindF1Result,
   type BlockKindLike,
   blockKindF1,
+  type CerResult,
   type ConfidenceCalibrationResult,
   confidenceCalibration,
   type FootnoteLinkResult,
@@ -195,6 +197,8 @@ export interface DocumentResult {
   blockKinds: BlockKindF1Result | null;
   /** Block confidence calibration (E7-T01), `null` when not measured. */
   calibration: ConfidenceCalibrationResult | null;
+  /** Paratext and noise in the dynamic reading (REV-T01), `null` when not measured. */
+  dynamic: DynamicReadingResult | null;
   error: string | null;
 }
 
@@ -364,8 +368,7 @@ async function measure(
     );
   }
 
-  const extracted = documentText(document, coverage);
-  const result = textCer(goldenText(golden), extracted);
+  const result = documentCer(golden, document, coverage);
   return {
     status: "measured",
     cer: result.cer,
@@ -381,8 +384,63 @@ async function measure(
     footnotes: footnoteLinks(golden, document, coverage),
     blockKinds: blockKindDetection(golden, document, coverage),
     calibration: blockConfidenceCalibration(golden, document, coverage),
+    dynamic: blockDynamicReading(golden, document, coverage),
     error: null,
   };
+}
+
+/**
+ * Covered pages split into stretches the golden can be cut at (REV-T01): two
+ * consecutive covered pages stay together while a golden block runs from one
+ * into the other (its text cannot be split by page); any other page break,
+ * and any gap in `coverage.pages`, starts a new stretch.
+ */
+export function coverageStretches(golden: Golden, coverage: readonly number[]): number[][] {
+  const stretches: number[][] = [];
+  for (const page of coverage) {
+    const current = stretches.at(-1);
+    const previous = current?.at(-1);
+    const joined =
+      current !== undefined &&
+      previous === page - 1 &&
+      golden.blocks.some(
+        (block) =>
+          block.origin !== null && block.origin.pageFrom <= previous && block.origin.pageTo >= page,
+      );
+    if (joined) current.push(page);
+    else stretches.push([page]);
+  }
+  return stretches;
+}
+
+/**
+ * `text_cer` of one document. A golden with `coverage.pages` is compared one
+ * stretch at a time (`coverageStretches`) and the edits are summed (REV-T01):
+ * the edit distance is quadratic, and a real book with a dozen annotated
+ * pages would pass `MAX_CER_CELLS` as a single comparison. A whole-document
+ * golden is one comparison, as before.
+ */
+export function documentCer(
+  golden: Golden,
+  document: RawDocument,
+  coverage: number[] | null = golden.coverage,
+): CerResult {
+  if (coverage === null) return textCer(goldenText(golden), documentText(document, null));
+  let edits = 0;
+  let refChars = 0;
+  let hypChars = 0;
+  for (const pages of coverageStretches(golden, coverage)) {
+    const inside = new Set(pages);
+    const blocks = golden.blocks.filter(
+      (block) => block.origin !== null && inside.has(block.origin.pageFrom),
+    );
+    const part = textCer(goldenText({ ...golden, blocks }), documentText(document, pages));
+    edits += part.edits;
+    refChars += part.refChars;
+    hypChars += part.hypChars;
+  }
+  const cer = refChars === 0 ? (hypChars === 0 ? 0 : 1) : edits / refChars;
+  return { cer, edits, refChars, hypChars };
 }
 
 /**
@@ -630,6 +688,53 @@ export function blockConfidenceCalibration(
 }
 
 /**
+ * `paratext_recall`, `paratext_false_positive` and `dynamic_noise` of one
+ * document (REV-T01, ADR-121): what the dynamic reader would read of the
+ * covered pages against what the golden says belongs to the book. The
+ * acceptance test calls the very function the runner measures with.
+ */
+export function blockDynamicReading(
+  golden: Golden,
+  document: RawDocument,
+  coverage: number[] | null = golden.coverage,
+): DynamicReadingResult {
+  return bookDynamicReading(golden, buildBook(document), coverage);
+}
+
+/**
+ * The same measure on a `Book` already built (the unit test feeds a
+ * synthetic one). Reference: every golden block with its 1-based pages and
+ * its `dynamic` mark. Hypothesis: every block of the `Book` for the covered
+ * pages (cropped by `pageFrom` exactly like `blockReadingOrder`), read or not
+ * by the dynamic reader. `Book` origins are 0-based, hence the `+ 1`.
+ */
+export function bookDynamicReading(
+  golden: Golden,
+  book: Pick<Book, "blocks">,
+  coverage: number[] | null = golden.coverage,
+): DynamicReadingResult {
+  const wanted = coverage === null ? null : new Set(coverage);
+  const text = (runs: readonly { text: string }[]): string => runs.map((run) => run.text).join("");
+  const reference = golden.blocks.map((block) => ({
+    text: text(block.runs),
+    kind: block.kind,
+    pageFrom: block.origin?.pageFrom ?? 1,
+    pageTo: block.origin?.pageTo ?? Number.MAX_SAFE_INTEGER,
+    dynamic: block.dynamic !== false,
+  }));
+  const hypothesis = book.blocks
+    .filter((block) => wanted === null || wanted.has(block.origin.pageFrom + 1))
+    .map((block) => ({
+      text: text(block.runs),
+      kind: block.kind,
+      pageFrom: block.origin.pageFrom + 1,
+      pageTo: block.origin.pageTo + 1,
+      read: isReadInDynamic(block),
+    }));
+  return dynamicReading(reference, hypothesis);
+}
+
+/**
  * Smallest fraction of a line's trigrams that must also appear in the golden
  * text for the line to count as golden content (E3-T02). A body line with a
  * character error keeps almost every trigram; a real head or foot shares
@@ -824,6 +929,7 @@ export async function runEval(options: EvalOptions = {}): Promise<EvalResult> {
         footnotes: null,
         blockKinds: null,
         calibration: null,
+        dynamic: null,
         error: messageOf(error),
       });
       errors++;
@@ -847,6 +953,7 @@ export async function runEval(options: EvalOptions = {}): Promise<EvalResult> {
         footnotes: null,
         blockKinds: null,
         calibration: null,
+        dynamic: null,
         error: null,
       });
       continue;
@@ -890,6 +997,7 @@ export async function runEval(options: EvalOptions = {}): Promise<EvalResult> {
         footnotes: null,
         blockKinds: null,
         calibration: null,
+        dynamic: null,
         error: messageOf(error),
       });
       errors++;
@@ -1000,6 +1108,7 @@ function metricsOf(
     const footnotes = document.footnotes;
     const blockKinds = document.blockKinds;
     const calibration = document.calibration;
+    const dynamic = document.dynamic;
     if (
       document.status !== "measured" ||
       document.cer === null ||
@@ -1011,19 +1120,23 @@ function metricsOf(
       headings === null ||
       footnotes === null ||
       blockKinds === null ||
-      calibration === null
+      calibration === null ||
+      dynamic === null
     ) {
       continue;
     }
     metrics[document.id] = {
       block_kind_f1: blockKinds.f1,
       confidence_calibration: calibration.score,
+      dynamic_noise: dynamic.noise,
       footnote_link_acc: footnotes.acc,
       header_footer_f1: headerFooter.f1,
       heading_f1: headings.f1,
       heading_level_acc: headings.levelAcc,
       hyphen_join_acc: hyphens.acc,
       para_boundary_f1: boundaries.f1,
+      paratext_false_positive: dynamic.falsePositive,
+      paratext_recall: dynamic.paratextRecall,
       reading_order: order.score,
       style_f1: styles.f1,
       text_cer: document.cer,
@@ -1276,6 +1389,9 @@ function renderReport(
     formatFootnote(document.footnotes),
     formatBlockKind(document.blockKinds),
     formatCalibration(document.calibration),
+    formatFixed(document.dynamic?.paratextRecall ?? null),
+    formatFixed(document.dynamic?.falsePositive ?? null),
+    formatFixed(document.dynamic?.noise ?? null),
     formatNumber(document.edits),
     formatNumber(document.refChars),
   ]);
@@ -1295,6 +1411,9 @@ function renderReport(
       { name: "footnote_link_acc", align: "right" },
       { name: "block_kind_f1", align: "right" },
       { name: "conf_calib", align: "right" },
+      { name: "paratext_recall", align: "right" },
+      { name: "paratext_fp", align: "right" },
+      { name: "dynamic_noise", align: "right" },
       { name: "edits", align: "right" },
       { name: "ref chars", align: "right" },
     ],
@@ -1503,7 +1622,41 @@ function renderReport(
                 .join("\n")
         }`;
 
-  return `${header}\n${perDocument}\n\nBy level (mean of the measured documents)\n${perLevel}${errorSection}${boundarySection}${removalSection}${hyphenSection}${headingSection}${linkSection}${kindSection}${calibrationSection}${renderSentenceSection(sentences)}\n`;
+  // The acceptance of REV-T01 asks for the dynamic reading by document: how
+  // much of what the reader meets is paratext or noise, and what paratext or
+  // book text the extraction already keeps out. Counts only: the texts are in
+  // `report.json` (a private book's text never reaches the console).
+  const dynamicRows = documents.filter(
+    (document): document is DocumentResult & { dynamic: DynamicReadingResult } =>
+      document.dynamic !== null &&
+      (document.dynamic.readNoise > 0 ||
+        document.dynamic.counts.paratext > 0 ||
+        document.dynamic.bookHidden > 0),
+  );
+  const dynamicSection =
+    totals.measured === 0
+      ? ""
+      : `\n\nDynamic reading (read noise / paratext skipped / book skipped):\n${
+          dynamicRows.length === 0
+            ? `  no paratext or noise in ${totals.measured} measured document(s)`
+            : dynamicRows
+                .map((document) => {
+                  const result = document.dynamic;
+                  const paratextRead = result.noiseBlocks.filter(
+                    (block) => block.label === "paratext",
+                  ).length;
+                  return (
+                    `  ${document.id}: ${result.readNoise} of ${result.read} read block(s) ` +
+                    `(${paratextRead} paratext, ${result.readNoise - paratextRead} noise), ` +
+                    `${result.paratextHidden} of ${result.counts.paratext} paratext skipped, ` +
+                    `${result.bookHidden} of ${result.counts.book} book block(s) skipped ` +
+                    `(dynamic_noise ${result.noise.toFixed(4)})`
+                  );
+                })
+                .join("\n")
+        }`;
+
+  return `${header}\n${perDocument}\n\nBy level (mean of the measured documents)\n${perLevel}${errorSection}${boundarySection}${removalSection}${hyphenSection}${headingSection}${linkSection}${kindSection}${calibrationSection}${dynamicSection}${renderSentenceSection(sentences)}\n`;
 }
 
 /** `"none"` or the per-kind invented/missed counts, kept short for one report line. */

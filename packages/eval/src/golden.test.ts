@@ -10,6 +10,7 @@ import {
   hasGolden,
   parseGolden,
   resolveGoldenPath,
+  serializeGolden,
 } from "./golden";
 
 const PARAGRAPH = {
@@ -71,7 +72,7 @@ describe("parseGolden", () => {
   });
 
   it("pins schemaVersion to the golden format major", () => {
-    expect(GOLDEN_FORMAT_VERSION).toBe("1.1.0");
+    expect(GOLDEN_FORMAT_VERSION).toBe("1.2.0");
     expect(() => parse({ ...VALID, schemaVersion: "1.x.x" })).toThrow(/schemaVersion/);
     expect(() => parse({ ...VALID, schemaVersion: "2.0.0" })).toThrow(
       /schemaVersion must be 1\.x\.x/,
@@ -140,6 +141,23 @@ describe("parseGolden", () => {
     expect(() =>
       parse({ ...VALID, blocks: [{ kind: "paragraph", runs: [{ text: "x", noteRef: "" }] }] }),
     ).toThrow(/noteRef must be a non-empty string/);
+  });
+
+  it("accepts dynamic: false on paratext blocks and rejects other values (REV-T01)", () => {
+    const golden = parse({
+      ...VALID,
+      blocks: [{ ...PARAGRAPH, runs: [{ text: "Copyright 2026." }], dynamic: false }, HEADING],
+    });
+    expect(golden.blocks[0]?.dynamic).toBe(false);
+    expect(golden.blocks[1]).not.toHaveProperty("dynamic");
+    expect(parseGolden(serializeGolden(golden), "round-trip")).toEqual(golden);
+    expect(serializeGolden(golden)).toContain('"dynamic": false');
+    expect(() => parse({ ...VALID, blocks: [{ ...PARAGRAPH, dynamic: true }] })).toThrow(
+      /dynamic must be false when present/,
+    );
+    expect(() => parse({ ...VALID, blocks: [{ ...PARAGRAPH, dynamic: "no" }] })).toThrow(
+      /dynamic must be false when present/,
+    );
   });
 
   it("rejects broken coverage page lists", () => {
