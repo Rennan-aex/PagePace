@@ -1,7 +1,7 @@
 # STATE: app
 
 - **Fase atual:** M3. M3-T06 concluída na branch `m3-t06-concurrent-extraction` (A-093); com ela, todas as tarefas do M3.
-- **Próxima tarefa:** a trilha REV do extrator (ADR-119). A REV-T00 (análise e plano) está feita e espera a aprovação do PO; a REV-T06 mexe no app (o Dinâmico pula o paratexto e "Corrigir texto" tira/devolve um trecho). Depois, o M4. O checklist manual do M2 segue com o PO.
+- **Próxima tarefa:** a trilha REV do extrator (ADR-119). A REV-T00 (análise e plano) está feita e aprovada pelo PO; a REV-T06 mexe no app (o Dinâmico pula o paratexto e "Corrigir texto" tira/devolve um trecho). Depois, o M4. O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
 - **M3-T06:** medição no Redmi em instalação separada (`.m3t06`, já removida): rolagem sem travadas com ou sem extração; simultâneo reprovou (135/1.913 ms/página, 398/555 MB) e a extração agora só roda com a biblioteca visível (`library/foreground-work.ts`, 4 testes). Números em `spikes/M3-T06-concorrencia.md`; scripts em `apps/reader/scripts/concurrency/`. O PO trocou o teto de 300 MB por limite por parte (A-094); encerrar o `:pdf` ao fechar está no BACKLOG (P1).

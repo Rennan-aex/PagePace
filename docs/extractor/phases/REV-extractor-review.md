@@ -5,11 +5,11 @@
 **Depende de:** E0–E10, SEG e o esquema 1.3.0.
 **Regras:** a regra de ouro das métricas vale em toda tarefa (AGENTS.md). Heurística nova ou alterada usa a skill `add-heuristic`; mudança no esquema usa `evolve-schema`; tarefa de tela usa `ui-task`. Gabarito no git só de PDF CC BY, CC0 ou domínio público (regra 12).
 **Saída da trilha:** todos os módulos de `packages/extractor/src` revistos, com testes e métricas no `pnpm eval`, agora também em páginas reais. Problemas achados corrigidos ou registrados no BACKLOG com motivo. O paratexto do gabarito fica fora do Dinâmico sem tirar texto corrido. Nenhuma métrica do baseline pode piorar sem ADR.
-**Análise e números:** [spikes/REV-T00-analise.md](../spikes/REV-T00-analise.md) (achados A–K citados abaixo). Plano: ADR-120.
+**Análise e números:** [spikes/REV-T00-analise.md](../spikes/REV-T00-analise.md) (achados A–K citados abaixo). Plano: ADR-120 (accepted).
 
 ## Tarefas
-### REV-T00 · Análise profunda e plano da trilha · `done` (2026-12-13, espera a aprovação do PO)
-- Relatório em `spikes/REV-T00-analise.md`; tarefas abaixo; pergunta 3 em OPEN-QUESTIONS (o que mais sai do Dinâmico).
+### REV-T00 · Análise profunda e plano da trilha · `done` (2026-12-13, plano aprovado pelo PO: 1A, 2A)
+- Relatório em `spikes/REV-T00-analise.md`; tarefas abaixo. **Fora do Dinâmico:** créditos, copyright, licença, ISBN, ficha, sumário, índice, colofão, listas de figuras e tabelas, elogios de contracapa e "outros livros do autor". **Ficam:** dedicatória, epígrafe, prefácio, agradecimentos e "sobre o autor" (o usuário tira na T06).
 
 ### REV-T01 · Gabarito de páginas reais e métricas do Dinâmico · `todo`
 - **Objetivo:** medir antes de mexer. Hoje as 12 métricas só olham sintéticos.
@@ -27,11 +27,11 @@
 - **Aceite:** no Rebus, 0 rodapés no Dinâmico (eram 29) e blocos que começam em minúscula caem de 48 para ≤ 5; `header_footer_f1` e `para_boundary_f1` das páginas reais sobem; sintéticos sem piora. Skill `add-heuristic`.
 
 ### REV-T04 · Créditos, copyright, licença, ISBN e ficha catalográfica (achado C) · `todo`
-- **Objetivo:** marcar com o `role` da T02 os blocos dessas páginas: densidade de marcadores (©, ISBN, DOI, CIP, "direitos reservados", "all rights reserved", Creative Commons), posição no começo ou no fim do livro, letra menor.
+- **Objetivo:** marcar com o `role` da T02 os blocos dessas páginas (e o colofão): densidade de marcadores (©, ISBN, DOI, CIP, "direitos reservados", "all rights reserved", Creative Commons), posição no começo ou no fim do livro, letra menor.
 - **Aceite:** `paratext_recall` ≥ 0,90 e `paratext_false_positive` ≤ 0,01 no gabarito; nenhuma métrica antiga piora. Rascunho em [E11-paratext.md](E11-paratext.md).
 
 ### REV-T05 · Sumário impresso, índice remissivo e listas de figuras (achado C) · `todo`
-- **Objetivo:** marcar o sumário (linhas "título … página", hoje itens de lista), o índice remissivo e as listas de figuras e tabelas, reaproveitando o `DOT_LEADER` e o número de página alinhado.
+- **Objetivo:** marcar o sumário (linhas "título … página", hoje itens de lista), o índice remissivo, as listas de figuras e tabelas, os elogios de contracapa e "outros livros do autor", reaproveitando o `DOT_LEADER` e o número de página alinhado.
 - **Aceite:** sumário do Rebus (p5–6) e dos SciELO fora do Dinâmico; métricas como na T04.
 
 ### REV-T06 · App: Dinâmico pula o paratexto e "Corrigir texto" tira/devolve · `todo`
