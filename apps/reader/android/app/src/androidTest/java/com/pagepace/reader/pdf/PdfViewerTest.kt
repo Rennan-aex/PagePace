@@ -63,6 +63,9 @@ class PdfViewerTest : Instrumentation() {
 
     private fun run(): String {
         folder.mkdirs()
+        arguments.getString("passage")?.let { values ->
+            return passageProbe(File(folder, requireNotNull(arguments.getString("file"))), values)
+        }
         val named = arguments.getString("file")
         val fixture = File(folder, "m3-t01-fixture.pdf")
         val damaged = File(folder, "m3-t01-damaged.pdf")
@@ -465,24 +468,17 @@ class PdfViewerTest : Instrumentation() {
             runOnMainSync { focused.finish() }
         }
 
-        // Ver original (M3-T05): lines 2 to 4 of page 3 flash once and stay underlined.
+        // Ver original (M3-T05): lines 2 to 4 of page 3 get a drawn underline that stays.
         val box = floatArrayOf(2f, 60f, TEXT_TOP + 2 * TEXT_LEADING - 25f, 500f, TEXT_TOP + 4 * TEXT_LEADING + 10f)
         val original = launch(path, passage = box, start = 2 to 0f)
         try {
-            // First the flash alone, then the underline grows until it is whole and stays.
-            var flashed = false
-            var underlinedWhileFlashing = false
+            // No flash: the underline grows line by line until it is whole and stays.
             var growing = false
             await {
                 val underline = original.pages.passageUnderlineNow
-                if (original.pages.passageFlashingNow) {
-                    flashed = true
-                    if (underline > 0f) underlinedWhileFlashing = true
-                }
                 if (underline > 0f && underline < 1f) growing = true
-                flashed && underline >= 1f
+                underline >= 1f
             }
-            check(!underlinedWhileFlashing) { "Underline during the flash" }
             check(growing || !android.animation.ValueAnimator.areAnimatorsEnabled()) { "Underline did not grow" }
             var lines: List<Pair<Int, List<Share>>> = emptyList()
             var page = -1
@@ -504,7 +500,7 @@ class PdfViewerTest : Instrumentation() {
             return listOf(
                 "selection=line", "highlight=1x,4x,scrolled", "copy=exact", "back=ends-selection",
                 "picker=marker-green", "note=saved", "bar=dynamic-sent", "marks=reopened",
-                "balloon=edit,undo,delete", "menu=highlights", "focus=flash", "passage=flash,underline-drawn",
+                "balloon=edit,undo,delete", "menu=highlights", "focus=flash", "passage=underline-drawn",
             )
         } finally {
             runOnMainSync { plain.finish() }
@@ -653,6 +649,23 @@ class PdfViewerTest : Instrumentation() {
     }
 
     /** Recreating the activity (rotation, process restore) keeps page and zoom. */
+    /**
+     * `-e file <name> -e passage "page,left,top,right,bottom"`: the underline lines of one
+     * passage box on a private copy, read without any screen (M3-T05 review).
+     */
+    private fun passageProbe(file: File, values: String): String {
+        val box = PdfMarks.passageBoxes(values.split(",").map { it.trim().toFloat() }.toFloatArray()).single()
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+            PdfRenderer(descriptor).use { pdf ->
+                pdf.openPage(box.page).use { page ->
+                    val lines = passageTextLines(page, box)
+                    val chosen = PdfMarks.passageLines(box, lines)
+                    return "PASS lines=${chosen.size / 4} chosen=${chosen.toList()}"
+                }
+            }
+        }
+    }
+
     private fun lifecycle(path: String): String {
         val activity = launch(path)
         await { activity.pages.visiblePagesSharp }

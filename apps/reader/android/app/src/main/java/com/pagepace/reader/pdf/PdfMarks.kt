@@ -119,7 +119,7 @@ internal object PdfMarks {
      * so the underline follows every line of the passage. A line counts when its middle is
      * inside the box. Without such lines the box itself is the only line.
      */
-    fun passageLines(box: PassageBox, lines: FloatArray): FloatArray {
+    fun passageLines(box: PassageBox, lines: FloatArray, fallback: Boolean = true): FloatArray {
         val inside = (0 until lines.size / 4).filter { index ->
             val left = lines[index * 4]
             val top = lines[index * 4 + 1]
@@ -129,8 +129,26 @@ internal object PdfMarks {
             right > left && bottom > top && middle >= box.top && middle <= box.bottom &&
                 right > box.left && left < box.right
         }
-        if (inside.isEmpty()) return floatArrayOf(box.left, box.top, box.right, box.bottom)
-        return FloatArray(inside.size * 4) { lines[inside[it / 4] * 4 + it % 4] }
+        if (inside.isEmpty()) return if (fallback) floatArrayOf(box.left, box.top, box.right, box.bottom) else FloatArray(0)
+        // Pieces of one line (words, runs) become one rectangle, top to bottom; a rectangle
+        // wider than the box (a line across two columns) is cut to the box.
+        val rows = mutableListOf<FloatArray>()
+        for (index in inside.sortedWith(compareBy({ lines[it * 4 + 1] }, { lines[it * 4] }))) {
+            val left = lines[index * 4].coerceAtLeast(box.left)
+            val top = lines[index * 4 + 1]
+            val right = lines[index * 4 + 2].coerceAtMost(box.right)
+            val bottom = lines[index * 4 + 3]
+            val middle = (top + bottom) / 2f
+            val row = rows.lastOrNull()?.takeIf { middle >= it[1] && middle <= it[3] }
+            if (row == null) rows += floatArrayOf(left, top, right, bottom)
+            else {
+                row[0] = minOf(row[0], left)
+                row[1] = minOf(row[1], top)
+                row[2] = maxOf(row[2], right)
+                row[3] = maxOf(row[3], bottom)
+            }
+        }
+        return FloatArray(rows.size * 4) { rows[it / 4][it % 4] }
     }
 
     /**
@@ -155,6 +173,47 @@ internal object PdfMarks {
             if (left <= 0f) break
         }
         return drawn
+    }
+
+    /**
+     * Selects the passage from its top left corner to a point on its bottom edge. A point
+     * past the end of a short last line makes the selection stop one line early (M3-T05
+     * review), so the end moves left in tenths of the box until the selection reaches a
+     * lower line, then back right in halves to keep as much of that line as possible.
+     * [select] returns the rectangles (points, four numbers each) up to the end point x.
+     */
+    fun selectToLastLine(box: PassageBox, select: (Float) -> FloatArray): FloatArray {
+        fun lowest(rectangles: FloatArray): Float {
+            val lines = passageLines(box, rectangles, fallback = false)
+            return (0 until lines.size / 4).maxOfOrNull { lines[it * 4 + 3] } ?: Float.NEGATIVE_INFINITY
+        }
+        val right = box.right - 1f
+        val left = box.left + 1f
+        var best = select(right)
+        val bottom = lowest(best)
+        val step = (right - left) / 10f
+        if (step <= 0f) return best
+        for (k in 1..10) {
+            val x = maxOf(left, right - k * step)
+            val found = select(x)
+            val low = lowest(found)
+            if (low <= bottom + 1f) continue
+            best = found
+            var reaches = x
+            var misses = minOf(right, x + step)
+            repeat(6) {
+                val middle = (reaches + misses) / 2f
+                val tried = select(middle)
+                if (lowest(tried) >= low - 0.5f) {
+                    reaches = middle
+                    best = tried
+                } else {
+                    misses = middle
+                }
+            }
+            break
+        }
+        return best
     }
 
     /** The smallest rectangle around every rectangle of [marks] on one page. */

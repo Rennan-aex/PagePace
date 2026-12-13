@@ -2,6 +2,7 @@ package com.pagepace.reader.pdf
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 import java.util.TimeZone
@@ -114,5 +115,45 @@ class PdfMarksTest {
         assertEquals(1, most[1].first)
         assertEquals(0.3f, most[1].second.single().right, 1e-5f)
         assertEquals(lines, PdfMarks.drawnUnderline(lines, 1f))
+    }
+
+    @Test
+    fun joinsThePiecesOfALineAndKeepsAShortLastLine() {
+        val box = PassageBox(6, 56.69f, 431.95f, 555.3f, 473.75f)
+        // Words of three lines in any order; the last line ends halfway; a word of the next
+        // paragraph, and a word of the next column that is cut to the box.
+        val pieces = floatArrayOf(
+            300f, 446.3f, 555f, 459.5f,
+            56.69f, 432f, 300f, 445.2f,
+            56.69f, 460.5f, 250f, 473.7f,
+            300f, 432f, 555.2f, 445.2f,
+            56.69f, 446.3f, 299f, 459.5f,
+            56.69f, 489f, 300f, 500f,
+            540f, 432f, 590f, 445.2f,
+        )
+        val lines = PdfMarks.passageLines(box, pieces).toList()
+        assertEquals(12, lines.size)
+        assertEquals(listOf(56.69f, 432f, 555.3f, 445.2f), lines.subList(0, 4))
+        assertEquals(listOf(56.69f, 446.3f, 555f, 459.5f), lines.subList(4, 8))
+        assertEquals(listOf(56.69f, 460.5f, 250f, 473.7f), lines.subList(8, 12))
+        assertEquals(0, PdfMarks.passageLines(box, FloatArray(0), fallback = false).size)
+    }
+
+    @Test
+    fun findsTheShortLastLineThatACornerSelectionMisses() {
+        val box = PassageBox(6, 56.69f, 431.95f, 555.3f, 473.75f)
+        val full = floatArrayOf(56f, 433f, 558f, 446f, 57f, 449f, 555f, 462f)
+        // Like the Redmi: an end point past the text of the last line (it ends at x 250)
+        // stops the selection at the end of the second line.
+        val select = { x: Float ->
+            if (x > 250f) full else full + floatArrayOf(57f, 465f, x, 478f)
+        }
+        val lines = PdfMarks.passageLines(box, PdfMarks.selectToLastLine(box, select))
+        assertEquals(3, lines.size / 4)
+        val end = lines[10]
+        assertTrue("last line ends at $end", end in 240f..250f)
+        // A full last line is found by the corner selection alone.
+        val whole = floatArrayOf(56f, 433f, 558f, 446f, 57f, 449f, 555f, 462f, 57f, 465f, 554f, 478f)
+        assertEquals(whole.toList(), PdfMarks.selectToLastLine(box) { whole }.toList())
     }
 }
