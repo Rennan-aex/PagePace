@@ -11,7 +11,8 @@
 ### REV-T00 · Análise profunda e plano da trilha · `done` (2026-12-13, plano aprovado pelo PO: 1A, 2A)
 - Relatório em `spikes/REV-T00-analise.md`; tarefas abaixo. **Fora do Dinâmico:** créditos, copyright, licença, ISBN, ficha, sumário, índice, colofão, listas de figuras e tabelas, elogios de contracapa e "outros livros do autor". **Ficam:** dedicatória, epígrafe, prefácio, agradecimentos e "sobre o autor" (o usuário tira na T06).
 
-### REV-T01 · Gabarito de páginas reais e métricas do Dinâmico · `todo`
+### REV-T01 · Gabarito de páginas reais e métricas do Dinâmico · `done` (2026-12-13, ADR-121)
+- **Feito:** 4 gabaritos `hand-annotated` (21 páginas; Rebus com p53 no lugar da p45, que termina no meio de parágrafo; regras em `corpus/golden/README.md`); formato do golden 1.2.0 com `dynamic: false`; 3 métricas novas; `text_cer` por faixa de páginas com distância de edição em banda; baseline regravado (0 mudadas, 92 novas).
 - **Objetivo:** medir antes de mexer. Hoje as 12 métricas só olham sintéticos.
 - **Passos:** gabarito de ~25 páginas reais (Rebus p3–8, p21–22, p25–27, p45; SciELO pt e en p1–3 e uma página com nota; Phobos p1). Cada bloco com texto, tipo e a marca "fora do Dinâmico". Métricas novas: `paratext_recall`, `paratext_false_positive` e `dynamic_noise` (blocos lidos que o gabarito diz que não são do livro: cabeçalho, fólio, paratexto). As métricas antigas passam a medir também essas páginas.
 - **Aceite:** `pnpm eval` mostra os 3 documentos reais com números; baseline regravado com o estado atual (piora zero, só entrada nova); teste da métrica com `Book` sintético. Skill `write-golden-test`.
