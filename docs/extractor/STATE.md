@@ -3,21 +3,20 @@
 > Arquivo de passagem de bastão. **Leia primeiro, atualize em checkpoints.** Orçamento: ≤ 8 KB / ≤ 90 linhas (`pnpm check:docs`). Excedente vai para `docs/extractor/archive/`.
 
 ## Situação
-- **Fase atual:** **REV (revisão do extrator)** — T00 a T04 done; SEG e E0–E10 fechadas.
-- **Próxima tarefa:** **REV-T05** (sumário impresso, índice remissivo, listas de figuras, elogios e "outros livros": marcar com `role`). REV-T04 feita (ADR-124).
+- **Fase atual:** **REV (revisão do extrator)** — T00 a T05 done; SEG e E0–E10 fechadas.
+- **Próxima tarefa:** **REV-T06** (app: Dinâmico pula o paratexto; "Corrigir texto" tira/devolve). REV-T05 feita (ADR-125).
 - **Ação pendente do PO:** nenhuma.
 - **Status:** **PUB-05 (triagem dos PRs do Dependabot) — CONCLUÍDA em 2026-11-13** (branch `chore/align-types-node-24`): dos 7 PRs abertos, #6 (biome/canvas/zod), #2 (upload-artifact 7.0.2), #4 (checkout 7.0.1) e #7 (TypeScript 7.0.2) mesclados; #13 fechado como superado pelo #6; #14 (vitest 4) e #8 (`@types/node` 26) fechados com `@dependabot ignore this major version`; `@types/node` alinhado a `^24` e regra de ignore de major no `dependabot.yml`; os 3 PRs de Actions que o Dependabot abriu depois (#17 cache/save, #18 setup-node, #19 pnpm/action-setup) também mesclados, com o `cache/restore` alinhado a v6 no #20; ADR-111/112; fila do Dependabot vazia e `main` verde. Antes: **PUB-04 (READMEs)**, **PUB-03 (PR #11)** e **PUB-02 (PR #9)**.
-- **Última atualização:** 2026-12-13 (REV-T04, créditos fora do Dinâmico).
+- **Última atualização:** 2026-12-13 (REV-T05, sumário, índice e elogios fora do Dinâmico).
 
 ## Tarefa atual
-**REV-T04 — créditos, copyright, licença, ISBN e ficha** (branch `rev-t04-credits-role`): feita; PR aberto. ADR-124.
+**REV-T05 — sumário impresso, índice remissivo, listas de figuras, elogios e "outros livros"** (branch `rev-t05-toc-index-role`): feita; PR aberto. ADR-125.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **REV-T04 (2026-12-13):** `credits.ts` (chamado no `finalizeBook`) põe `role: credits` nos blocos de créditos das páginas da borda (10% do livro, 1 a 8 de cada lado): marcador no começo do bloco (ou instituição, só na frente), 2 marcadores, ou 1 marcador em bloco curto; e na folha de rosto antes da página de créditos de um livro.
-- Créditos do gabarito 17/19 fora do Dinâmico; falso positivo 0; `dynamic_noise` Rebus 0,23 → 0,20, Phobos 0,29 → 0,08, SciELO 0,24 → 0,06 e 0,28 → 0,07. Baseline regravado (só melhoras).
-- Faltam: 2 títulos SciELO colados com "Artigo" e o DOI (BACKLOG, REV-T09); o sumário do Rebus é da T05.
-- Corpus privado conferido à mão: só créditos, folhas de rosto e uma página "outros livros do autor" (fica `credits`, não `promo`).
-- **Próximo passo:** REV-T05 (branch `rev-t05-toc-index-role`), skill `add-heuristic`.
+- **REV-T05 (2026-12-13):** `paratext.ts` (chamado no `finalizeBook`, depois de `credits.ts`) põe `toc`, `index`, `figure_list` ou `promo`: título exato da seção nas pontas do livro (25%, até 40 páginas), depois as entradas (fólio no fim, pontilhado, fólios densos), rótulos curtos e entradas cortadas; `promo` vai até o próximo título. 3+ entradas pontilhadas seguidas sem título = sumário.
+- Rebus: sumário 20/20 e "Praise for the Book" fora do Dinâmico; `paratext_recall` 0,20 → 1,00; `dynamic_noise` 0,1964 → 0,0217; falso positivo 0; baseline regravado (só melhoras).
+- Corpus privado conferido à mão: 6 sumários, 1 índice, 1 página de elogios; nenhuma prosa do livro marcada. Ficam: sumário de e-book sem fólio e lista da coleção colada (BACKLOG).
+- **Próximo passo:** REV-T06 (branch `rev-t06-dynamic-skips-paratext`), app; skill `ui-task`, ler `docs/app/STATE.md`.
 
 ## Bloqueios / ações do humano (PO) (só abertos; passo a passo na mensagem do report-to-po)
 - Nenhum.
@@ -41,12 +40,12 @@
 ## Métricas atuais (baseline: `packages/eval/baseline.json`, format v1, tolerance 0,002)
 - `pnpm eval`: 31 documentos (16 públicos + 15 privados); 16 com gabarito (12 sintéticos `syn-*` + 4 reais `hand-annotated`, REV-T01) + **4 documentos de frases** em `corpus/sentences/`.
 - `text_cer` 0,0000 nos 12 · `para_boundary_f1` **1,0000 nos 12** · `reading_order` **1,0000 nos 12** (E6-T02 leu as colunas na ordem; era 0,1429) · `header_footer_f1` 1,0000 nos 12 · `hyphen_join_acc` 1,0000 nos 12 (ADR-047) · `style_f1` 1,0000 nos 12 (E4-T01/T05) · `heading_f1` **1,0000 nos 12** · `heading_level_acc` **1,0000 nos 12** (E6-T04 corrigiu o spec do sintético de colunas, ADR-070) · `footnote_link_acc` 1,0000 nos 12 (E5-T02/E5-T03, ADR-060/061) · `block_kind_f1` **1,0000 nos 12** (E6-T04: medida por banda; era 0,5556 em `syn-n2-en-columns`) · `confidence_calibration` **1,0000 nos 12** (E7-T01, ADR-071; sem bloco errado nos sintéticos) · `sentence_f1` **1,0000 nos 4** documentos anotados (SEG-T05, ADR-108; meta 0,97; 22/13 pt, 24/12 en).
-- Reais (REV-T03/T04): `text_cer` Rebus 0,0363 · Phobos 0,0237 · SciELO en 0,1092 · SciELO pt 0,0916; `header_footer_f1` 0,8333 · 0,6667 · 0,8000 · 0,8000; `para_boundary_f1` 0,5429 · 0,2000 · 0,1250 · 0,2273; `dynamic_noise` 0,1964 · 0,0833 · 0,0588 · 0,0714; `paratext_recall` 0,20 · 1 · 0,75 · 0,75 (REV-T04); `paratext_false_positive` 0. Sintéticos: as 3 novas = 1 / 0 / 0.
+- Reais (REV-T03/T04): `text_cer` Rebus 0,0363 · Phobos 0,0237 · SciELO en 0,1092 · SciELO pt 0,0916; `header_footer_f1` 0,8333 · 0,6667 · 0,8000 · 0,8000; `para_boundary_f1` 0,5429 · 0,2000 · 0,1250 · 0,2273; `dynamic_noise` 0,0217 · 0,0833 · 0,0588 · 0,0714; `paratext_recall` 1 · 1 · 0,75 · 0,75 (REV-T05); `paratext_false_positive` 0. Sintéticos: as 3 novas = 1 / 0 / 0.
 - Gate: `pnpm eval --ci` falha (exit 1) se piorar mais que 0,002 por documento; `--update-baseline` regrava; `--diff` compara.
 
 ## Log de sessões (mais recente em cima; só as 2 últimas; anteriores: archive/)
+- 2026-12-13 · **REV-T05 (sumário, índice e elogios fora do Dinâmico)** · `paratext.ts` marca `toc`, `index`, `figure_list` e `promo` pela seção aberta por título; Rebus `paratext_recall` 1,00 e `dynamic_noise` 0,0217; falso positivo 0; baseline regravado; ADR-125.
 - 2026-12-13 · **REV-T04 (créditos fora do Dinâmico)** · `credits.ts` marca créditos, copyright, licença, ISBN, afiliação e folha de rosto com `role: credits`; créditos do gabarito 17/19; falso positivo 0; baseline regravado; ADR-124.
-- 2026-12-13 · **REV-T03 (cabeçalhos, rodapés e fólios)** · rodapé provado pelo fólio em `repeated.ts`; junção de páginas com margem do corpo e por cima das notas em `pagejoin.ts`; Rebus 0 rodapés no Dinâmico e minúsculas 48 → 12; baseline regravado com piora de medida aceita; ADR-123.
-- Sessões anteriores: 2026-12-13 REV-T02 em `archive/STATE-log-2026-12-13-revt02.md`; 2026-12-13 REV-T01 em `archive/STATE-log-2026-12-13-revt01.md`; 2026-12-13 REV-T00 em `archive/STATE-log-2026-12-13-revt00.md`; 2026-11-30 guarda de e-mail em `archive/STATE-log-2026-11-30-email-guard.md`; PUB-05 em `archive/STATE-log-2026-11-13-pub05.md`; PUB-04 em `archive/STATE-log-2026-11-13-pub04.md`; PUB-03 em `archive/STATE-log-2026-11-13-pub03.md`; PUB-02 em `archive/STATE-log-2026-11-13-pub02.md`; 2026-11-12 SEG-T05 (`archive/STATE-log-2026-11-12-segt05.md`), 2026-11-11 SEG-T04 (PR #110, ADR-107), `archive/STATE-log-2026-11-11-segt03.md`, `archive/STATE-log-2026-11-11-segt02.md`, `archive/STATE-log-2026-11-11-corpus-vendored.md`, `archive/STATE-log-2026-11-11-e10t04.md`, `archive/STATE-full-2026-10-10.md`, `archive/STATE-log-2026-10-12.md`, `archive/STATE-log-2026-10-14.md`, `archive/STATE-log-2026-10-17.md`, `archive/STATE-log-2026-10-19.md`, `archive/STATE-log-2026-10-20.md`, `archive/STATE-handoff-2026-10-22.md`, `archive/STATE-log-2026-10-27-e8t03.md`, `archive/STATE-log-2026-10-28-e8t02.md`, `archive/STATE-log-2026-10-28-e8t03-fatia3.md`, `archive/STATE-log-2026-11-02-e9t04.md`.
+- Sessões anteriores: 2026-12-13 REV-T03 em `archive/STATE-log-2026-12-13-revt03.md`; 2026-12-13 REV-T02 em `archive/STATE-log-2026-12-13-revt02.md`; 2026-12-13 REV-T01 em `archive/STATE-log-2026-12-13-revt01.md`; 2026-12-13 REV-T00 em `archive/STATE-log-2026-12-13-revt00.md`; 2026-11-30 guarda de e-mail em `archive/STATE-log-2026-11-30-email-guard.md`; PUB-05 em `archive/STATE-log-2026-11-13-pub05.md`; PUB-04 em `archive/STATE-log-2026-11-13-pub04.md`; PUB-03 em `archive/STATE-log-2026-11-13-pub03.md`; PUB-02 em `archive/STATE-log-2026-11-13-pub02.md`; 2026-11-12 SEG-T05 (`archive/STATE-log-2026-11-12-segt05.md`), 2026-11-11 SEG-T04 (PR #110, ADR-107), `archive/STATE-log-2026-11-11-segt03.md`, `archive/STATE-log-2026-11-11-segt02.md`, `archive/STATE-log-2026-11-11-corpus-vendored.md`, `archive/STATE-log-2026-11-11-e10t04.md`, `archive/STATE-full-2026-10-10.md`, `archive/STATE-log-2026-10-12.md`, `archive/STATE-log-2026-10-14.md`, `archive/STATE-log-2026-10-17.md`, `archive/STATE-log-2026-10-19.md`, `archive/STATE-log-2026-10-20.md`, `archive/STATE-handoff-2026-10-22.md`, `archive/STATE-log-2026-10-27-e8t03.md`, `archive/STATE-log-2026-10-28-e8t02.md`, `archive/STATE-log-2026-10-28-e8t03-fatia3.md`, `archive/STATE-log-2026-11-02-e9t04.md`.
 
 Histórico completo: docs/extractor/archive/

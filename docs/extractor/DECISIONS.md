@@ -127,6 +127,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-122 | Esquema 1.4.0: `Block.role` e op `set_role` tiram paratexto do Dinâmico | accepted |
 | ADR-123 | Rodapé provado pelo fólio e junção de páginas por cima das notas | accepted |
 | ADR-124 | Créditos, copyright e folha de rosto marcados com `role: credits` | accepted |
+| ADR-125 | Sumário, índice, listas de figuras e elogios marcados com `role` | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -967,3 +968,10 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Decisão:** **B** em `credits.ts`, no `finalizeBook`: só nas páginas da borda (10% do livro, de 1 a 8 de cada lado); bloco que abre com marcador (ou com instituição, só na frente) e tem ≤ 60 palavras (título ≤ 12), bloco com 2 marcadores diferentes, ou 1 marcador em ≤ 25 palavras (não título). Páginas antes da 1ª página de créditos, todas de blocos curtos sem fim de frase, são capa, falso rosto e folha de rosto. DOI só conta no começo do bloco (a referência "https://doi.org/…" fica).
 **Resultado:** créditos do gabarito 17 de 19 fora do Dinâmico (Rebus 5/5, Phobos 6/6, SciELO 3/4 cada); `paratext_false_positive` 0; `dynamic_noise` cai nos 4; nenhuma métrica piora; baseline regravado. O sumário do Rebus (20 blocos) é da REV-T05, por isso o `paratext_recall` do Rebus fica em 0,20.
 **Consequências:** os 2 que faltam são o título do artigo SciELO colado com "Artigo" e o DOI numa linha só: marcar tiraria o título do Dinâmico (BACKLOG, REV-T09). Página "outros livros do autor" antes da de copyright recebe `credits`, não `promo`. No corpus privado, só créditos e folhas de rosto marcados (checado à mão).
+
+### ADR-125 · Sumário, índice, listas de figuras e elogios marcados com `role` · accepted · 2026-12-13
+**Contexto:** REV-T05 (achado C). O sumário impresso do Rebus (20 blocos), índices remissivos, listas de figuras e páginas de elogios eram lidos no Dinâmico. O `Block` não traz posição na linha, então o "número alinhado" só aparece no texto.
+**Alternativas:** A) só blocos com linha pontilhada e fólio (perde o sumário do Rebus, que não tem pontilhado) · B) título da seção abre a seção e as entradas a seguem; pontilhado sem título como reforço.
+**Decisão:** **B** em `paratext.ts`, depois dos créditos no `finalizeBook`: título exato ("Contents", "Sumário", "Índice remissivo", "List of figures", "Praise for…", "Also by…") nas pontas do livro (25%, até 40 páginas de cada lado) põe `toc`, `index`, `figure_list` ou `promo`. Seguem na seção as entradas (pontilhado, fólio no fim de bloco curto, fólios densos), rótulos curtos (autor, "Part I") e a 1ª metade de uma entrada cortada; o 1º parágrafo de prosa ou título sem fólio fecha. `promo` vai até o próximo título (até 3 páginas). Sem título: 3+ entradas pontilhadas seguidas = sumário. Bloco com `credits` fica.
+**Resultado:** Rebus `paratext_recall` 0,20 → 1,00 e `dynamic_noise` 0,1964 → 0,0217; falso positivo 0; nenhuma outra métrica muda; baseline regravado. Os SciELO não têm sumário (ficam em 0,75 pelo título colado, REV-T09).
+**Consequências:** corpus privado conferido à mão: 6 sumários, 1 índice (6 páginas) e 1 página de elogios marcados, sem prosa do livro. Ficam de fora o sumário de e-book sem número de página (só links) e a lista "títulos da coleção" colada a outro texto (BACKLOG).
