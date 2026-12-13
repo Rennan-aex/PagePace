@@ -4,6 +4,7 @@ import android.graphics.Point
 import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
 import android.graphics.pdf.models.selection.SelectionBoundary
+import android.os.Build
 import androidx.annotation.RequiresApi
 import kotlin.math.roundToInt
 
@@ -62,11 +63,31 @@ internal fun PdfRenderer.Page.selectText(
 internal fun PdfRenderer.Page.passageText(box: PassageBox): FloatArray {
     fun point(x: Float, y: Float) =
         Point(x.roundToInt().coerceIn(0, width - 1), y.roundToInt().coerceIn(0, height - 1))
-    val result = selectContent(
-        SelectionBoundary(point(box.left + 1f, box.top + 1f)),
-        SelectionBoundary(point(box.right - 1f, box.bottom - 1f)),
-    ) ?: return FloatArray(0)
-    val rectangles = result.selectedTextContents.flatMap { content -> content.bounds }.filterNot { it.isEmpty }
+    val start = SelectionBoundary(point(box.left + 1f, box.top + 1f))
+    return PdfMarks.selectToLastLine(box) { x ->
+        val result = selectContent(start, SelectionBoundary(point(x, box.bottom - 1f)))
+        val rectangles = result?.selectedTextContents.orEmpty().flatMap { content -> content.bounds }
+            .filterNot { it.isEmpty }
+        FloatArray(rectangles.size * 4) { index ->
+            val rect = rectangles[index / 4]
+            when (index % 4) {
+                0 -> rect.left
+                1 -> rect.top
+                2 -> rect.right
+                else -> rect.bottom
+            }
+        }
+    }
+}
+
+/**
+ * Every text rectangle of the page, in points, four numbers each. [PdfMarks.passageLines]
+ * keeps those inside the passage box, so a short last line is never lost (M3-T05 review:
+ * a selection ending at the box corner stopped one line early).
+ */
+@RequiresApi(35)
+internal fun PdfRenderer.Page.pageTextRectangles(): FloatArray {
+    val rectangles = textContents.flatMap { content -> content.bounds }.filterNot { it.isEmpty }
     return FloatArray(rectangles.size * 4) { index ->
         val rect = rectangles[index / 4]
         when (index % 4) {
@@ -75,5 +96,19 @@ internal fun PdfRenderer.Page.passageText(box: PassageBox): FloatArray {
             2 -> rect.right
             else -> rect.bottom
         }
+    }
+}
+
+/**
+ * The text rectangles around a passage box: the page text first, the selection between the
+ * box corners if the page gives none. Android 8 to 14 have no text (A-043).
+ */
+internal fun passageTextLines(page: PdfRenderer.Page, box: PassageBox): FloatArray {
+    if (Build.VERSION.SDK_INT < 35) return FloatArray(0)
+    return try {
+        page.pageTextRectangles().takeIf { PdfMarks.passageLines(box, it, fallback = false).isNotEmpty() }
+            ?: page.passageText(box)
+    } catch (error: RuntimeException) {
+        FloatArray(0)
     }
 }

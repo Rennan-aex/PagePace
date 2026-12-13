@@ -95,7 +95,6 @@ internal class PdfPagesView(
     /** "Ver original" (M3-T05): the passage lines by page, underlined while the view lives. */
     private var passage: List<Pair<Int, List<Share>>> = emptyList()
     private var pendingPassage = false
-    private var passageFlashing = false
     /** How much of the passage underline is drawn, 0 to 1 (it grows after the flash). */
     private var passageUnderline = 0f
     private var underlineAnimator: ValueAnimator? = null
@@ -270,7 +269,6 @@ internal class PdfPagesView(
         val request = ++generation
         passage = emptyList()
         pendingPassage = false
-        passageFlashing = false
         underlineAnimator?.cancel()
         passageUnderline = 0f
         clearSelection()
@@ -308,7 +306,7 @@ internal class PdfPagesView(
                 val lines = passageBoxes.filter { it.page < pdf.pageCount }.mapNotNull { box ->
                     pdf.openPage(box.page).use { page ->
                         val shares = PdfMarks.shares(
-                            PdfMarks.passageLines(box, textLines(page, box)), page.width, page.height,
+                            PdfMarks.passageLines(box, passageTextLines(page, box)), page.width, page.height,
                         )
                         shares.takeIf { it.isNotEmpty() }?.let { box.page to it }
                     }
@@ -384,7 +382,8 @@ internal class PdfPagesView(
             pendingPassage = false
             pendingStart = null
             centerOnPassage(current)
-            postDelayed({ flashPassage() }, FLASH_DELAY_MS)
+            // The PO asked for the drawn underline alone, without the flash (M3-T05 review).
+            postDelayed({ drawUnderline() }, FLASH_DELAY_MS)
         } else if (current.ready && start != null) {
             pendingStart = null
             pendingFocus = null
@@ -442,23 +441,8 @@ internal class PdfPagesView(
         }, FLASH_MS)
     }
 
-    /** The text lines inside a passage box; Android 8 to 14 have no text (A-043). */
-    private fun textLines(page: PdfRenderer.Page, box: PassageBox): FloatArray =
-        if (Build.VERSION.SDK_INT >= 35) {
-            try {
-                page.passageText(box)
-            } catch (error: RuntimeException) {
-                FloatArray(0)
-            }
-        } else {
-            FloatArray(0)
-        }
-
     /** The passage of "Ver original" by page, for tests. */
     internal val passageLines: List<Pair<Int, List<Share>>> get() = passage
-
-    /** Whether the passage is flashing now, for tests. */
-    internal val passageFlashingNow: Boolean get() = passageFlashing
 
     /** How much of the passage underline is drawn, for tests. */
     internal val passageUnderlineNow: Float get() = passageUnderline
@@ -476,23 +460,9 @@ internal class PdfPagesView(
         else shares.minByOrNull { it.top }?.let { current.centerOn(page, it.top, it.bottom) }
     }
 
-    /**
-     * Shows the whole passage stronger for a moment, once, with no underline yet; then the
-     * underline is drawn line by line, left to right, and stays (PO, M3-T05).
-     */
-    private fun flashPassage() {
-        if (closed || passage.isEmpty()) return
-        passageFlashing = true
-        invalidate()
-        postDelayed({
-            passageFlashing = false
-            invalidate()
-            drawUnderline()
-        }, FLASH_MS)
-    }
-
+    /** Draws the passage underline line by line, left to right; it stays (PO, M3-T05). */
     private fun drawUnderline() {
-        if (closed) return
+        if (closed || passage.isEmpty()) return
         val count = passage.sumOf { it.second.size }
         // With the system's "remove animations" the underline appears whole at once.
         if (!ValueAnimator.areAnimatorsEnabled()) {
@@ -916,11 +886,6 @@ internal class PdfPagesView(
             if (mark.page !in visible) continue
             drawMark(canvas, current, mark.page, mark.shares, mark.style, mark.color, mark.note)
             if (mark.id == flashing) drawMark(canvas, current, mark.page, mark.shares, "marker", mark.color, false)
-        }
-        if (passageFlashing) {
-            for ((page, shares) in passage) {
-                if (page in visible) drawMark(canvas, current, page, shares, "marker", PASSAGE_COLOR, false)
-            }
         }
         for ((page, shares) in PdfMarks.drawnUnderline(passage, passageUnderline)) {
             if (page in visible) drawMark(canvas, current, page, shares, "underline", PASSAGE_COLOR, false)

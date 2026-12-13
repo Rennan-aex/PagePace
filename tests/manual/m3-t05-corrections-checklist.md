@@ -19,5 +19,5 @@ No Redmi (Android 15), com um livro que já tenha texto extraído (o card mostra
 - [ ] Abra a leitura dinâmica do livro: os parágrafos juntados e separados aparecem assim no modo Parágrafo, e a leitura continua na mesma palavra.
 
 ## Ver original
-- [ ] Toque num trecho e em "Ver original": o PDF abre com o trecho no meio da tela, o trecho pisca uma vez sem sublinhado; depois o sublinhado laranja é desenhado linha por linha, da esquerda para a direita, e fica. Voltar traz de novo a tela de correção.
+- [ ] Toque num trecho e em "Ver original": o PDF abre com o trecho no meio da tela, o sublinhado laranja é desenhado linha por linha, da esquerda para a direita, inclusive na última linha quando ela é curta, e fica. Não há piscada. Voltar traz de novo a tela de correção.
 - [ ] Abra "Leitura padrão" do mesmo livro pelo card: o sublinhado laranja não aparece.
