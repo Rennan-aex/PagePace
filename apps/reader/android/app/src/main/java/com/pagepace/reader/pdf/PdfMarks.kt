@@ -6,13 +6,13 @@ import java.util.Locale
 import java.util.TimeZone
 
 /** A rectangle as shares (0 to 1) of the page as shown, origin at the top left corner. */
-internal data class Share(val left: Float, val top: Float, val right: Float, val bottom: Float)
+data class Share(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
 /**
  * A saved highlight or note drawn over the PDF (M3-T03, A-019): page from 0, rectangles as
  * shares of the page, one of [PdfMarks.STYLES] and one of [PdfMarks.COLORS].
  */
-internal data class PdfMark(
+data class PdfMark(
     val id: String,
     val page: Int,
     val shares: List<Share>,

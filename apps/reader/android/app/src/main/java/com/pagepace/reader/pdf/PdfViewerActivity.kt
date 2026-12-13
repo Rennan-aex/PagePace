@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RenderEffect
+import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -34,6 +35,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -46,6 +48,7 @@ import com.pagepace.reader.R
 import org.json.JSONArray
 import org.json.JSONException
 import java.text.NumberFormat
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -54,7 +57,9 @@ import java.util.UUID
  * text selection, the selection bar sends the chosen action and the selection back to the
  * web app through the plugin's receiver (M3-T02). Destacar opens the highlight picker and
  * Nota the note dialog; the new highlight or note is drawn at once and handed to the web
- * app, which saves it (M3-T03). The saved ones come with the intent.
+ * app, which saves it (M3-T03). The saved ones come with the intent. A tap on a mark opens
+ * the passage balloon (see, edit, delete with Desfazer); ⋮ offers Ler em dinâmico daqui and
+ * Destaques; the reading position goes back to the app when the screen leaves (M3-T04).
  */
 class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     internal lateinit var pages: PdfPagesView
@@ -90,7 +95,33 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     // Marks saved while this screen is open, kept when the activity is recreated.
     private val sessionMarks = ArrayList<PdfMark>()
     private lateinit var labels: Labels
+    private lateinit var extra: ExtraLabels
     private lateinit var palette: Colors
+    private lateinit var root: FrameLayout
+    internal lateinit var moreButton: ImageButton
+        private set
+    /** The ⋮ menu while it is open (TELAS-leitor-pdf §1). */
+    internal var menu: PopupWindow? = null
+        private set
+    /** The passage balloon over the page (TELAS-leitor-pdf §3); gone while closed. */
+    internal lateinit var balloon: FrameLayout
+        private set
+    /** The "… excluído · Desfazer" notice while it shows (DESIGN §7). */
+    internal var toast: View? = null
+        private set
+    private var danger = 0
+    private var toastBg = 0
+    private var toastInk = 0
+    private var topInset = 0
+    private var dynamicAvailable = false
+    private var locale: Locale = Locale.getDefault()
+    // Deleted in this screen, kept when the activity is recreated; the last one waits for Desfazer.
+    private val deletedIds = LinkedHashSet<String>()
+    private var pendingDelete: PdfMark? = null
+    private val commitDelete = Runnable { commitPendingDelete() }
+    // The note being edited from the balloon, with its own style and colour.
+    private var editing: PdfMark? = null
+    private var editChoice: MarkingChoice? = null
     private var barShown = true
     private var selectionBarShown = false
     private var bottomInset = 0
@@ -102,9 +133,14 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         override fun handleOnBackPressed() = pages.clearSelection()
     }
 
-    // With the note dialog open, Back closes it without saving.
+    // With the note dialog open, Back closes it: a new note is dropped, an edit is kept.
     private val closeNote = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() = hideNote()
+        override fun handleOnBackPressed() = finishNote()
+    }
+
+    // With the balloon open, Back closes it.
+    private val closeBalloon = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = hideBalloon()
     }
 
     private data class Labels(
@@ -115,6 +151,21 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         val highlight: String,
         val note: String,
         val dynamic: String,
+    )
+    private data class ExtraLabels(
+        val more: String,
+        val menuDynamic: String,
+        val highlights: String,
+        val edit: String,
+        val delete: String,
+        val undo: String,
+        val done: String,
+        val noteDeleted: String,
+        val highlightDeleted: String,
+        val created: String,
+        val edited: String,
+        val highlighted: String,
+        val autosaved: String,
     )
     private data class Colors(
         val bg: Int,
@@ -159,6 +210,13 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             label("marker"), label("color"), label("apply"), label("marking"), label("newNote"),
             label("saveNote"), labels.note,
         )
+        extra = ExtraLabels(
+            label("more"), label("menuDynamic"), label("highlights"), label("edit"), label("delete"),
+            label("undo"), label("done"), label("noteDeleted"), label("highlightDeleted"), label("created"),
+            label("edited"), label("highlighted"), label("autosaved"),
+        )
+        dynamicAvailable = intent.getBooleanExtra(EXTRA_DYNAMIC_AVAILABLE, false)
+        locale = intent.getStringExtra(EXTRA_LOCALE)?.let(Locale::forLanguageTag) ?: Locale.getDefault()
         val extraColors = intent.getBundleExtra(EXTRA_MARKING_COLORS) ?: Bundle()
         fun color(key: String, fallback: Int) = if (extraColors.containsKey(key)) extraColors.getInt(key) else fallback
         val ink = getColor(R.color.pagepace_pdf_ink)
@@ -168,6 +226,9 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             color("scrim", 0x52000000),
             PdfMarks.COLORS.filter { extraColors.containsKey(it) }.associateWith { extraColors.getInt(it) },
         )
+        danger = color("danger", ink)
+        toastBg = color("toastBg", ink)
+        toastInk = color("toastInk", palette.bg)
         enableEdgeToEdge()
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !palette.dark
@@ -181,7 +242,10 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         pages.markColors = marking.marks
         val saved = readMarks(intent.getStringExtra(EXTRA_ANNOTATIONS))
         state?.getString(STATE_MARKS)?.let { sessionMarks += readMarks(it) }
-        pages.setMarks(saved.filter { mark -> sessionMarks.none { it.id == mark.id } } + sessionMarks)
+        state?.getStringArrayList(STATE_DELETED)?.let { deletedIds += it }
+        pages.setMarks(
+            (saved.filter { mark -> sessionMarks.none { it.id == mark.id } } + sessionMarks).filter { it.id !in deletedIds },
+        )
         bar = topBar()
         selectionBar = selectionBar()
         picker = picker()
@@ -192,8 +256,14 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             isClickable = true
         }
         statusStrip = View(this).apply { setBackgroundColor(palette.bg) }
+        balloon = FrameLayout(this).apply {
+            visibility = View.GONE
+            // A tap outside the balloon closes it.
+            isClickable = true
+            setOnClickListener { hideBalloon() }
+        }
         failure = documentFailure(file)
-        val root = FrameLayout(this).apply {
+        root = FrameLayout(this).apply {
             setBackgroundColor(palette.bg)
             addView(pages)
             addView(failure, FrameLayout.LayoutParams(
@@ -207,6 +277,9 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(PICKER_HEIGHT), Gravity.BOTTOM,
             ))
             addView(statusStrip, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0))
+            addView(balloon, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+            ))
             addView(noteOverlay, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
             ))
@@ -219,6 +292,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 height = system.top
             }
             bar.layoutParams = (bar.layoutParams as FrameLayout.LayoutParams).apply { topMargin = system.top }
+            topInset = system.top
             bar.setPadding(system.left + dp(16), 0, system.right + dp(16), 0)
             pages.layoutParams = (pages.layoutParams as FrameLayout.LayoutParams).apply {
                 leftMargin = system.left
@@ -251,7 +325,10 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         root.requestFocus()
         onBackPressedDispatcher.addCallback(this, endSelection)
         onBackPressedDispatcher.addCallback(this, closeNote)
-        pages.open(file, state?.getFloatArray(STATE_VIEWPORT))
+        onBackPressedDispatcher.addCallback(this, closeBalloon)
+        val startPage = intent.getIntExtra(EXTRA_START_PAGE, -1)
+        val start = if (startPage >= 0) startPage to intent.getFloatExtra(EXTRA_START_OFFSET, 0f) else null
+        pages.open(file, state?.getFloatArray(STATE_VIEWPORT), start, intent.getStringExtra(EXTRA_FOCUS_ID))
     }
 
     override fun onSaveInstanceState(state: Bundle) {
@@ -260,6 +337,22 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             state.putFloatArray(STATE_VIEWPORT, floatArrayOf(pages.offsetX, pages.offsetY, pages.zoom))
         }
         if (sessionMarks.isNotEmpty()) state.putString(STATE_MARKS, writeMarks(sessionMarks))
+        if (deletedIds.isNotEmpty()) state.putStringArrayList(STATE_DELETED, ArrayList(deletedIds))
+    }
+
+    // The app keeps where the standard reading stopped (A-029).
+    override fun onPause() {
+        super.onPause()
+        sendPosition()
+    }
+
+    // A deletion still waiting for Desfazer is final once the screen is gone.
+    override fun onStop() {
+        if (::root.isInitialized) {
+            commitPendingDelete()
+            hideToast()
+        }
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -288,6 +381,11 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     }
 
     override fun onTap() = showBar(true)
+
+    override fun onMarksTapped(marks: List<PdfMark>, bounds: RectF) {
+        if (pickerShown || noteOverlay.visibility == View.VISIBLE) return
+        showBalloon(marks, bounds)
+    }
 
     override fun onSelectionChanged(selection: PdfSelection?) {
         endSelection.isEnabled = selection != null
@@ -358,7 +456,11 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         }
         val shares = PdfMarks.shares(points, selection.pageWidth, selection.pageHeight)
         if (shares.isEmpty()) return
-        val mark = PdfMark(UUID.randomUUID().toString(), selection.page - 1, shares, choice.style, choice.color, note != null)
+        val now = System.currentTimeMillis()
+        val mark = PdfMark(
+            UUID.randomUUID().toString(), selection.page - 1, shares, choice.style, choice.color, note != null,
+            note, now, now, selection.text,
+        )
         sessionMarks += mark
         pages.addMark(mark)
         receiver?.send(RESULT_ANNOTATION, Bundle().apply {
@@ -386,8 +488,20 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         val selection = pages.selection ?: return
         noteSelection = selection
         pages.clearSelection()
+        openNoteOverlay(noteDialog(selection.text, null))
+    }
+
+    /** "Editar" in the balloon: the note dialog with the saved text, saved on closing. */
+    private fun editNote(mark: PdfMark) {
+        hideBalloon()
+        editing = mark
+        editChoice = MarkingChoice(mark.style, mark.color)
+        openNoteOverlay(noteDialog(mark.quote, mark))
+    }
+
+    private fun openNoteOverlay(dialog: View) {
         noteOverlay.removeAllViews()
-        noteOverlay.addView(noteDialog(selection.text), FrameLayout.LayoutParams(
+        noteOverlay.addView(dialog, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
         ))
         noteOverlay.visibility = View.VISIBLE
@@ -410,8 +524,36 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         noteField = null
         noteSave = null
         noteSelection = null
+        editing = null
+        editChoice = null
         closeNote.isEnabled = false
         if (Build.VERSION.SDK_INT >= 31) pages.setRenderEffect(null)
+    }
+
+    private fun finishNote() = if (editing != null) saveEdit() else hideNote()
+
+    /** Saves the edited note (LACUNAS 2026-12-12: a blank text keeps the saved one). */
+    private fun saveEdit() {
+        val mark = editing ?: return
+        val edit = editChoice ?: return
+        val typed = noteField?.text?.toString().orEmpty()
+        val text = if (typed.isBlank()) mark.noteText else typed
+        hideNote()
+        if (text == mark.noteText && edit.style == mark.style && edit.color == mark.color) return
+        val edited = mark.copy(
+            style = edit.style, color = edit.color, noteText = text,
+            updatedAt = maxOf(System.currentTimeMillis(), mark.createdAt),
+        )
+        sessionMarks.removeAll { it.id == mark.id }
+        sessionMarks += edited
+        pages.addMark(edited)
+        receiver?.send(RESULT_EDIT, Bundle().apply {
+            putString(RESULT_ID, edited.id)
+            putString(RESULT_BOOK_ID, bookId)
+            putString(RESULT_STYLE, edited.style)
+            putString(RESULT_COLOR, edited.color)
+            if (text != null) putString(RESULT_NOTE, text)
+        })
     }
 
     private fun saveNote() {
@@ -466,9 +608,9 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    private fun noteDialog(quote: String): View {
+    private fun noteDialog(quote: String, edit: PdfMark?): View {
         val stroke = (1.5f * density).toInt().coerceAtLeast(1)
-        val controls = MarkingControls(this, marking, markingLabels, choice, dp(34)) {}
+        val controls = MarkingControls(this, marking, markingLabels, editChoice ?: choice, dp(34)) {}
         lateinit var save: TextView
         val field = EditText(this).apply {
             contentDescription = markingLabels.note
@@ -494,9 +636,18 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             })
         }
         noteField = field
-        save = primaryButton(this, marking, markingLabels.saveNote) { saveNote() }.apply {
+        save = primaryButton(this, marking, if (edit == null) markingLabels.saveNote else extra.done) {
+            if (edit == null) saveNote() else saveEdit()
+        }.apply {
             isEnabled = false
             alpha = DISABLED_ALPHA
+        }
+        if (edit != null) {
+            field.setText(edit.noteText.orEmpty())
+            field.setSelection(field.text.length)
+            // Pronto stays on: a blank note keeps the saved text.
+            save.isEnabled = true
+            save.alpha = 1f
         }
         noteSave = save
         val dialog = LinearLayout(this).apply {
@@ -508,7 +659,9 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 setColor(palette.card)
                 setStroke(stroke, palette.ink)
             }
-            addView(heading(markingLabels.newNote, 24f).apply { setPadding(0, dp(6), 0, 0) })
+            addView(heading(if (edit == null) markingLabels.newNote else markingLabels.note, 24f).apply {
+                setPadding(0, dp(6), 0, 0)
+            })
             addView(TextView(context).apply {
                 text = quote
                 setTextColor(palette.ink2)
@@ -528,6 +681,9 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             addView(field, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(104)).apply {
                 topMargin = dp(14)
             })
+            if (edit != null) addView(smallText(noteDates(edit, extra.autosaved)), LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(6) })
             addView(TextView(context).apply {
                 text = markingLabels.marking.uppercase()
                 setTextColor(palette.ink2)
@@ -546,9 +702,13 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             })
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(outlineButton(context, marking, markingLabels.cancel) { hideNote() },
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(52)))
-                addView(save, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(12) })
+                if (edit == null) {
+                    addView(outlineButton(context, marking, markingLabels.cancel) { hideNote() },
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(52)))
+                }
+                addView(save, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+                    if (edit == null) marginStart = dp(12)
+                })
             })
         }
         // Centred, at most 342 dp wide, and scrolls when the keyboard leaves little room.
@@ -575,6 +735,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 PdfMarks.mark(
                     item.optString("id"), item.optInt("page", -1), values,
                     item.optString("style"), item.optString("color"), item.optBoolean("note"),
+                    if (item.has("noteText")) item.optString("noteText") else null,
+                    item.optLong("createdAt"), item.optLong("updatedAt"), item.optString("quote"),
                 )
             }
         } catch (error: JSONException) {
@@ -593,6 +755,10 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 put("style", mark.style)
                 put("color", mark.color)
                 put("note", mark.note)
+                mark.noteText?.let { put("noteText", it) }
+                put("createdAt", mark.createdAt)
+                put("updatedAt", mark.updatedAt)
+                put("quote", mark.quote)
             })
         }
     }.toString()
@@ -607,8 +773,11 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             rectangles[index * 4 + 2] = rectangle.right
             rectangles[index * 4 + 3] = rectangle.bottom
         }
+        // Dinâmico reads the passage in the app; this screen comes back with Voltar ao PDF.
+        if (action == ACTION_DYNAMIC) sendPosition()
         receiver?.send(RESULT_SELECTION, Bundle().apply {
             putString(RESULT_ACTION, action)
+            putString(RESULT_BOOK_ID, bookId)
             putInt(RESULT_PAGE, selection.page)
             putInt(RESULT_PAGE_WIDTH, selection.pageWidth)
             putInt(RESULT_PAGE_HEIGHT, selection.pageHeight)
@@ -616,6 +785,301 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             putFloatArray(RESULT_RECTANGLES, rectangles)
         })
         pages.clearSelection()
+        if (action == ACTION_DYNAMIC) finish()
+    }
+
+    private fun sendPosition() {
+        if (!::pages.isInitialized) return
+        val (page, share) = pages.position() ?: return
+        receiver?.send(RESULT_POSITION, Bundle().apply {
+            putString(RESULT_BOOK_ID, bookId)
+            putInt(RESULT_PAGE, page)
+            putFloat(RESULT_OFFSET, share)
+        })
+    }
+
+    // TELAS-leitor-pdf §1 ⋮ (LACUNAS 2026-12-13: only the two items this phase delivers).
+    internal fun showMenu() {
+        if (menu != null) return
+        val items = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        val entries = buildList {
+            if (dynamicAvailable) add(MENU_DYNAMIC to extra.menuDynamic)
+            add(MENU_HIGHLIGHTS to extra.highlights)
+        }
+        for ((action, label) in entries) {
+            items.addView(TextView(this).apply {
+                text = label
+                gravity = Gravity.CENTER_VERTICAL
+                setTextColor(palette.ink)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setPadding(dp(18), 0, dp(18), 0)
+                setSingleLine()
+                ellipsize = TextUtils.TruncateAt.END
+                isClickable = true
+                isFocusable = true
+                background = touchFeedback()
+                setOnClickListener { menuAction(action) }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+        }
+        val popup = PopupWindow(items, dp(262), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+            setBackgroundDrawable(GradientDrawable().apply {
+                cornerRadius = 16 * density
+                setColor(palette.card)
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+            })
+            elevation = 8 * density
+            setOnDismissListener { menu = null }
+        }
+        menu = popup
+        popup.showAsDropDown(moreButton, 0, dp(4), Gravity.END)
+    }
+
+    /** Ends the standard reading and asks the app for the chosen screen, from this page. */
+    internal fun menuAction(action: String) {
+        menu?.dismiss()
+        sendPosition()
+        receiver?.send(RESULT_MENU, Bundle().apply {
+            putString(RESULT_ACTION, action)
+            putString(RESULT_BOOK_ID, bookId)
+            putInt(RESULT_PAGE, pages.camera?.currentPage() ?: 0)
+        })
+        finish()
+    }
+
+    private fun touchFeedback(): Drawable? {
+        val value = TypedValue()
+        if (!theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)) return null
+        return getDrawable(value.resourceId)
+    }
+
+    // TELAS-leitor-pdf §3: the balloon under the passage (above it when there is no room),
+    // one row per mark under the tap (LACUNAS 2026-12-13).
+    internal fun showBalloon(marks: List<PdfMark>, bounds: RectF) {
+        hideBalloon()
+        val stroke = (1.5f * density).toInt().coerceAtLeast(1)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        marks.forEachIndexed { index, mark ->
+            if (index > 0) {
+                rows.addView(View(this).apply { setBackgroundColor(palette.line) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+            }
+            rows.addView(balloonRow(mark), LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+        }
+        val card = ScrollView(this).apply {
+            isClickable = true
+            background = GradientDrawable().apply {
+                cornerRadius = 16 * density
+                setColor(palette.card)
+                setStroke(stroke, palette.ink)
+            }
+            addView(rows)
+        }
+        val screenWidth = root.width
+        val screenHeight = root.height
+        val width = minOf(dp(342), screenWidth - dp(32))
+        card.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((screenHeight * 0.6f).toInt(), View.MeasureSpec.AT_MOST),
+        )
+        val height = card.measuredHeight
+        val centerX = pages.left + bounds.centerX()
+        val x = (centerX - width / 2f).toInt().coerceIn(dp(16), maxOf(dp(16), screenWidth - dp(16) - width))
+        val topLimit = topInset + dp(16)
+        val bottomLimit = screenHeight - bottomInset - dp(16)
+        val below = bounds.bottom.toInt() + dp(ARROW_HEIGHT + 2)
+        val above = bounds.top.toInt() - dp(ARROW_HEIGHT + 2) - height
+        val down = below + height <= bottomLimit || above < topLimit
+        val y = (if (down) below else above).coerceIn(topLimit, maxOf(topLimit, bottomLimit - height))
+        balloon.addView(card, FrameLayout.LayoutParams(width, height).apply {
+            leftMargin = x
+            topMargin = y
+        })
+        val arrow = View(this).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            background = BalloonArrow(down, palette.card, palette.ink, stroke.toFloat())
+        }
+        balloon.addView(arrow, FrameLayout.LayoutParams(dp(ARROW_WIDTH), dp(ARROW_HEIGHT)).apply {
+            leftMargin = (centerX - dp(ARROW_WIDTH) / 2f).toInt()
+                .coerceIn(x + dp(16), maxOf(x + dp(16), x + width - dp(16 + ARROW_WIDTH)))
+            topMargin = if (down) y - dp(ARROW_HEIGHT) + stroke else y + height - stroke
+        })
+        balloon.visibility = View.VISIBLE
+        closeBalloon.isEnabled = true
+    }
+
+    internal fun hideBalloon() {
+        balloon.visibility = View.GONE
+        balloon.removeAllViews()
+        closeBalloon.isEnabled = false
+    }
+
+    private fun balloonRow(mark: PdfMark): View {
+        val note = mark.noteText
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        if (note == null) {
+            texts.addView(TextView(this).apply {
+                text = styleName(mark.style)
+                setTextColor(palette.ink)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            if (mark.createdAt > 0L) texts.addView(smallText(dated(extra.highlighted, mark.createdAt)))
+        } else {
+            texts.addView(TextView(this).apply {
+                text = note
+                setTextColor(palette.ink)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                maxLines = 6
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            texts.addView(smallText(noteDates(mark, null)), LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(4) })
+            texts.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(outlineButton(context, marking, extra.edit) { editNote(mark) }.apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)))
+                addView(outlineButton(context, marking, extra.delete) { deleteMark(mark) }.apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextColor(danger)
+                    (background as GradientDrawable).setStroke((1.5f * density).toInt().coerceAtLeast(1), danger)
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)).apply {
+                    marginStart = dp(8)
+                })
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(10) })
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(16), dp(14), dp(if (note == null) 8 else 16), dp(14))
+            addView(View(context).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                background = GradientDrawable().apply {
+                    cornerRadius = 2 * density
+                    setColor(marking.marks[mark.color] ?: palette.line)
+                }
+            }, LinearLayout.LayoutParams(dp(4), ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                marginEnd = dp(12)
+            })
+            addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                gravity = Gravity.CENTER_VERTICAL
+            })
+            if (note == null) {
+                addView(ImageButton(context).apply {
+                    contentDescription = extra.delete
+                    setImageDrawable(StrokeIcon(StrokeIcon.TRASH, danger, density))
+                    background = touchFeedback()
+                    setOnClickListener { deleteMark(mark) }
+                }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { gravity = Gravity.CENTER_VERTICAL })
+            }
+        }
+    }
+
+    private fun styleName(style: String) = when (style) {
+        "underline" -> markingLabels.underline
+        "marker" -> markingLabels.marker
+        else -> markingLabels.half
+    }
+
+    private fun smallText(value: String) = TextView(this).apply {
+        text = value
+        setTextColor(palette.ink2)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+    }
+
+    private fun dated(template: String, millis: Long) = PdfMarks.dated(
+        template, millis,
+        android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMMy"),
+        android.text.format.DateFormat.getBestDateTimePattern(locale, "jjmm"),
+        locale,
+    )
+
+    /** "Criada em … · Editada em …", and [tail] at the end when given. */
+    private fun noteDates(mark: PdfMark, tail: String?) = listOfNotNull(
+        mark.createdAt.takeIf { it > 0L }?.let { dated(extra.created, it) },
+        mark.updatedAt.takeIf { it > 0L && it != mark.createdAt }?.let { dated(extra.edited, it) },
+        tail,
+    ).joinToString(" · ")
+
+    /** Takes the mark off at once; it goes to the app when Desfazer is no longer offered. */
+    private fun deleteMark(mark: PdfMark) {
+        hideBalloon()
+        commitPendingDelete()
+        pendingDelete = mark
+        deletedIds += mark.id
+        pages.removeMark(mark.id)
+        showToast(if (mark.noteText != null) extra.noteDeleted else extra.highlightDeleted)
+    }
+
+    internal fun undoDelete() {
+        val mark = pendingDelete ?: return
+        pendingDelete = null
+        deletedIds -= mark.id
+        pages.addMark(mark)
+        hideToast()
+    }
+
+    private fun commitPendingDelete() {
+        val mark = pendingDelete ?: return
+        pendingDelete = null
+        sessionMarks.removeAll { it.id == mark.id }
+        receiver?.send(RESULT_DELETE, Bundle().apply {
+            putString(RESULT_ID, mark.id)
+            putString(RESULT_BOOK_ID, bookId)
+        })
+        hideToast()
+    }
+
+    // DESIGN §7: the dark notice 20 dp from the sides with Desfazer, for 5 seconds.
+    private fun showToast(message: String) {
+        hideToast()
+        val view = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), 0, dp(4), 0)
+            isClickable = true
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            background = GradientDrawable().apply {
+                cornerRadius = 14 * density
+                setColor(toastBg)
+            }
+            addView(TextView(context).apply {
+                text = message
+                setTextColor(toastInk)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(context).apply {
+                text = extra.undo
+                gravity = Gravity.CENTER
+                setTextColor(marking.hot1)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(12), 0, dp(12), 0)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { undoDelete() }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52), Gravity.BOTTOM).apply {
+            leftMargin = dp(20)
+            rightMargin = dp(20)
+            bottomMargin = bottomInset + dp(24)
+        })
+        toast = view
+        root.postDelayed(commitDelete, TOAST_MS)
+    }
+
+    private fun hideToast() {
+        root.removeCallbacks(commitDelete)
+        toast?.let { root.removeView(it) }
+        toast = null
     }
 
     private fun selectionBar() = LinearLayout(this).apply {
@@ -715,6 +1179,15 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(8), 0, 0, 0)
         }
+        moreButton = ImageButton(this).apply {
+            contentDescription = extra.more
+            setImageDrawable(MoreDots(palette.ink, density))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+            }
+            setOnClickListener { showMenu() }
+        }
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -722,6 +1195,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(pageField, LinearLayout.LayoutParams(dp(72), dp(48)).apply { marginStart = dp(12) })
             addView(pageTotal, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(moreButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
     }
 
@@ -809,6 +1283,12 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             val DYNAMIC = listOf(floatArrayOf(8f, 5f, 19f, 12f, 8f, 19f, 8f, 5f))
             // The prototype's close: M6 6l12 12M18 6L6 18.
             val CLOSE = listOf(floatArrayOf(6f, 6f, 18f, 18f), floatArrayOf(18f, 6f, 6f, 18f))
+            // A bin: lid, handle and body.
+            val TRASH = listOf(
+                floatArrayOf(3f, 6f, 21f, 6f),
+                floatArrayOf(8f, 6f, 8f, 4f, 16f, 4f, 16f, 6f),
+                floatArrayOf(6f, 6f, 7f, 20f, 17f, 20f, 18f, 6f),
+            )
         }
 
         override fun draw(canvas: Canvas) {
@@ -824,6 +1304,53 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         override fun getIntrinsicHeight() = (24 * density).toInt()
         override fun setAlpha(alpha: Int) { paint.alpha = alpha }
         override fun setColorFilter(filter: ColorFilter?) { paint.colorFilter = filter }
+        @Deprecated("Required by Drawable")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
+    /** ⋮: three dots of 2 dp radius down the middle of a 24 dp box. */
+    private class MoreDots(color: Int, private val density: Float) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+        override fun draw(canvas: Canvas) {
+            for (y in floatArrayOf(-7f, 0f, 7f)) {
+                canvas.drawCircle(bounds.exactCenterX(), bounds.exactCenterY() + y * density, 2f * density, paint)
+            }
+        }
+
+        override fun getIntrinsicWidth() = (24 * density).toInt()
+        override fun getIntrinsicHeight() = (24 * density).toInt()
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(filter: ColorFilter?) { paint.colorFilter = filter }
+        @Deprecated("Required by Drawable")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
+    /** The balloon's point towards the passage: card colour, ink on the two slanted sides. */
+    private class BalloonArrow(private val up: Boolean, fill: Int, stroke: Int, width: Float) : Drawable() {
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = stroke
+            style = Paint.Style.STROKE
+            strokeWidth = width
+            strokeJoin = Paint.Join.ROUND
+        }
+
+        override fun draw(canvas: Canvas) {
+            val box = bounds
+            val base = if (up) box.bottom.toFloat() else box.top.toFloat()
+            val tip = if (up) box.top.toFloat() else box.bottom.toFloat()
+            val sides = Path().apply {
+                moveTo(box.left.toFloat(), base)
+                lineTo(box.exactCenterX(), tip)
+                lineTo(box.right.toFloat(), base)
+            }
+            canvas.drawPath(Path(sides).apply { close() }, fillPaint)
+            canvas.drawPath(sides, strokePaint)
+        }
+
+        override fun setAlpha(alpha: Int) { fillPaint.alpha = alpha }
+        override fun setColorFilter(filter: ColorFilter?) { fillPaint.colorFilter = filter }
         @Deprecated("Required by Drawable")
         override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
@@ -854,6 +1381,15 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         const val EXTRA_MARKING_COLORS = "com.pagepace.reader.pdf.MARKING_COLORS"
         /** A [ResultReceiver] in the app process that gets the selection actions. */
         const val EXTRA_RECEIVER = "com.pagepace.reader.pdf.RECEIVER"
+        /** Where to open without a saved state: page from 0 and share of it (A-029). */
+        const val EXTRA_START_PAGE = "com.pagepace.reader.pdf.START_PAGE"
+        const val EXTRA_START_OFFSET = "com.pagepace.reader.pdf.START_OFFSET"
+        /** A mark to centre and flash once (Ir para o trecho, A-019). */
+        const val EXTRA_FOCUS_ID = "com.pagepace.reader.pdf.FOCUS_ID"
+        /** Whether ⋮ offers Ler em dinâmico daqui (the book has its text). */
+        const val EXTRA_DYNAMIC_AVAILABLE = "com.pagepace.reader.pdf.DYNAMIC_AVAILABLE"
+        /** BCP 47 language of the app, for the dates of the balloon. */
+        const val EXTRA_LOCALE = "com.pagepace.reader.pdf.LOCALE"
         const val RESULT_SELECTION = 1
         const val RESULT_ACTION = "action"
         const val RESULT_PAGE = "page"
@@ -868,12 +1404,27 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         const val RESULT_STYLE = "style"
         const val RESULT_COLOR = "color"
         const val RESULT_NOTE = "note"
+        /** A note edited in the balloon: id, bookId, style, color and note. */
+        const val RESULT_EDIT = 3
+        /** A highlight or note deleted for good: id and bookId. */
+        const val RESULT_DELETE = 4
+        /** Where the reading stopped: bookId, page from 0 and offset. */
+        const val RESULT_POSITION = 5
+        const val RESULT_OFFSET = "offset"
+        /** An item of ⋮: action, bookId and the page from 0; the viewer has closed. */
+        const val RESULT_MENU = 6
+        const val MENU_DYNAMIC = "dynamicHere"
+        const val MENU_HIGHLIGHTS = "highlights"
         const val ACTION_HIGHLIGHT = "highlight"
         const val ACTION_NOTE = "note"
         const val ACTION_DYNAMIC = "dynamic"
         private const val LOG_TAG = "PdfViewer"
         private const val STATE_VIEWPORT = "viewport"
         private const val STATE_MARKS = "marks"
+        private const val STATE_DELETED = "deleted"
+        private const val TOAST_MS = 5000L
+        private const val ARROW_WIDTH = 20
+        private const val ARROW_HEIGHT = 10
         private const val PICKER_HEIGHT = 268
         private const val DISABLED_ALPHA = 0.4f
         private const val BAR_HEIGHT = 64

@@ -232,11 +232,13 @@ class PdfViewerTest : Instrumentation() {
     private fun selection(path: String, file: File): List<String> {
         val actions = Collections.synchronizedList(mutableListOf<Bundle>())
         val annotations = Collections.synchronizedList(mutableListOf<Bundle>())
+        val events = Collections.synchronizedList(mutableListOf<Pair<Int, Bundle>>())
         val receiverThread = HandlerThread("pdf-selection-receiver").apply { start() }
         val receiver = object : ResultReceiver(Handler(receiverThread.looper)) {
             override fun onReceiveResult(code: Int, data: Bundle?) {
                 if (code == PdfViewerActivity.RESULT_SELECTION && data != null) actions.add(data)
                 if (code == PdfViewerActivity.RESULT_ANNOTATION && data != null) annotations.add(data)
+                if (code > PdfViewerActivity.RESULT_ANNOTATION && data != null) events.add(code to data)
             }
         }
         val activity = launch(path, receiver = receiver)
@@ -321,21 +323,6 @@ class PdfViewerTest : Instrumentation() {
             SystemClock.sleep(300)
             check(!activity.isFinishing) { "Back left the book instead of ending the selection" }
 
-            // Dinâmico hands the selection over with the action and then leaves.
-            longPress(moved.centerX(), moved.centerY())
-            await { activity.pages.selection == selected && activity.selectionBar.translationY == 0f }
-            tapChild(activity.selectionBar, 2)
-            await { actions.isNotEmpty() && activity.pages.selection == null }
-            await { activity.selectionBar.visibility != View.VISIBLE }
-            val sent = actions.first()
-            val rectangles = checkNotNull(sent.getFloatArray(PdfViewerActivity.RESULT_RECTANGLES))
-            check(sent.getString(PdfViewerActivity.RESULT_ACTION) == PdfViewerActivity.ACTION_DYNAMIC &&
-                sent.getInt(PdfViewerActivity.RESULT_PAGE) == 1 &&
-                sent.getString(PdfViewerActivity.RESULT_TEXT) == selected.text &&
-                sent.getInt(PdfViewerActivity.RESULT_PAGE_WIDTH) == pageWidth &&
-                rectangles.size == selected.rectangles.size * 4 &&
-                abs(rectangles[0] - selected.rectangles[0].left) < 0.01f) { "Sent $sent" }
-
             // Destacar opens the picker over the selection; Marca-texto in green is applied.
             longPress(moved.centerX(), moved.centerY())
             await { activity.pages.selection == selected && activity.selectionBar.translationY == 0f }
@@ -379,7 +366,23 @@ class PdfViewerTest : Instrumentation() {
             var drawn = 0
             runOnMainSync { drawn = activity.pages.markList.size }
             check(drawn == 2) { "$drawn marks drawn" }
-            saved = """[{"id":"h1","page":0,"rects":[${shareOf(marked, pageWidth, file)}],"style":"half","color":"pink","note":true}]"""
+
+            // Dinâmico hands the selection over with the action and then leaves.
+            longPress(moved.centerX(), moved.centerY())
+            await { activity.pages.selection == selected && activity.selectionBar.translationY == 0f }
+            tapChild(activity.selectionBar, 2)
+            await { actions.isNotEmpty() && activity.pages.selection == null }
+            await { activity.isFinishing }
+            val sent = actions.first()
+            val rectangles = checkNotNull(sent.getFloatArray(PdfViewerActivity.RESULT_RECTANGLES))
+            check(sent.getString(PdfViewerActivity.RESULT_ACTION) == PdfViewerActivity.ACTION_DYNAMIC &&
+                sent.getInt(PdfViewerActivity.RESULT_PAGE) == 1 &&
+                sent.getString(PdfViewerActivity.RESULT_TEXT) == selected.text &&
+                sent.getInt(PdfViewerActivity.RESULT_PAGE_WIDTH) == pageWidth &&
+                rectangles.size == selected.rectangles.size * 4 &&
+                abs(rectangles[0] - selected.rectangles[0].left) < 0.01f) { "Sent $sent" }
+            check(sent.getString(PdfViewerActivity.RESULT_BOOK_ID) == BOOK_ID) { "Sent $sent" }
+            saved = """[{"id":"h1","page":0,"rects":[${shareOf(marked, pageWidth, file)}],"style":"half","color":"pink","note":true,"noteText":"Old","createdAt":$CREATED,"updatedAt":$CREATED,"quote":"line"}]"""
         } finally {
             runOnMainSync { activity.finish() }
         }
@@ -396,14 +399,87 @@ class PdfViewerTest : Instrumentation() {
             // Meia marca: only the lower half of the word is pink.
             val lower = RectF(bounds.left, bounds.centerY() + 2, bounds.right, bounds.bottom - 4)
             assertMark(reopened, lower) { Color.red(it) - Color.green(it) > 40 }
-            return listOf(
-                "selection=line", "highlight=1x,4x,scrolled", "copy=exact", "back=ends-selection",
-                "bar=dynamic-sent", "picker=marker-green", "note=saved", "marks=reopened",
-            )
+
+            // M3-T04: a tap on the mark opens the balloon; Editar opens the note, Pronto saves it.
+            tap(bounds.centerX(), bounds.centerY())
+            await { reopened.balloon.visibility == View.VISIBLE }
+            runOnMainSync { checkNotNull(findText(reopened.balloon, "edit")).performClick() }
+            await { reopened.noteOverlay.visibility == View.VISIBLE && reopened.noteField?.text?.toString() == "Old" }
+            check(reopened.balloon.visibility != View.VISIBLE) { "The balloon stayed under the dialog" }
+            runOnMainSync {
+                reopened.noteField?.setText("New")
+                checkNotNull(reopened.noteSave).performClick()
+            }
+            await { events.any { it.first == PdfViewerActivity.RESULT_EDIT } }
+            val edit = events.first { it.first == PdfViewerActivity.RESULT_EDIT }.second
+            check(edit.getString(PdfViewerActivity.RESULT_ID) == "h1" &&
+                edit.getString(PdfViewerActivity.RESULT_BOOK_ID) == BOOK_ID &&
+                edit.getString(PdfViewerActivity.RESULT_NOTE) == "New" &&
+                edit.getString(PdfViewerActivity.RESULT_STYLE) == "half") { "Edit $edit" }
+
+            // Excluir takes the mark away at once; Desfazer brings it back and sends nothing.
+            tap(bounds.centerX(), bounds.centerY())
+            await { reopened.balloon.visibility == View.VISIBLE }
+            runOnMainSync { checkNotNull(findText(reopened.balloon, "delete")).performClick() }
+            await { reopened.toast != null && reopened.pages.markList.isEmpty() }
+            runOnMainSync { reopened.undoDelete() }
+            await { reopened.toast == null && reopened.pages.markList.size == 1 }
+            check(events.none { it.first == PdfViewerActivity.RESULT_DELETE }) { "Deleted despite Desfazer" }
+
+            // Deleting again: the deletion goes to the app when the notice ends, 5 s later.
+            tap(bounds.centerX(), bounds.centerY())
+            await { reopened.balloon.visibility == View.VISIBLE }
+            runOnMainSync { checkNotNull(findText(reopened.balloon, "delete")).performClick() }
+            await { events.any { it.first == PdfViewerActivity.RESULT_DELETE } && reopened.toast == null }
+            val deleted = events.first { it.first == PdfViewerActivity.RESULT_DELETE }.second
+            check(deleted.getString(PdfViewerActivity.RESULT_ID) == "h1") { "Deleted $deleted" }
+
+            // ⋮ Destaques closes the viewer and says where the reading stopped.
+            runOnMainSync { reopened.showMenu() }
+            await { reopened.menu != null }
+            runOnMainSync { reopened.menuAction(PdfViewerActivity.MENU_HIGHLIGHTS) }
+            await {
+                reopened.isFinishing &&
+                    events.any { it.first == PdfViewerActivity.RESULT_MENU } &&
+                    events.any { it.first == PdfViewerActivity.RESULT_POSITION }
+            }
+            val menu = events.first { it.first == PdfViewerActivity.RESULT_MENU }.second
+            check(menu.getString(PdfViewerActivity.RESULT_ACTION) == PdfViewerActivity.MENU_HIGHLIGHTS &&
+                menu.getInt(PdfViewerActivity.RESULT_PAGE) == 0) { "Menu $menu" }
         } finally {
             runOnMainSync { reopened.finish() }
+        }
+
+        // Ir para o trecho: the viewer opens on the mark and flashes it once (A-019).
+        val focused = launch(path, receiver = receiver, annotations = saved, focus = "h1", start = 5 to 0.5f)
+        try {
+            var flashed = false
+            await {
+                if (focused.pages.flashingMark == "h1") flashed = true
+                flashed && focused.pages.flashingMark == null
+            }
+            var page = -1
+            runOnMainSync { page = focused.pages.camera?.currentPage() ?: -1 }
+            check(page == 0) { "Focused on page $page" }
+            return listOf(
+                "selection=line", "highlight=1x,4x,scrolled", "copy=exact", "back=ends-selection",
+                "picker=marker-green", "note=saved", "bar=dynamic-sent", "marks=reopened",
+                "balloon=edit,undo,delete", "menu=highlights", "focus=flash",
+            )
+        } finally {
+            runOnMainSync { focused.finish() }
             receiverThread.quitSafely()
         }
+    }
+
+    private fun findText(parent: android.view.ViewGroup, label: String): View? {
+        for (index in 0 until parent.childCount) {
+            val child = parent.getChildAt(index)
+            if (child is android.widget.TextView && child.text?.toString() == label) return child
+            if (child.contentDescription?.toString() == label) return child
+            if (child is android.view.ViewGroup) findText(child, label)?.let { return it }
+        }
+        return null
     }
 
     private fun tapChild(parent: android.view.ViewGroup, index: Int) {
@@ -585,6 +661,8 @@ class PdfViewerTest : Instrumentation() {
         waitForWindow: Boolean = true,
         receiver: ResultReceiver? = null,
         annotations: String? = null,
+        focus: String? = null,
+        start: Pair<Int, Float>? = null,
     ): PdfViewerActivity {
         val intent = PdfViewerActivity.intent(targetContext, path)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -598,7 +676,11 @@ class PdfViewerTest : Instrumentation() {
             .putExtra(PdfViewerActivity.EXTRA_SELECTION, Color.rgb(0x6c, 0xb6, 0xff))
             .putExtra(PdfViewerActivity.EXTRA_BOOK_ID, BOOK_ID)
             .putExtra(PdfViewerActivity.EXTRA_MARKING_LABELS, Bundle().apply {
-                for (key in listOf("close", "cancel", "underline", "half", "marker", "color", "apply", "marking", "newNote", "saveNote")) {
+                for (key in listOf(
+                    "close", "cancel", "underline", "half", "marker", "color", "apply", "marking", "newNote", "saveNote",
+                    "more", "menuDynamic", "highlights", "edit", "delete", "undo", "done", "noteDeleted",
+                    "highlightDeleted", "created", "edited", "highlighted", "autosaved",
+                )) {
                     putString(key, key)
                 }
             })
@@ -608,6 +690,9 @@ class PdfViewerTest : Instrumentation() {
                 putInt("hot2", Color.rgb(0xff, 0x6a, 0x00))
                 putInt("onAmber", Color.rgb(0x1e, 0x20, 0x23))
                 putInt("scrim", Color.argb(0x52, 0x2f, 0x33, 0x38))
+                putInt("danger", Color.rgb(0xc2, 0x3b, 0x22))
+                putInt("toastBg", Color.rgb(0x1e, 0x20, 0x23))
+                putInt("toastInk", Color.rgb(0xf7, 0xf6, 0xf2))
                 putInt("yellow", Color.rgb(0xff, 0xd8, 0x4d))
                 putInt("orange", Color.rgb(0xff, 0x9f, 0x43))
                 putInt("green", Color.rgb(0x7b, 0xd8, 0x8f))
@@ -616,6 +701,11 @@ class PdfViewerTest : Instrumentation() {
             })
         if (annotations != null) intent.putExtra(PdfViewerActivity.EXTRA_ANNOTATIONS, annotations)
         if (receiver != null) intent.putExtra(PdfViewerActivity.EXTRA_RECEIVER, receiver)
+        if (focus != null) intent.putExtra(PdfViewerActivity.EXTRA_FOCUS_ID, focus)
+        if (start != null) {
+            intent.putExtra(PdfViewerActivity.EXTRA_START_PAGE, start.first)
+                .putExtra(PdfViewerActivity.EXTRA_START_OFFSET, start.second)
+        }
         val monitor = addMonitor(PdfViewerActivity::class.java.name, null, false)
         targetContext.startActivity(intent)
         val activity = waitForMonitorWithTimeout(monitor, 10_000) as? PdfViewerActivity
@@ -808,6 +898,7 @@ class PdfViewerTest : Instrumentation() {
         const val TEXT_TOP = 120f
         const val TEXT_LEADING = 40f
         const val SETTLE_MS = 800L
+        const val CREATED = 1_797_084_000_000L
         val BOOK_ID = "ab".repeat(32)
     }
 }
