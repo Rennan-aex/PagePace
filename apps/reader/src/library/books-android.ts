@@ -68,11 +68,7 @@ export function mountBooks(
       // The library has no reading entry on the card yet: the expanded entry keeps
       // the provisional "Leitura dinâmica" button (LACUNAS 2026-12-11).
       content.append(
-        button(
-          text("open.dynamic"),
-          () => void flow.openDynamic(record, book),
-          "primary book-dynamic",
-        ),
+        button(text("open.dynamic"), () => void flow.readDynamic(record), "primary book-dynamic"),
       );
       const heading = document.createElement("h2");
       heading.textContent = text("pdf.menu.toc");

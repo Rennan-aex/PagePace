@@ -152,6 +152,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `menu.cover` | Trocar capa | Change cover |
 | `menu.rename` | Renomear | Rename |
 | `menu.details` | Detalhes | Details |
+| `menu.fixText` | Corrigir texto | Fix text |
 | `cover.heading` | Capa | Cover |
 | `cover.choose` | Escolher nova capa | Choose new cover |
 | `cover.reset` | Voltar à capa padrão | Restore default cover |
@@ -258,6 +259,24 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `hl.countOne` | 1 destaque | 1 highlight |
 | `hl.noResult` | Nenhum destaque encontrado | No highlights found |
 | `hl.hasNote` | Com nota | With a note |
+| **Correção do texto** | | |
+| `fix.title` | Corrigir texto | Fix text |
+| `fix.hint` | Toque em um trecho para corrigir. O PDF original não muda. | Tap a passage to fix it. The original PDF doesn't change. |
+| `fix.count` | {n} correções | {n} fixes |
+| `fix.countOne` | 1 correção | 1 fix |
+| `fix.kind.heading` | Título | Heading |
+| `fix.kind.paragraph` | Parágrafo | Paragraph |
+| `fix.kind.other` | Outro texto | Other text |
+| `fix.merge` | Juntar com o seguinte | Join with next |
+| `fix.split` | Separar | Split |
+| `fix.toHeading` | Marcar como título | Mark as heading |
+| `fix.toParagraph` | Marcar como parágrafo | Mark as paragraph |
+| `fix.original` | Ver original | View original |
+| `fix.split.title` | Separar parágrafo | Split paragraph |
+| `fix.split.body` | Toque na palavra que começa o novo parágrafo. | Tap the word that starts the new paragraph. |
+| `fix.empty.title` | Sem texto para corrigir | No text to fix |
+| `fix.empty.body` | Este livro ainda não tem texto extraído. | This book has no extracted text yet. |
+| `fix.failed` | Não foi possível salvar a correção. Tente de novo. | Couldn't save the fix. Try again. |
 | **Configurações e Sobre** | | |
 | `set.title` | Configurações | Settings |
 | `set.kicker` | Ajustes gerais | General settings |

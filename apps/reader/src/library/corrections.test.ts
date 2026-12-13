@@ -78,7 +78,9 @@ describe("text corrections (M3-T05)", () => {
     const hyphen: Book = { ...spaced, blocks: [block("c", "pala-", 0), block("d", "vra", 1)] };
     const ops = mergeOps(hyphen, 0, stamp()) ?? [];
     expect(ops).toHaveLength(1);
-    expect(texts(correctedBook(hyphen, addCorrection(emptyOverlay(ID), ops)))).toEqual(["pala-vra"]);
+    expect(texts(correctedBook(hyphen, addCorrection(emptyOverlay(ID), ops)))).toEqual([
+      "pala-vra",
+    ]);
   });
 
   it("splits a paragraph at the start of a word", () => {
@@ -100,7 +102,10 @@ describe("text corrections (M3-T05)", () => {
   it("marks a heading and a paragraph", () => {
     const heading = kindOp(book, 3, "heading", stamp());
     const paragraph = kindOp(book, 0, "paragraph", stamp());
-    const overlay = addCorrection(emptyOverlay(ID), [heading, paragraph].flatMap((op) => op ?? []));
+    const overlay = addCorrection(
+      emptyOverlay(ID),
+      [heading, paragraph].flatMap((op) => op ?? []),
+    );
     const fixed = correctedBook(book, overlay);
     expect(fixed.blocks[3]).toMatchObject({ kind: "heading", level: MARKED_HEADING_LEVEL });
     expect(fixed.blocks[0]?.kind).toBe("paragraph");
@@ -133,7 +138,10 @@ describe("text corrections (M3-T05)", () => {
 
   it("keeps the dynamic reading on the same word after a correction", () => {
     const before = book;
-    const after = correctedBook(book, addCorrection(emptyOverlay(ID), mergeOps(book, 1, stamp()) ?? []));
+    const after = correctedBook(
+      book,
+      addCorrection(emptyOverlay(ID), mergeOps(book, 1, stamp()) ?? []),
+    );
     const word = buildReadingPlan(before).words.find((item) => item.text === "seguinte.");
     const moved = remapWordId(before, after, word?.id ?? null);
     expect(buildReadingPlan(after).words.find((item) => item.id === moved)?.text).toBe("seguinte.");

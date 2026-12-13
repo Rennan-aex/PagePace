@@ -2557,6 +2557,88 @@ dialog.dyn-settings {
   stroke-linejoin: round;
 }
 
+/* Text correction screen (M3-T05, A-032; LACUNAS 2026-12-13). */
+.fix-undo {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.fix-hint {
+  margin: var(--s3) 0;
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
+.fix-row + .fix-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.fix-row > .fix-passage {
+  inline-size: 100%;
+  border-block-start: 0;
+}
+
+.fix-passage[aria-expanded="true"] {
+  background: var(--bg);
+}
+
+.fix-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.fix-kind {
+  color: var(--amber-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.fix-text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--f-read);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.fix-heading {
+  font-family: var(--f-title);
+  font-weight: 700;
+}
+
+.fix-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--s2);
+  padding: var(--s2) var(--s3) var(--s3);
+  background: var(--bg);
+}
+
+.fix-more {
+  block-size: 1px;
+}
+
+.fix-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  max-block-size: 50vh;
+  overflow-y: auto;
+  margin-block: var(--s3);
+}
+
+.fix-word {
+  min-block-size: var(--tap);
+  padding-inline: var(--s2);
+  border-width: 1px;
+  border-color: var(--line);
+  border-radius: var(--r-field);
+  font-family: var(--f-read);
+}
+
 /* Note / highlight dialog (frames 31 and 35). */
 .annotation-dialog .dialog-body {
   position: relative;
