@@ -135,7 +135,8 @@ class PdfMarksTest {
         assertEquals(12, lines.size)
         assertEquals(listOf(56.69f, 432f, 555.3f, 445.2f), lines.subList(0, 4))
         assertEquals(listOf(56.69f, 446.3f, 555f, 459.5f), lines.subList(4, 8))
-        assertEquals(listOf(56.69f, 460.5f, 250f, 473.7f), lines.subList(8, 12))
+        assertEquals(listOf(56.69f, 460.5f, 250f), lines.subList(8, 11))
+        assertEquals(473.8f, lines[11], 0.01f)
         assertEquals(0, PdfMarks.passageLines(box, FloatArray(0), fallback = false).size)
     }
 
@@ -158,12 +159,23 @@ class PdfMarksTest {
     }
 
     @Test
-    fun givesAShortenedLastLineTheUsualHeight() {
-        val box = PassageBox(6, 56.69f, 431.95f, 555.3f, 473.75f)
-        // What the Redmi returned for page 7, paragraph 5 of the philosophy book.
-        val rows = floatArrayOf(56f, 433f, 558f, 446f, 57f, 449f, 558f, 462f, 57f, 465f, 232f, 474f)
+    fun putsTheLastLineBottomOnTheLineSpacing() {
+        // What the Redmi returned for page 8 of the philosophy book: the last line,
+        // "courses.", has no ascender nor descender, so its rectangle is lower and shorter.
+        val box = PassageBox(7, 56.69f, 209.75f, 555.3f, 282.35f)
+        val rows = floatArrayOf(
+            57f, 211f, 555f, 224f, 57f, 227f, 555f, 239f, 57f, 242f, 555f, 255f,
+            57f, 258f, 555f, 270f, 57f, 276f, 96f, 285.5f,
+        )
         val lines = PdfMarks.passageLines(box, rows).toList()
-        assertEquals(listOf(57f, 465f, 232f, 478f), lines.subList(8, 12))
-        assertEquals(446f, lines[3])
+        assertEquals(285f, lines[19], 0.01f)
+        assertEquals(270f, lines[15], 0.01f)
+        // Page 7, paragraph 5: the last line came back 9 points tall, ending at 474.
+        val other = PassageBox(6, 56.69f, 431.95f, 555.3f, 473.75f)
+        val three = floatArrayOf(56f, 433f, 558f, 446f, 57f, 449f, 558f, 462f, 57f, 465f, 232f, 474f)
+        assertEquals(478f, PdfMarks.passageLines(other, three)[11], 0.01f)
+        // Two lines: the spacing comes from the height of the first one.
+        val two = floatArrayOf(57f, 100f, 555f, 110f, 57f, 113f, 200f, 120f)
+        assertEquals(122f, PdfMarks.passageLines(PassageBox(0, 50f, 95f, 560f, 125f), two)[7], 0.01f)
     }
 }
