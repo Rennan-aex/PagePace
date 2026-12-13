@@ -3,22 +3,67 @@
 **Origem:** pedido do PO em 2026-12-13, depois da M3-T05. Uma trilha só de revisão: rever e testar todas as funções do extrator, corrigir e aperfeiçoar. Isso inclui marcar trechos que não são títulos e não devem entrar no modo dinâmico, como copyright e ficha catalográfica (ADR-119; absorve o E11).
 **Vem na trilha:** depois da M3-T06 e antes do M4 do app.
 **Depende de:** E0–E10, SEG e o esquema 1.3.0.
-**Regras:** a regra de ouro das métricas vale em toda tarefa (AGENTS.md). Heurística nova ou alterada usa a skill `add-heuristic`; mudança no esquema usa `evolve-schema`.
-**Saída da trilha:** todos os módulos de `packages/extractor/src` revistos, com testes e métricas no `pnpm eval`. Problemas achados corrigidos ou registrados no BACKLOG com motivo. O paratexto do gabarito fica fora do Dinâmico sem tirar texto corrido. Nenhuma métrica do baseline pode piorar sem ADR.
+**Regras:** a regra de ouro das métricas vale em toda tarefa (AGENTS.md). Heurística nova ou alterada usa a skill `add-heuristic`; mudança no esquema usa `evolve-schema`; tarefa de tela usa `ui-task`. Gabarito no git só de PDF CC BY, CC0 ou domínio público (regra 12).
+**Saída da trilha:** todos os módulos de `packages/extractor/src` revistos, com testes e métricas no `pnpm eval`, agora também em páginas reais. Problemas achados corrigidos ou registrados no BACKLOG com motivo. O paratexto do gabarito fica fora do Dinâmico sem tirar texto corrido. Nenhuma métrica do baseline pode piorar sem ADR.
+**Análise e números:** [spikes/REV-T00-analise.md](../spikes/REV-T00-analise.md) (achados A–K citados abaixo). Plano: ADR-120 (accepted).
 
 ## Tarefas
-### REV-T00 · Análise profunda e plano da trilha · `todo`
-- **Objetivo:** conhecer o extrator inteiro antes de mexer e escrever as tarefas de todas as etapas seguintes da REV.
-- **Passos:**
-  1. Inventário dos módulos de `packages/extractor/src` (ingestão, linhas, parágrafos, limpeza, títulos, estilos, notas, citações, listas, referências, colunas, não textual, confiança, desempenho e OCR), cada um com o que faz, testes, métrica que o cobre e ADRs ligadas.
-  2. Rodar `pnpm eval` e `pnpm bench` e anotar o baseline atual por documento e nível.
-  3. Rodar o extrator nos PDFs do corpus público e nos livros que o PO usa no Redmi. Listar o que sai errado no modo dinâmico: paratexto, títulos falsos, junções, ordem e lixo.
-  4. Agrupar os achados por etapa e ordenar por impacto na leitura e por risco.
-- **Entrega:** este arquivo, com as etapas REV-T01 em diante escritas como tarefas atômicas (skill `plan-task`), cada uma com aceite verificável. Mais o relatório da análise em `docs/extractor/spikes/REV-T00-analise.md` e uma pergunta em OPEN-QUESTIONS para o que for decisão do PO (ex.: dedicatória, epígrafe e agradecimentos no Dinâmico).
-- **Aceite:** o PO aprova o plano. A primeira etapa de correção (REV-T01) fica pronta para começar.
-- **Fora de escopo:** mudar código do extrator.
+### REV-T00 · Análise profunda e plano da trilha · `done` (2026-12-13, plano aprovado pelo PO: 1A, 2A)
+- Relatório em `spikes/REV-T00-analise.md`; tarefas abaixo. **Fora do Dinâmico:** créditos, copyright, licença, ISBN, ficha, sumário, índice, colofão, listas de figuras e tabelas, elogios de contracapa e "outros livros do autor". **Ficam:** dedicatória, epígrafe, prefácio, agradecimentos e "sobre o autor" (o usuário tira na T06).
 
-### Etapas previstas (a REV-T00 confirma, reordena ou corta)
-- **Paratexto fora do Dinâmico:** gabarito e métrica, contrato no esquema, página de créditos e copyright, sumário impresso, índice remissivo e listas. No app, o Dinâmico pula esses trechos e a tela "Corrigir texto" deixa tirar ou devolver um trecho. Rascunho detalhado em [E11-paratext.md](E11-paratext.md).
-- **Revisão por grupo de módulos:** para cada grupo, ler o código e os testes, cobrir os casos sem teste e corrigir o que a análise achou. Grupos: ingestão e linhas · parágrafos e junção entre páginas · limpeza (repetidos, hifenização, unicode, fontes quebradas) · títulos, estilos e sumário · notas, citações, listas e referências · colunas e ordem de leitura · não textual · confiança e overlay.
-- **Fechamento:** baseline novo, ADR com o antes e o depois de cada métrica e checklist no Redmi com os livros do PO.
+### REV-T01 · Gabarito de páginas reais e métricas do Dinâmico · `todo`
+- **Objetivo:** medir antes de mexer. Hoje as 12 métricas só olham sintéticos.
+- **Passos:** gabarito de ~25 páginas reais (Rebus p3–8, p21–22, p25–27, p45; SciELO pt e en p1–3 e uma página com nota; Phobos p1). Cada bloco com texto, tipo e a marca "fora do Dinâmico". Métricas novas: `paratext_recall`, `paratext_false_positive` e `dynamic_noise` (blocos lidos que o gabarito diz que não são do livro: cabeçalho, fólio, paratexto). As métricas antigas passam a medir também essas páginas.
+- **Aceite:** `pnpm eval` mostra os 3 documentos reais com números; baseline regravado com o estado atual (piora zero, só entrada nova); teste da métrica com `Book` sintético. Skill `write-golden-test`.
+- **Fora de escopo:** mudar heurística.
+
+### REV-T02 · Contrato: "fora do Dinâmico" no esquema · `todo`
+- **Objetivo:** decidir e implementar como um bloco diz "não ler no Dinâmico" e como o usuário muda isso.
+- **Passos:** comparar (a) `role` novo no bloco (`front_matter`, `toc`, `index`, `credits`), (b) `BlockKind` novos, (c) flag. Recomendação: (a) campo opcional `role` + op de overlay `set_role` (MINOR do esquema, versões 1.x continuam lidas, ADR-117). O texto do bloco nunca some.
+- **Aceite:** ADR, nota em `SCHEMA.md`, bump MINOR e tag; testes de leitura das versões anteriores passam. Skill `evolve-schema`.
+
+### REV-T03 · Cabeçalhos, rodapés e fólios que sobram (achados A, B, H) · `todo`
+- **Objetivo:** tirar do fluxo o rodapé de página ímpar com número ("PHILOSOPHY OF MIND 5"), o romano do pré-texto e o fólio solto, para a junção entre páginas voltar a funcionar.
+- **Aceite:** no Rebus, 0 rodapés no Dinâmico (eram 29) e blocos que começam em minúscula caem de 48 para ≤ 5; `header_footer_f1` e `para_boundary_f1` das páginas reais sobem; sintéticos sem piora. Skill `add-heuristic`.
+
+### REV-T04 · Créditos, copyright, licença, ISBN e ficha catalográfica (achado C) · `todo`
+- **Objetivo:** marcar com o `role` da T02 os blocos dessas páginas (e o colofão): densidade de marcadores (©, ISBN, DOI, CIP, "direitos reservados", "all rights reserved", Creative Commons), posição no começo ou no fim do livro, letra menor.
+- **Aceite:** `paratext_recall` ≥ 0,90 e `paratext_false_positive` ≤ 0,01 no gabarito; nenhuma métrica antiga piora. Rascunho em [E11-paratext.md](E11-paratext.md).
+
+### REV-T05 · Sumário impresso, índice remissivo e listas de figuras (achado C) · `todo`
+- **Objetivo:** marcar o sumário (linhas "título … página", hoje itens de lista), o índice remissivo, as listas de figuras e tabelas, os elogios de contracapa e "outros livros do autor", reaproveitando o `DOT_LEADER` e o número de página alinhado.
+- **Aceite:** sumário do Rebus (p5–6) e dos SciELO fora do Dinâmico; métricas como na T04.
+
+### REV-T06 · App: Dinâmico pula o paratexto e "Corrigir texto" tira/devolve · `todo`
+- **Objetivo:** `apps/reader/src/reading/passages.ts` pula o bloco marcado; a tela "Corrigir texto" mostra "Fora do Dinâmico" e ganha "Tirar do Dinâmico" / "Ler no Dinâmico" (op `set_role` do overlay, com Desfazer).
+- **Aceite:** o Rebus abre o Dinâmico no primeiro texto do livro sem pular páginas à mão; contagem de palavras e progresso não contam o paratexto; a escolha do usuário fica salva depois de fechar o app; testes em `passages.test.ts` e `corrections.test.ts`; textos em `TEXTOS.md`. Skill `ui-task`.
+
+### REV-T07 · Listas e diálogo (achado D) · `todo`
+- **Objetivo:** travessão de diálogo não é item de lista; a linha de continuação de um item com recuo pendente fica no item (não vira citação); dois marcadores num bloco viram dois itens.
+- **Aceite:** gabarito de diálogo sintético (pt) e Rebus p7–8 e p10–11 com `block_kind_f1` = 1; 0 diálogos como lista no romance pt do corpus privado (contagem no relatório).
+
+### REV-T08 · Referências com recuo pendente (achado E) · `todo`
+- **Objetivo:** a entrada inteira (todas as linhas) é um bloco `reference`; "Further reading", "Leituras recomendadas" e parecidos contam como seção.
+- **Aceite:** Rebus p27, p36 e p43 sem linha de referência lida no Dinâmico; `block_kind_f1` sobe nas páginas reais.
+
+### REV-T09 · Títulos (achado F) · `todo`
+- **Objetivo:** título de várias linhas vira um título só; corpo de texto em camada de OCR não vira título; mesma seção, mesmo tipo no livro inteiro.
+- **Aceite:** `heading_f1` das páginas reais sobe; títulos do Lost World caem de 559 para perto do número de capítulos; SciELO Livros p1–2 com um título por linha lógica.
+
+### REV-T10 · Fonte com letra trocada (achado G) · `todo`
+- **Objetivo:** spike primeiro: dá para trocar "à" por "fi"/"fl" dentro da palavra com o léxico e a assinatura da ADR-084 sem estragar palavras com "à" de verdade? Se sim, heurística; se não, só o aviso mais claro no app.
+- **Aceite:** relatório do spike; se implementado, 0 trocas restantes no Sofia pt e nenhuma palavra correta alterada nos outros 16 PDFs.
+
+### REV-T11 · Citações e quebras de parágrafo (achados H, I, K) · `todo`
+- **Objetivo:** citação longa que vira a página fica um bloco só; quebra falsa no meio da página em camada de OCR; caractere perdido (U+FFFD) em nome alemão.
+- **Aceite:** Rebus p25–26 com uma citação só; contagem de blocos que começam em minúscula no romance pt cai pela metade; sem piora.
+
+### REV-T12 · Testes do que não tem teste · `todo`
+- **Objetivo:** testes de unidade para `ingest/pdfjs.ts`, `ingest/text-layer.ts`, `ingest/memory.ts`, `claims.ts` e `explain.ts`; revisar a precedência entre tipos em `book.ts` (um `if` encadeado) e documentá-la numa tabela.
+- **Aceite:** cada arquivo com teste próprio; `pnpm verify` verde; sem mudança de saída (`pnpm eval --ci` igual).
+
+### REV-T13 · Fechamento · `todo`
+- **Objetivo:** baseline novo, ADR com o antes e o depois de cada métrica, BACKLOG com o que ficou (matemática e figuras, achado J) e checklist no Redmi com os 3 livros do PO.
+- **Aceite:** `pnpm eval --ci` e `pnpm bench --ci` verdes; checklist em `tests/manual/`.
+
+**Ordem:** T01 → T02 → T03 → T04 → T05 → T06 (o PO já sente a diferença) → T07–T11 (cada uma sozinha) → T12 → T13. Matemática e figuras (J) não entram: ficam no BACKLOG.
