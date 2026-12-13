@@ -5,6 +5,7 @@ import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
 import android.graphics.pdf.models.selection.SelectionBoundary
 import androidx.annotation.RequiresApi
+import kotlin.math.roundToInt
 
 /**
  * A text selection inside one page (A-043): page counted from 1, rectangles in PDF points
@@ -51,4 +52,28 @@ internal fun PdfRenderer.Page.selectText(
         pageIndex + 1, width, height, text, rectangles,
         edge(result.start) ?: return null, edge(result.stop) ?: return null,
     )
+}
+
+/**
+ * Line rectangles of the text from the top left to the bottom right corner of [box], in
+ * points, four numbers each ("Ver original", M3-T05). Empty on a page without text.
+ */
+@RequiresApi(35)
+internal fun PdfRenderer.Page.passageText(box: PassageBox): FloatArray {
+    fun point(x: Float, y: Float) =
+        Point(x.roundToInt().coerceIn(0, width - 1), y.roundToInt().coerceIn(0, height - 1))
+    val result = selectContent(
+        SelectionBoundary(point(box.left + 1f, box.top + 1f)),
+        SelectionBoundary(point(box.right - 1f, box.bottom - 1f)),
+    ) ?: return FloatArray(0)
+    val rectangles = result.selectedTextContents.flatMap { content -> content.bounds }.filterNot { it.isEmpty }
+    return FloatArray(rectangles.size * 4) { index ->
+        val rect = rectangles[index / 4]
+        when (index % 4) {
+            0 -> rect.left
+            1 -> rect.top
+            2 -> rect.right
+            else -> rect.bottom
+        }
+    }
 }

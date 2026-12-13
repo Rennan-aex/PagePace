@@ -24,6 +24,7 @@ import type { Text } from "../ui";
 import { correctedBook, emptyOverlay, remapWordId } from "./corrections";
 import { openCorrections as openCorrectionsView } from "./corrections-view";
 import {
+  blockPassage,
   onSelectionAction,
   onViewerAction,
   onViewerPosition,
@@ -198,8 +199,10 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
         }
         notify();
       },
-      original(page) {
-        void openStandard(target, { start: { page, offset: 0 } }).catch(() => undefined);
+      original(block) {
+        const start = { page: block.origin.pageFrom, offset: 0 };
+        const passage = blockPassage(block.origin);
+        void openStandard(target, { start, passage }).catch(() => undefined);
       },
     });
   }

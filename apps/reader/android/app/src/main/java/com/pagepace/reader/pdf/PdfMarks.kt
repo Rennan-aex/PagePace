@@ -28,6 +28,12 @@ data class PdfMark(
     val quote: String = "",
 )
 
+/**
+ * A box of the passage that "Ver original" shows (M3-T05): page from 0 and PDF points from
+ * the top left corner of the page, as the extractor writes `origin.bbox`.
+ */
+data class PassageBox(val page: Int, val left: Float, val top: Float, val right: Float, val bottom: Float)
+
 internal object PdfMarks {
     /** The picker's order: Sublinhado, Meia marca, Marca-texto (TELAS-leitor-pdf §2). */
     val STYLES = listOf("underline", "half", "marker")
@@ -92,6 +98,64 @@ internal object PdfMarks {
                 x >= it.left - slopX && x <= it.right + slopX && y >= it.top - slopY && y <= it.bottom + slopY
             }
         }.sortedBy { mark -> mark.shares.minOf { it.top } }
+
+    /**
+     * The passage boxes from the flat list the web app sends: page, left, top, right and
+     * bottom for each box. Boxes with an odd value are dropped.
+     */
+    fun passageBoxes(values: FloatArray?): List<PassageBox> {
+        if (values == null || values.size % 5 != 0) return emptyList()
+        return (0 until values.size / 5).mapNotNull { index ->
+            val at = index * 5
+            val numbers = values.copyOfRange(at, at + 5)
+            if (numbers.any { it.isNaN() || it.isInfinite() }) return@mapNotNull null
+            val box = PassageBox(numbers[0].toInt(), numbers[1], numbers[2], numbers[3], numbers[4])
+            box.takeIf { it.page >= 0 && it.page.toFloat() == numbers[0] && it.right > it.left && it.bottom > it.top }
+        }
+    }
+
+    /**
+     * The lines of text inside [box] (left, top, right, bottom in points, four numbers each),
+     * so the underline follows every line of the passage. A line counts when its middle is
+     * inside the box. Without such lines the box itself is the only line.
+     */
+    fun passageLines(box: PassageBox, lines: FloatArray): FloatArray {
+        val inside = (0 until lines.size / 4).filter { index ->
+            val left = lines[index * 4]
+            val top = lines[index * 4 + 1]
+            val right = lines[index * 4 + 2]
+            val bottom = lines[index * 4 + 3]
+            val middle = (top + bottom) / 2f
+            right > left && bottom > top && middle >= box.top && middle <= box.bottom &&
+                right > box.left && left < box.right
+        }
+        if (inside.isEmpty()) return floatArrayOf(box.left, box.top, box.right, box.bottom)
+        return FloatArray(inside.size * 4) { lines[inside[it / 4] * 4 + it % 4] }
+    }
+
+    /**
+     * The part of the passage underline drawn at [progress] (0 to 1): the lines fill one
+     * after the other, each from left to right, in proportion to their widths.
+     */
+    fun drawnUnderline(lines: List<Pair<Int, List<Share>>>, progress: Float): List<Pair<Int, List<Share>>> {
+        val total = lines.sumOf { (_, shares) -> shares.sumOf { (it.right - it.left).toDouble() } }.toFloat()
+        if (total <= 0f || progress <= 0f) return emptyList()
+        if (progress >= 1f) return lines
+        var left = total * progress
+        val drawn = mutableListOf<Pair<Int, List<Share>>>()
+        for ((page, shares) in lines) {
+            val part = mutableListOf<Share>()
+            for (share in shares) {
+                if (left <= 0f) break
+                val width = share.right - share.left
+                part += if (left >= width) share else share.copy(right = share.left + left)
+                left -= width
+            }
+            if (part.isNotEmpty()) drawn += page to part
+            if (left <= 0f) break
+        }
+        return drawn
+    }
 
     /** The smallest rectangle around every rectangle of [marks] on one page. */
     fun bounds(marks: List<PdfMark>): Share = Share(

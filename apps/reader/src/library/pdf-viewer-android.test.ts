@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   androidColor,
   annotationFromViewer,
+  blockPassage,
   editedAnnotation,
   parseSelectionAction,
   parseViewerAction,
@@ -263,6 +264,51 @@ describe("opening the viewer at a place", () => {
       dynamicAvailable: true,
       locale: "pt-BR",
     });
+  });
+});
+
+describe("Ver original of a corrected passage (M3-T05)", () => {
+  it("sends one box per page of the block as flat numbers", () => {
+    const passage = blockPassage({
+      pageFrom: 3,
+      pageTo: 4,
+      bbox: [
+        { x: 50, y: 600, width: 400, height: 120 },
+        { x: 50, y: 60, width: 400, height: 80 },
+      ],
+    });
+    expect(passage).toEqual([
+      { page: 3, left: 50, top: 600, right: 450, bottom: 720 },
+      { page: 4, left: 50, top: 60, right: 450, bottom: 140 },
+    ]);
+    const options = viewerOptions(
+      { id: bookId, pdfPath: "pdfs/abc.pdf" },
+      (key) => key,
+      () => "#000000", // design-allow: colour conversion fixture
+      false,
+      [],
+      false,
+      { start: { page: 3, offset: 0 }, passage },
+    );
+    expect(options.passage).toEqual([3, 50, 600, 450, 720, 4, 50, 60, 450, 140]);
+  });
+
+  it("keeps only the first box when the pages of the boxes are unknown, and none without boxes", () => {
+    const box = { x: 10, y: 20, width: 30, height: 40 };
+    expect(blockPassage({ pageFrom: 2, pageTo: 2, bbox: [box, box] })).toEqual([
+      { page: 2, left: 10, top: 20, right: 40, bottom: 60 },
+    ]);
+    expect(blockPassage({ pageFrom: 2, pageTo: 2 })).toEqual([]);
+    const plain = viewerOptions(
+      { id: bookId, pdfPath: "pdfs/abc.pdf" },
+      (key) => key,
+      () => "#000000", // design-allow: colour conversion fixture
+      false,
+      [],
+      false,
+      { passage: [] },
+    );
+    expect(plain).not.toHaveProperty("passage");
   });
 });
 

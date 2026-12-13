@@ -2604,6 +2604,14 @@ dialog.dyn-settings {
   line-clamp: 4;
 }
 
+/* An open passage shows its whole text, to judge whether it is too long. */
+.fix-passage[aria-expanded="true"] .fix-text {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+
 .fix-heading {
   font-family: var(--f-title);
   font-weight: 700;

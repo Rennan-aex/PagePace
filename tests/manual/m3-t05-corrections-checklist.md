@@ -5,6 +5,7 @@ No Redmi (Android 15), com um livro que já tenha texto extraído (o card mostra
 ## Abrir a tela
 - [ ] Toque no ⋮ do livro: aparece "Corrigir texto" logo depois de "Destaques".
 - [ ] "Corrigir texto" abre a lista dos trechos do livro, com o tipo (Título, Parágrafo) e a página de cada um.
+- [ ] Toque num trecho longo (que termina em "…"): ele se abre com o texto inteiro, sem "…".
 - [ ] Voltar (seta ou gesto do Android) fecha a tela e volta para a biblioteca.
 
 ## Três correções
@@ -18,4 +19,5 @@ No Redmi (Android 15), com um livro que já tenha texto extraído (o card mostra
 - [ ] Abra a leitura dinâmica do livro: os parágrafos juntados e separados aparecem assim no modo Parágrafo, e a leitura continua na mesma palavra.
 
 ## Ver original
-- [ ] Toque num trecho e em "Ver original": o PDF abre na página do trecho. Voltar traz de novo a tela de correção.
+- [ ] Toque num trecho e em "Ver original": o PDF abre com o trecho no meio da tela, o trecho pisca uma vez sem sublinhado; depois o sublinhado laranja é desenhado linha por linha, da esquerda para a direita, e fica. Voltar traz de novo a tela de correção.
+- [ ] Abra "Leitura padrão" do mesmo livro pelo card: o sublinhado laranja não aparece.
