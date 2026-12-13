@@ -35,6 +35,9 @@ data class PdfMark(
 data class PassageBox(val page: Int, val left: Float, val top: Float, val right: Float, val bottom: Float)
 
 internal object PdfMarks {
+    /** Line spacing over line height when only one full line gives the spacing. */
+    const val LINE_SPACING = 1.2f
+
     /** The picker's order: Sublinhado, Meia marca, Marca-texto (TELAS-leitor-pdf §2). */
     val STYLES = listOf("underline", "half", "marker")
     /** The five `--hl-*` colours, in the picker's order. */
@@ -148,13 +151,20 @@ internal object PdfMarks {
                 row[3] = maxOf(row[3], bottom)
             }
         }
-        // A selection that ends inside a line can come back shorter than the line (on the
-        // Redmi the last line was 9 points against 13), which put the underline across the
-        // letters. A row lower than the usual row height grows down to it.
+        // The rectangles hug the letters, so a short last line without descenders ("courses.")
+        // ends higher or lower than its neighbours. Its bottom follows the line spacing of the
+        // rows above instead, so every underline sits at the same place under its line.
         if (rows.size > 1) {
-            val heights = rows.map { it[3] - it[1] }.sorted()
-            val usual = heights[heights.size / 2]
-            for (row in rows) if (row[3] - row[1] < usual) row[3] = row[1] + usual
+            val last = rows.last()
+            val before = rows[rows.size - 2]
+            val pitch = if (rows.size >= 3) {
+                val steps = (1 until rows.size - 1).map { rows[it][3] - rows[it - 1][3] }.sorted()
+                steps[steps.size / 2]
+            } else {
+                (before[3] - before[1]) * LINE_SPACING
+            }
+            last[3] = before[3] + pitch
+            last[1] = minOf(last[1], last[3] - (before[3] - before[1]))
         }
         return FloatArray(rows.size * 4) { rows[it / 4][it % 4] }
     }
