@@ -53,6 +53,12 @@ export interface PdfViewerOptions {
   start?: PdfPosition;
   /** "Ir para o trecho": the annotation to centre and flash once (A-019). */
   focusId?: string;
+  /**
+   * "Ver original" (M3-T05): boxes of the passage as page (from 0), left, top, right and
+   * bottom in PDF points, five numbers each. The viewer centres it, flashes it once and
+   * keeps it underlined while it stays open; nothing is saved.
+   */
+  passage?: number[];
   /** "Ler em dinâmico daqui" needs the extracted text of the book. */
   dynamicAvailable: boolean;
   /** `#rrggbb` or `#aarrggbb`, as Android's `Color.parseColor` reads them. */
@@ -184,8 +190,46 @@ export function viewerMarks(annotations: readonly Annotation[]): string {
 export interface ViewerOpening {
   start?: PdfPosition | null;
   focusId?: string;
+  passage?: PassageBox[];
   dynamicAvailable?: boolean;
   locale?: string;
+}
+
+/** A box of a passage on one page of the original PDF, in points from the top left. */
+export interface PassageBox {
+  page: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * The boxes of a Book block, one per page it covers (VIEW-ORIGINAL.md). A block joined
+ * from two on the same page has more boxes than pages: their pages are unknown, so only
+ * the first box, on the first page, is kept.
+ */
+export function blockPassage(origin: {
+  pageFrom: number;
+  pageTo: number;
+  bbox?: { x: number; y: number; width: number; height: number }[];
+}): PassageBox[] {
+  const boxes = origin.bbox ?? [];
+  const known = boxes.length === origin.pageTo - origin.pageFrom + 1 ? boxes : boxes.slice(0, 1);
+  return known
+    .map((box, index) => ({
+      page: origin.pageFrom + index,
+      left: box.x,
+      top: box.y,
+      right: box.x + box.width,
+      bottom: box.y + box.height,
+    }))
+    .filter((box) => box.right > box.left && box.bottom > box.top);
+}
+
+/** The flat list the plugin reads: page, left, top, right, bottom for each box. */
+export function passageValues(boxes: readonly PassageBox[]): number[] {
+  return boxes.flatMap(({ page, left, top, right, bottom }) => [page, left, top, right, bottom]);
 }
 
 /**
@@ -241,6 +285,7 @@ export function viewerOptions(
     locale: opening.locale ?? "pt-BR",
     ...(opening.start ? { start: opening.start } : {}),
     ...(opening.focusId ? { focusId: opening.focusId } : {}),
+    ...(opening.passage?.length ? { passage: passageValues(opening.passage) } : {}),
     dynamicAvailable: opening.dynamicAvailable ?? false,
     colors: {
       bg: token("--bg"),

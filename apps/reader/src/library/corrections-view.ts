@@ -23,8 +23,8 @@ export interface CorrectionsDeps {
   load(): Promise<{ book: Book | null; overlay: Overlay }>;
   /** Saves the corrections; `before` and `after` are the corrected books around the change. */
   save(next: Overlay, before: Book, after: Book): Promise<void>;
-  /** "Ver original": the PDF at the page of the passage (0-based). */
-  original(page: number): void;
+  /** "Ver original": the PDF at the passage, which flashes and stays underlined there. */
+  original(block: Block): void;
 }
 
 /** Rows added at a time, so a long book opens without building every passage. */
@@ -149,7 +149,7 @@ export async function openCorrections(
       void change(op ? [op] : null);
     });
     mark.disabled = busy;
-    const original = button(text("fix.original"), () => deps.original(block.origin.pageFrom));
+    const original = button(text("fix.original"), () => deps.original(block));
     tools.append(merge, split, mark, original);
     row.append(tools);
     return row;
