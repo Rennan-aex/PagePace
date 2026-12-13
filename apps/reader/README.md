@@ -37,3 +37,15 @@ adb shell rm /data/local/tmp/m3-t01-phobos.pdf
 Para conferir as linhas que "Ver original" sublinha, sem abrir tela, passe também a caixa do bloco (`origin.bbox`, página de base 0): `-e passage "6,56.69,431.95,555.3,473.75"`. A saída diz `lines=N` e as linhas em pontos.
 
 Em build de depuração, `adb logcat -s PdfViewer:I` mostra `openMs`, o tempo entre o toque em "Leitura padrão" e a primeira página nítida.
+
+## Rolagem com extração ao mesmo tempo (M3-T06)
+
+A extração só roda com a biblioteca na tela (A-093): ao abrir o PDF ela para ("Aguardando extração") e recomeça ao voltar. Para repetir a medição, monte uma instalação separada (o app do dia a dia fica intocado) com um script de init do Gradle que põe `applicationIdSuffix = '.m3t06'` no build de depuração, rode `android:sync` e `assembleDebug` com `--init-script`, instale o APK e copie Rebus e Phobos para `files/pdfs/<sha-256>.pdf` (`run-as com.pagepace.reader.m3t06`). Abra o app, encaminhe o DevTools (`adb forward tcp:9341 localabstract:webview_devtools_remote_<pid>`) e cadastre os dois livros. No Git Bash, em `scripts/concurrency`:
+
+```bash
+node seed.cjs 9341
+for r in 1 2 3; do for pdf in rebus phobos; do for sc in E S C Z; do ./round.sh $pdf $sc $r out; done; done; done
+node analyze.cjs out
+```
+
+`E` é só extração, `S` só rolagem, `C` as duas juntas e `Z` o caminho em série. O script mexe na tela do celular: deixe-o livre durante as rodadas. No fim, `adb uninstall com.pagepace.reader.m3t06`. Resultados em `docs/app/spikes/M3-T06-concorrencia.md`.

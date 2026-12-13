@@ -58,7 +58,7 @@
 - **Testes:** Testes de aplicação das correções e conferência dos três tipos de edição.
 
 ### M3-T06 · Medição com extração concorrente
-- **Status:** `todo`
+- **Status:** `done` (A-093, [medição](../spikes/M3-T06-concorrencia.md))
 - **Requisitos:** A-036, A-045.
 - **Objetivo:** Medir o visualizador Kotlin durante extração e aplicar o limite de liberação.
 - **Entradas / dependências:** M3-T01 e M1-T04; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §4; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §1. Aplicar [DESIGN.md](../DESIGN.md).
