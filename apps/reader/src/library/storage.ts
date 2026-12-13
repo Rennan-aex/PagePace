@@ -1,8 +1,11 @@
 import {
   type Annotation,
   type Book,
+  type Overlay,
+  overlaySchema,
   parseAnnotation,
   parseBook,
+  parseWith,
   sha256Schema,
 } from "@pagepace/schema";
 
@@ -50,6 +53,10 @@ export interface LibraryStorage {
   readPdfPosition(id: string): Promise<PdfPosition | null>;
   /** Saves the PDF position; `progress` is the current page over the page count. */
   savePdfPosition(id: string, position: PdfPosition, progress?: number): Promise<void>;
+  /** The user's corrections of the extracted text (M3-T05, A-032), or null before the first. */
+  readOverlay(id: string): Promise<Overlay | null>;
+  /** Saves the whole correction layer; the extracted Book and the PDF stay untouched. */
+  saveOverlay(overlay: Overlay): Promise<void>;
 }
 
 /** Page (from 0) and share (0 to 1) of that page above the top of the screen (A-029). */
@@ -149,6 +156,10 @@ export const libraryMigrations = [
   {
     toVersion: 6,
     statements: ["ALTER TABLE library_books ADD COLUMN pdfPosition TEXT;"],
+  },
+  {
+    toVersion: 7,
+    statements: ["ALTER TABLE library_books ADD COLUMN overlay TEXT;"],
   },
 ];
 
@@ -386,6 +397,24 @@ export function createLibraryStorage(db: LibraryDatabase, cache: BookCache): Lib
           "UPDATE library_books SET pdfPosition = ?, progress = ? WHERE id = ? AND deleting = 0;",
           [json, percent, sha256Schema.parse(id)],
         );
+      }),
+    readOverlay: (id) =>
+      serialize(async () => {
+        const result = await db.query(
+          "SELECT overlay FROM library_books WHERE id = ? AND deleting = 0;",
+          [sha256Schema.parse(id)],
+        );
+        const row = result.values?.[0] as { overlay: string | null } | undefined;
+        if (!row?.overlay) return null;
+        return parseWith(overlaySchema, JSON.parse(row.overlay), "Overlay");
+      }),
+    saveOverlay: (overlay) =>
+      serialize(async () => {
+        const valid = parseWith(overlaySchema, overlay, "Overlay");
+        await db.run("UPDATE library_books SET overlay = ? WHERE id = ? AND deleting = 0;", [
+          JSON.stringify(valid),
+          sha256Schema.parse(valid.bookId),
+        ]);
       }),
   };
 }

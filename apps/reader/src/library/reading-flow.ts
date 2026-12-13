@@ -21,6 +21,8 @@ import {
   selectionPlan,
 } from "../reading/selection";
 import type { Text } from "../ui";
+import { correctedBook, emptyOverlay, remapWordId } from "./corrections";
+import { openCorrections as openCorrectionsView } from "./corrections-view";
 import {
   onSelectionAction,
   onViewerAction,
@@ -31,7 +33,7 @@ import {
   syncViewerChanges,
   type ViewerOpening,
 } from "./pdf-viewer-android";
-import type { BookRecord, LibraryStorage } from "./storage";
+import type { BookRecord, CatalogBook, LibraryStorage } from "./storage";
 
 export type ReadingFlow = ReturnType<typeof createReadingFlow>;
 
@@ -57,14 +59,21 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
     return parseBookReading(stored, defaults());
   }
 
-  async function record(id: string): Promise<BookRecord | undefined> {
+  async function record(id: string): Promise<CatalogBook | undefined> {
     const books = await library.list().catch(() => []);
     return books.find((book) => book.id === id);
   }
 
+  /** The Book of the dynamic reading: the extraction with the user's corrections (A-032). */
   async function bookOf(id: string): Promise<Book | null> {
     const saved = await library.read(id).catch(() => null);
-    return saved?.book ?? null;
+    if (!saved?.book) return null;
+    const overlay = await library.readOverlay(id).catch(() => null);
+    try {
+      return correctedBook(saved.book, overlay);
+    } catch {
+      return saved.book;
+    }
   }
 
   /** The standard reading, at the saved position, at a page or at an annotation. */
@@ -168,6 +177,33 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
     });
   }
 
+  /** "Corrigir texto" (M3-T05): corrections saved at once; the reading keeps its word. */
+  async function openCorrections(target: BookRecord) {
+    await openCorrectionsView(target, {
+      text,
+      async load() {
+        const [saved, overlay] = await Promise.all([
+          library.read(target.id).catch(() => null),
+          library.readOverlay(target.id).catch(() => null),
+        ]);
+        return { book: saved?.book ?? null, overlay: overlay ?? emptyOverlay(target.id) };
+      },
+      async save(next, before, after) {
+        await library.saveOverlay(next);
+        const reading = await storedReading(target.id);
+        const wordId = reading ? remapWordId(before, after, reading.wordId) : null;
+        if (reading && wordId !== reading.wordId) {
+          const progress = (await record(target.id))?.progress ?? 0;
+          await library.saveReading(target.id, JSON.stringify({ ...reading, wordId }), progress);
+        }
+        notify();
+      },
+      original(page) {
+        void openStandard(target, { start: { page, offset: 0 } }).catch(() => undefined);
+      },
+    });
+  }
+
   /** "Ir para o trecho": the PDF centred on the annotation, which flashes once (A-019). */
   async function goTo(annotation: Annotation) {
     const target = await record(annotation.bookId);
@@ -211,10 +247,18 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
     })().catch(() => undefined);
   });
 
+  /** The dynamic reading from the library, on the corrected text. */
+  async function readDynamic(target: BookRecord) {
+    const book = await bookOf(target.id);
+    if (book) await openDynamic(target, book);
+  }
+
   return {
     openStandard,
     openDynamic,
+    readDynamic,
     showHighlights,
+    openCorrections,
     goTo,
     /** Runs after every change of annotations or reading point. */
     subscribe(listener: () => void) {
