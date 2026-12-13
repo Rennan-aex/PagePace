@@ -3,6 +3,7 @@ import { button, node, type Text } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
+import { documentVisibility, runWhileVisible } from "./foreground-work";
 import type { ReadingFlow } from "./reading-flow";
 import type { BookRecord, LibraryStorage } from "./storage";
 
@@ -127,19 +128,34 @@ export function mountBooks(
       status.textContent = text("import.extracting");
       let failure: BookFailure = "failed";
       try {
-        const { book, extractionMs } = await extractPrivatePdf(record, (update) => {
-          if (update.type === "organizing") {
-            status.textContent = text("import.organizing");
-            progress.removeAttribute("value");
-          } else {
-            progress.max = update.total;
-            progress.value = update.page;
-            progress.hidden = false;
-            status.textContent = text("card.processing")
-              .replace("{x}", String(update.page))
-              .replace("{y}", String(update.total));
-          }
-        });
+        // Never alongside the PDF viewer or in the background (M3-T06, A-093).
+        const { book, extractionMs } = await runWhileVisible(
+          documentVisibility(),
+          (signal) => {
+            status.textContent = text("import.extracting");
+            return extractPrivatePdf(
+              record,
+              (update) => {
+                if (update.type === "organizing") {
+                  status.textContent = text("import.organizing");
+                  progress.removeAttribute("value");
+                } else {
+                  progress.max = update.total;
+                  progress.value = update.page;
+                  progress.hidden = false;
+                  status.textContent = text("card.processing")
+                    .replace("{x}", String(update.page))
+                    .replace("{y}", String(update.total));
+                }
+              },
+              signal,
+            );
+          },
+          () => {
+            status.textContent = text("import.pending");
+            progress.hidden = true;
+          },
+        );
         status.textContent = text("import.savingBook");
         progress.removeAttribute("value");
         failure = "save";

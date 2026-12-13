@@ -18,7 +18,9 @@ export class PdfExtractionError extends Error {
 export async function extractPrivatePdf(
   record: BookRecord,
   onUpdate: (update: ExtractionUpdate) => void,
+  signal?: AbortSignal,
 ): Promise<{ book: Book; extractionMs: number }> {
+  signal?.throwIfAborted();
   const { uri } = await Filesystem.getUri({ directory: Directory.Data, path: record.pdfPath });
   const worker = new Worker(new URL("./extraction.worker.ts", import.meta.url), { type: "module" });
 
@@ -32,6 +34,8 @@ export async function extractPrivatePdf(
       const fail = () => reject(new PdfExtractionError("failed"));
       worker.onerror = fail;
       worker.onmessageerror = fail;
+      // Stopping the worker frees its memory at once (M3-T06): the extraction restarts later.
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
       const request: ExtractionRequest = {
         url: Capacitor.convertFileSrc(uri),
         sha256: record.id,

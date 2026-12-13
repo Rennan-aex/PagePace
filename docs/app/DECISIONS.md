@@ -402,3 +402,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** A) gravar o `Book` corrigido no lugar do extraído; B) guardar só o `Overlay` (coluna `overlay`, migração 7) e aplicar ao abrir; C) correção feita na tela do Dinâmico.
 **Decisão** B. Cada ação é um grupo de ops (`<id>` e `<id>+space`) e Desfazer remove o último grupo. Juntar põe um espaço na emenda com `edit_text` sobre as duas palavras vizinhas, exceto se já houver espaço ou hífen no fim (o `merge_with_next` só concatena). Título marcado tem nível 2. A palavra salva do Dinâmico vai para a mesma posição no novo plano (juntar, separar e marcar não mudam a sequência de palavras). Ver original abre o PDF na primeira página do trecho. A perde a ligação com a reextração; C não está desenhada.
 **Consequências** Dinâmico, seleção e troca de modo leem o livro corrigido. Sumário do card segue o da extração. Testes em `corrections.test.ts` e `storage.test.ts`; o PO confere `tests/manual/m3-t05-corrections-checklist.md`.
+
+### A-093 · Extração só com a biblioteca visível · aceita · 2026-12-13
+
+**Contexto** A M3-T06 repetiu a S-A4 com o leitor Kotlin (A-042, A-045). Rolando junto, a extração ficou 4 a 5 vezes mais lenta (Rebus 135 ms/página, Phobos 1.913) e o pico somado foi 398/555 MB; a rolagem não piorou (pior quadro 40 ms). Orçamento: 150 ms/página e 300 MB.
+**Alternativas** A) liberar a simultânea; B) bloquear "Leitura padrão" durante a extração (contraria A-020 e LACUNAS 2026-12-12); C) parar a extração quando a página fica oculta e recomeçar do início na volta; D) pausar sem perder o progresso (o extrator não tem retomada).
+**Decisão** C, em `library/foreground-work.ts` pelo `visibilitychange`: o worker é encerrado e o card mostra "Aguardando extração". Também vale para o app em segundo plano, onde o Android já deixa o WebView lento.
+**Consequências** Extração na velocidade normal ao voltar (36/407 ms/página). O pico não baixa (394/594 MB): o `:pdf` fica ~90 MB vivo após fechar (BACKLOG) e nenhuma operação cabe em 300 MB sozinha (pergunta 21). Números em `spikes/M3-T06-concorrencia.md`.
