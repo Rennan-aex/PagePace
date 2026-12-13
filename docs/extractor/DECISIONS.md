@@ -125,6 +125,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-120 | Plano da trilha REV: medir em páginas reais antes de corrigir | accepted |
 | ADR-121 | Gabarito de páginas reais e métricas do Dinâmico | accepted |
 | ADR-122 | Esquema 1.4.0: `Block.role` e op `set_role` tiram paratexto do Dinâmico | accepted |
+| ADR-123 | Rodapé provado pelo fólio e junção de páginas por cima das notas | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -951,3 +952,10 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) campo opcional `role` + op `set_role` · B) `BlockKind` novos (perde o tipo: um sumário deixa de ser `list_item`, e quem lê `kind` quebra) · C) flag em `flags` (lista de motivos de dúvida, sem valores fechados nem op do usuário).
 **Decisão:** **A**, MINOR **1.4.0**. `BLOCK_ROLES` = `credits` (créditos, copyright, licença, ISBN, ficha, colofão), `toc`, `index`, `figure_list`, `promo` (elogios, "outros livros do autor") e `paratext` (o que o usuário tirar). Todo `role` = fora do Dinâmico (`isOutOfDynamic`); sem `role` = texto do livro. `set_role` recebe um `role` ou `null` (devolve); `merge` fica com o do primeiro bloco, `split` copia nas duas metades. Sem `front_matter`: dedicatória e prefácio ficam no Dinâmico (2A).
 **Consequências:** 1.0–1.3 seguem válidos, sem migração (ADR-117). `isReadInDynamic` do eval já respeita o `role`; o app passa a pular na REV-T06; o extrator passa a marcar na T04/T05. Baseline intacto (ninguém marca ainda). Tag `schema-v1.4.0` depois do merge.
+
+### ADR-123 · Rodapé provado pelo fólio e junção de páginas por cima das notas · accepted · 2026-12-13
+**Contexto:** REV-T03 (achados A, B, H da REV-T00). O rodapé do Rebus ("PHILOSOPHY OF MIND 5", "6 SUBSTANCE DUALISM…", romanos "… VII") não casa por assinatura e sobrava em 29 páginas; a junção entre páginas media o recuo contra a linha mais à esquerda do livro (um "10." pendurado) e nunca juntava, e a nota de rodapé ficava entre as duas metades.
+**Alternativas:** A) só relaxar o isolamento da sequência de fólios (pega pouco: a página ímpar e a par têm textos diferentes) · B) máscara do texto sem o fólio (o título do capítulo muda a cada capítulo) · C) prova pelo fólio: linha de borda solta do texto cujo 1º ou último token é fólio (arábico ou romano) a uma distância constante da página física.
+**Decisão:** **C** em `repeated.ts` (grupo por sistema + distância, linha de base estável em ≥ 25% das páginas; grupo menor só na linha de base de um grupo provado; fólio "nu" de distância provada entra mesmo com a linha de base solta; fólio nu até 1,5× o corpo). Na `pagejoin.ts`: margem = borda mais comum (da página, ou do livro); pula as notas do pé (todas < 0,85× o corpo); exige o mesmo tamanho de fonte (±5%); página curta (fim de capítulo) encerra o parágrafo.
+**Piora aceita (efeito de medida, não de extração):** `reading_order`, `block_kind_f1`, `confidence_calibration` e `dynamic_noise` de Phobos e dos 2 SciELO caem porque o gabarito cobre só p1 (Phobos) e p1–3 (SciELO) e corta o parágrafo na borda da cobertura: a junção certa leva texto da página seguinte para o bloco; e `dynamic_noise` divide por blocos, que ficaram menos (mesmo ruído). `header_footer_f1`, `para_boundary_f1` e `text_cer` sobem ou ficam; sintéticos intactos. Baseline regravado.
+**Consequências:** Rebus: 0 rodapés no Dinâmico (eram 29), parágrafos em minúscula 48 → 12 (nenhum na virada de página). BACKLOG: recortar o bloco na borda da cobertura no eval e medir `dynamic_noise` por caractere.
