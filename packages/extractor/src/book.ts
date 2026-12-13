@@ -22,6 +22,7 @@ import { CALL_WITHOUT_NOTE_FLAG, linkFootnoteCalls, NOTE_WITHOUT_CALL_FLAG } fro
 import type { JoinedParagraph } from "./pagejoin";
 import { joinCrossPageParagraphs } from "./pagejoin";
 import { groupDocumentParagraphs } from "./paragraphs";
+import { paratextRoles } from "./paratext";
 import { detectQuotes, type QuoteDecision, UNCERTAIN_QUOTE_FLAG } from "./quotes";
 import { detectReferences, type ReferenceDecision } from "./references";
 import { type StrippedDocument, stripRepeatedRegions } from "./repeated";
@@ -981,6 +982,22 @@ export function finalizeBook(analysis: BookAnalysis, chunks: Iterable<BlockChunk
   for (const index of credits) {
     const block = blocks[index];
     if (block !== undefined) block.role = "credits";
+  }
+
+  // REV-T05: printed table of contents, index, lists of figures and tables,
+  // praise and "also by" pages leave the dynamic reader too (ADR-125).
+  const sectionRoles = paratextRoles(
+    blocks.map((block) => ({
+      kind: block.kind,
+      text: block.runs.map((run) => run.text).join(""),
+      page: block.origin.pageFrom,
+      role: block.role,
+    })),
+    document.source.pageCount,
+  );
+  for (const [index, role] of sectionRoles) {
+    const block = blocks[index];
+    if (block !== undefined) block.role = role;
   }
 
   const warnings: string[] = fromOcr ? ["ocr-text-layer"] : [];

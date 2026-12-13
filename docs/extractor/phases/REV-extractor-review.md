@@ -34,7 +34,8 @@
 - **Objetivo:** marcar com o `role` da T02 os blocos dessas páginas (e o colofão): densidade de marcadores (©, ISBN, DOI, CIP, "direitos reservados", "all rights reserved", Creative Commons), posição no começo ou no fim do livro, letra menor.
 - **Aceite:** `paratext_recall` ≥ 0,90 e `paratext_false_positive` ≤ 0,01 no gabarito; nenhuma métrica antiga piora. Rascunho em [E11-paratext.md](E11-paratext.md).
 
-### REV-T05 · Sumário impresso, índice remissivo e listas de figuras (achado C) · `todo`
+### REV-T05 · Sumário impresso, índice remissivo e listas de figuras (achado C) · `done` (2026-12-13, ADR-125)
+- **Feito:** `paratext.ts` marca com `toc`, `index`, `figure_list` ou `promo` a seção aberta por um título exato nas pontas do livro (entradas com fólio ou pontilhado, rótulos curtos, entrada cortada em dois blocos; `promo` até o próximo título) e 3+ entradas pontilhadas seguidas sem título. Rebus: sumário 20/20 e elogios fora do Dinâmico, `paratext_recall` 0,20 → 1,00, `dynamic_noise` 0,1964 → 0,0217, falso positivo 0. Os SciELO não têm sumário. Corpus privado conferido à mão; sumário de e-book sem fólio fica (BACKLOG).
 - **Objetivo:** marcar o sumário (linhas "título … página", hoje itens de lista), o índice remissivo, as listas de figuras e tabelas, os elogios de contracapa e "outros livros do autor", reaproveitando o `DOT_LEADER` e o número de página alinhado.
 - **Aceite:** sumário do Rebus (p5–6) e dos SciELO fora do Dinâmico; métricas como na T04.
 
