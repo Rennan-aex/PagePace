@@ -99,4 +99,20 @@ class PdfMarksTest {
         assertEquals(listOf(60f, 100f, 450f, 118f, 50f, 120f, 450f, 138f, 50f, 140f, 200f, 158f), inside.toList())
         assertEquals(listOf(50f, 100f, 450f, 160f), PdfMarks.passageLines(box, FloatArray(0)).toList())
     }
+
+    @Test
+    fun drawsTheUnderlineLineByLineFromLeftToRight() {
+        val first = Share(0.1f, 0.2f, 0.5f, 0.22f)
+        val second = Share(0.1f, 0.23f, 0.3f, 0.25f)
+        val third = Share(0.1f, 0.05f, 0.5f, 0.07f)
+        val lines = listOf(0 to listOf(first, second), 1 to listOf(third))
+        assertEquals(emptyList<Pair<Int, List<Share>>>(), PdfMarks.drawnUnderline(lines, 0f))
+        // Total width 1.0: a quarter covers most of the first line only.
+        assertEquals(listOf(0 to listOf(first.copy(right = 0.35f))), PdfMarks.drawnUnderline(lines, 0.25f))
+        val most = PdfMarks.drawnUnderline(lines, 0.8f)
+        assertEquals(listOf(first, second), most[0].second)
+        assertEquals(1, most[1].first)
+        assertEquals(0.3f, most[1].second.single().right, 1e-5f)
+        assertEquals(lines, PdfMarks.drawnUnderline(lines, 1f))
+    }
 }

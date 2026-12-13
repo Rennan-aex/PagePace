@@ -469,11 +469,21 @@ class PdfViewerTest : Instrumentation() {
         val box = floatArrayOf(2f, 60f, TEXT_TOP + 2 * TEXT_LEADING - 25f, 500f, TEXT_TOP + 4 * TEXT_LEADING + 10f)
         val original = launch(path, passage = box, start = 2 to 0f)
         try {
+            // First the flash alone, then the underline grows until it is whole and stays.
             var flashed = false
+            var underlinedWhileFlashing = false
+            var growing = false
             await {
-                if (original.pages.passageFlashingNow) flashed = true
-                flashed && !original.pages.passageFlashingNow
+                val underline = original.pages.passageUnderlineNow
+                if (original.pages.passageFlashingNow) {
+                    flashed = true
+                    if (underline > 0f) underlinedWhileFlashing = true
+                }
+                if (underline > 0f && underline < 1f) growing = true
+                flashed && underline >= 1f
             }
+            check(!underlinedWhileFlashing) { "Underline during the flash" }
+            check(growing || !android.animation.ValueAnimator.areAnimatorsEnabled()) { "Underline did not grow" }
             var lines: List<Pair<Int, List<Share>>> = emptyList()
             var page = -1
             runOnMainSync {
@@ -494,7 +504,7 @@ class PdfViewerTest : Instrumentation() {
             return listOf(
                 "selection=line", "highlight=1x,4x,scrolled", "copy=exact", "back=ends-selection",
                 "picker=marker-green", "note=saved", "bar=dynamic-sent", "marks=reopened",
-                "balloon=edit,undo,delete", "menu=highlights", "focus=flash", "passage=flash,underline",
+                "balloon=edit,undo,delete", "menu=highlights", "focus=flash", "passage=flash,underline-drawn",
             )
         } finally {
             runOnMainSync { plain.finish() }

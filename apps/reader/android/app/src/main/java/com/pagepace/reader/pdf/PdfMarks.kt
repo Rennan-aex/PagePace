@@ -133,6 +133,30 @@ internal object PdfMarks {
         return FloatArray(inside.size * 4) { lines[inside[it / 4] * 4 + it % 4] }
     }
 
+    /**
+     * The part of the passage underline drawn at [progress] (0 to 1): the lines fill one
+     * after the other, each from left to right, in proportion to their widths.
+     */
+    fun drawnUnderline(lines: List<Pair<Int, List<Share>>>, progress: Float): List<Pair<Int, List<Share>>> {
+        val total = lines.sumOf { (_, shares) -> shares.sumOf { (it.right - it.left).toDouble() } }.toFloat()
+        if (total <= 0f || progress <= 0f) return emptyList()
+        if (progress >= 1f) return lines
+        var left = total * progress
+        val drawn = mutableListOf<Pair<Int, List<Share>>>()
+        for ((page, shares) in lines) {
+            val part = mutableListOf<Share>()
+            for (share in shares) {
+                if (left <= 0f) break
+                val width = share.right - share.left
+                part += if (left >= width) share else share.copy(right = share.left + left)
+                left -= width
+            }
+            if (part.isNotEmpty()) drawn += page to part
+            if (left <= 0f) break
+        }
+        return drawn
+    }
+
     /** The smallest rectangle around every rectangle of [marks] on one page. */
     fun bounds(marks: List<PdfMark>): Share = Share(
         marks.minOf { mark -> mark.shares.minOf { it.left } },

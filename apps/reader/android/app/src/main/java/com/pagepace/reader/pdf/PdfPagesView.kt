@@ -1,5 +1,6 @@
 package com.pagepace.reader.pdf
 
+import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -26,6 +27,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.LinearInterpolator
 import android.widget.OverScroller
 import java.io.File
 import java.util.concurrent.Executors
@@ -94,6 +96,9 @@ internal class PdfPagesView(
     private var passage: List<Pair<Int, List<Share>>> = emptyList()
     private var pendingPassage = false
     private var passageFlashing = false
+    /** How much of the passage underline is drawn, 0 to 1 (it grows after the flash). */
+    private var passageUnderline = 0f
+    private var underlineAnimator: ValueAnimator? = null
     private var topPadding = 0f
     private val images = HashMap<Int, Bitmap>()
     private val details = HashMap<Int, Detail>()
@@ -266,6 +271,8 @@ internal class PdfPagesView(
         passage = emptyList()
         pendingPassage = false
         passageFlashing = false
+        underlineAnimator?.cancel()
+        passageUnderline = 0f
         clearSelection()
         camera = null
         pendingRestore = restore
@@ -310,6 +317,8 @@ internal class PdfPagesView(
                     if (request != generation || closed) return@post
                     passage = lines
                     pendingPassage = lines.isNotEmpty() && restore == null
+                    // A recreated viewer already went through the flash: the underline is whole.
+                    if (restore != null) passageUnderline = 1f
                     camera = PdfCamera(heights)
                     layoutCamera()
                     listener.onDocumentLoaded(heights.size)
@@ -328,6 +337,7 @@ internal class PdfPagesView(
         if (closed) return
         closed = true
         generation++
+        underlineAnimator?.cancel()
         clearSelection()
         scroller.forceFinished(true)
         clearImages()
@@ -450,6 +460,9 @@ internal class PdfPagesView(
     /** Whether the passage is flashing now, for tests. */
     internal val passageFlashingNow: Boolean get() = passageFlashing
 
+    /** How much of the passage underline is drawn, for tests. */
+    internal val passageUnderlineNow: Float get() = passageUnderline
+
     /**
      * The passage in the middle of the screen: all of its first page when it fits, or else
      * its first line, so the start of the passage is always in sight.
@@ -463,7 +476,10 @@ internal class PdfPagesView(
         else shares.minByOrNull { it.top }?.let { current.centerOn(page, it.top, it.bottom) }
     }
 
-    /** Shows the whole passage stronger for a moment, once; the underline stays. */
+    /**
+     * Shows the whole passage stronger for a moment, once, with no underline yet; then the
+     * underline is drawn line by line, left to right, and stays (PO, M3-T05).
+     */
     private fun flashPassage() {
         if (closed || passage.isEmpty()) return
         passageFlashing = true
@@ -471,7 +487,28 @@ internal class PdfPagesView(
         postDelayed({
             passageFlashing = false
             invalidate()
+            drawUnderline()
         }, FLASH_MS)
+    }
+
+    private fun drawUnderline() {
+        if (closed) return
+        val count = passage.sumOf { it.second.size }
+        // With the system's "remove animations" the underline appears whole at once.
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            passageUnderline = 1f
+            invalidate()
+            return
+        }
+        underlineAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = (UNDERLINE_LINE_MS * count).coerceAtMost(UNDERLINE_MAX_MS)
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                passageUnderline = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
     }
 
     /** Takes a mark off the page (deleted, or replaced by an edit). */
@@ -880,10 +917,13 @@ internal class PdfPagesView(
             drawMark(canvas, current, mark.page, mark.shares, mark.style, mark.color, mark.note)
             if (mark.id == flashing) drawMark(canvas, current, mark.page, mark.shares, "marker", mark.color, false)
         }
-        for ((page, shares) in passage) {
-            if (page !in visible) continue
-            drawMark(canvas, current, page, shares, "underline", PASSAGE_COLOR, false)
-            if (passageFlashing) drawMark(canvas, current, page, shares, "marker", PASSAGE_COLOR, false)
+        if (passageFlashing) {
+            for ((page, shares) in passage) {
+                if (page in visible) drawMark(canvas, current, page, shares, "marker", PASSAGE_COLOR, false)
+            }
+        }
+        for ((page, shares) in PdfMarks.drawnUnderline(passage, passageUnderline)) {
+            if (page in visible) drawMark(canvas, current, page, shares, "underline", PASSAGE_COLOR, false)
         }
         selection?.let { active -> if (active.page - 1 in visible) drawSelection(canvas, current, active) }
     }
@@ -1014,6 +1054,9 @@ internal class PdfPagesView(
         const val FLASH_MS = 600L
         /** Colour of the passage of "Ver original" (LACUNAS 2026-12-13). */
         const val PASSAGE_COLOR = "orange"
+        /** Time to draw one line of the passage underline, and the most for all of them. */
+        const val UNDERLINE_LINE_MS = 180L
+        const val UNDERLINE_MAX_MS = 1500L
         const val HALF_ALPHA = 204
         const val HANDLE_TARGET_DP = 24
     }
