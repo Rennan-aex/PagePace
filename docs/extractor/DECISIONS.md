@@ -126,6 +126,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-121 | Gabarito de páginas reais e métricas do Dinâmico | accepted |
 | ADR-122 | Esquema 1.4.0: `Block.role` e op `set_role` tiram paratexto do Dinâmico | accepted |
 | ADR-123 | Rodapé provado pelo fólio e junção de páginas por cima das notas | accepted |
+| ADR-124 | Créditos, copyright e folha de rosto marcados com `role: credits` | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -959,3 +960,10 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Decisão:** **C** em `repeated.ts` (grupo por sistema + distância, linha de base estável em ≥ 25% das páginas; grupo menor só na linha de base de um grupo provado; fólio "nu" de distância provada entra mesmo com a linha de base solta; fólio nu até 1,5× o corpo). Na `pagejoin.ts`: margem = borda mais comum (da página, ou do livro); pula as notas do pé (todas < 0,85× o corpo); exige o mesmo tamanho de fonte (±5%); página curta (fim de capítulo) encerra o parágrafo.
 **Piora aceita (efeito de medida, não de extração):** `reading_order`, `block_kind_f1`, `confidence_calibration` e `dynamic_noise` de Phobos e dos 2 SciELO caem porque o gabarito cobre só p1 (Phobos) e p1–3 (SciELO) e corta o parágrafo na borda da cobertura: a junção certa leva texto da página seguinte para o bloco; e `dynamic_noise` divide por blocos, que ficaram menos (mesmo ruído). `header_footer_f1`, `para_boundary_f1` e `text_cer` sobem ou ficam; sintéticos intactos. Baseline regravado.
 **Consequências:** Rebus: 0 rodapés no Dinâmico (eram 29), parágrafos em minúscula 48 → 12 (nenhum na virada de página). BACKLOG: recortar o bloco na borda da cobertura no eval e medir `dynamic_noise` por caractere.
+
+### ADR-124 · Créditos, copyright e folha de rosto marcados com `role: credits` · accepted · 2026-12-13
+**Contexto:** REV-T04 (achado C). Copyright, licença, ISBN, ficha, DOI, afiliação, "Como citar" e a folha de rosto eram lidos no Dinâmico; o `role` existe desde a ADR-122. O `Block` não traz o tamanho da letra.
+**Alternativas:** A) marcar a página inteira pela densidade de marcadores (tira o resumo e o corpo da p1 de um artigo) · B) marcar bloco a bloco por marcador e posição, mais a folha de rosto antes da página de créditos de um livro.
+**Decisão:** **B** em `credits.ts`, no `finalizeBook`: só nas páginas da borda (10% do livro, de 1 a 8 de cada lado); bloco que abre com marcador (ou com instituição, só na frente) e tem ≤ 60 palavras (título ≤ 12), bloco com 2 marcadores diferentes, ou 1 marcador em ≤ 25 palavras (não título). Páginas antes da 1ª página de créditos, todas de blocos curtos sem fim de frase, são capa, falso rosto e folha de rosto. DOI só conta no começo do bloco (a referência "https://doi.org/…" fica).
+**Resultado:** créditos do gabarito 17 de 19 fora do Dinâmico (Rebus 5/5, Phobos 6/6, SciELO 3/4 cada); `paratext_false_positive` 0; `dynamic_noise` cai nos 4; nenhuma métrica piora; baseline regravado. O sumário do Rebus (20 blocos) é da REV-T05, por isso o `paratext_recall` do Rebus fica em 0,20.
+**Consequências:** os 2 que faltam são o título do artigo SciELO colado com "Artigo" e o DOI numa linha só: marcar tiraria o título do Dinâmico (BACKLOG, REV-T09). Página "outros livros do autor" antes da de copyright recebe `credits`, não `promo`. No corpus privado, só créditos e folhas de rosto marcados (checado à mão).
