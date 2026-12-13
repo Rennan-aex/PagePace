@@ -5,7 +5,7 @@
     "n1-en-rebus-philosophy-mind": {
       "block_kind_f1": 0.3027804778929217,
       "confidence_calibration": 0.28790953365194843,
-      "dynamic_noise": 0.23076923076923078,
+      "dynamic_noise": 0.19642857142857142,
       "footnote_link_acc": 0,
       "header_footer_f1": 0.8333333333333333,
       "heading_f1": 0.6206896551724138,
@@ -13,7 +13,7 @@
       "hyphen_join_acc": 0,
       "para_boundary_f1": 0.5428571428571428,
       "paratext_false_positive": 0,
-      "paratext_recall": 0,
+      "paratext_recall": 0.2,
       "reading_order": 0.46341463414634143,
       "style_f1": 0.4446922390722569,
       "text_cer": 0.03626296735724499
@@ -21,7 +21,7 @@
     "n2-en-arxiv-phobos": {
       "block_kind_f1": 0.2569444444444444,
       "confidence_calibration": 0.1076763804116331,
-      "dynamic_noise": 0.2903225806451613,
+      "dynamic_noise": 0.08333333333333333,
       "footnote_link_acc": 1,
       "header_footer_f1": 0.6666666666666666,
       "heading_f1": 0.75,
@@ -29,7 +29,7 @@
       "hyphen_join_acc": 0.8823529411764706,
       "para_boundary_f1": 0.2,
       "paratext_false_positive": 0,
-      "paratext_recall": 0,
+      "paratext_recall": 1,
       "reading_order": 0.12903225806451613,
       "style_f1": 0,
       "text_cer": 0.023742525501231095
@@ -37,7 +37,7 @@
     "n3-en-scielo-climatejustice": {
       "block_kind_f1": 0.33809523809523806,
       "confidence_calibration": -0.31385686474826374,
-      "dynamic_noise": 0.23809523809523808,
+      "dynamic_noise": 0.058823529411764705,
       "footnote_link_acc": 0,
       "header_footer_f1": 0.8000000000000002,
       "heading_f1": 0.5714285714285715,
@@ -45,7 +45,7 @@
       "hyphen_join_acc": 0.3333333333333333,
       "para_boundary_f1": 0.12499999999999997,
       "paratext_false_positive": 0,
-      "paratext_recall": 0,
+      "paratext_recall": 0.75,
       "reading_order": 0.4285714285714286,
       "style_f1": 0.3326835192227797,
       "text_cer": 0.10915584981270146
@@ -53,7 +53,7 @@
     "n3-pt-scielo-wittgenstein": {
       "block_kind_f1": 0.5637254901960784,
       "confidence_calibration": 5.266250202865051e-17,
-      "dynamic_noise": 0.2777777777777778,
+      "dynamic_noise": 0.07142857142857142,
       "footnote_link_acc": 1,
       "header_footer_f1": 0.8000000000000002,
       "heading_f1": 0.6666666666666666,
@@ -61,7 +61,7 @@
       "hyphen_join_acc": 1,
       "para_boundary_f1": 0.22727272727272724,
       "paratext_false_positive": 0,
-      "paratext_recall": 0,
+      "paratext_recall": 0.75,
       "reading_order": 0.46153846153846156,
       "style_f1": 0.12516293013555788,
       "text_cer": 0.09164588528678304

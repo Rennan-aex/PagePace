@@ -29,7 +29,8 @@
 - **Objetivo:** tirar do fluxo o rodapé de página ímpar com número ("PHILOSOPHY OF MIND 5"), o romano do pré-texto e o fólio solto, para a junção entre páginas voltar a funcionar.
 - **Aceite:** no Rebus, 0 rodapés no Dinâmico (eram 29) e blocos que começam em minúscula caem de 48 para ≤ 5; `header_footer_f1` e `para_boundary_f1` das páginas reais sobem; sintéticos sem piora. Skill `add-heuristic`.
 
-### REV-T04 · Créditos, copyright, licença, ISBN e ficha catalográfica (achado C) · `todo`
+### REV-T04 · Créditos, copyright, licença, ISBN e ficha catalográfica (achado C) · `done` (2026-12-13, ADR-124)
+- **Feito:** `credits.ts` marca com `role: credits` os blocos de créditos nas páginas da borda (marcador no começo, 2 marcadores ou 1 marcador em bloco curto) e a folha de rosto antes da página de créditos. Créditos do gabarito 17/19 fora do Dinâmico (Rebus 5/5, Phobos 6/6, SciELO 3/4 cada), falso positivo 0, `dynamic_noise` cai nos 4. `paratext_recall` geral do Rebus 0,20 porque o sumário (20 blocos) é da T05; os 2 que faltam são títulos SciELO colados com o DOI (BACKLOG, T09).
 - **Objetivo:** marcar com o `role` da T02 os blocos dessas páginas (e o colofão): densidade de marcadores (©, ISBN, DOI, CIP, "direitos reservados", "all rights reserved", Creative Commons), posição no começo ou no fim do livro, letra menor.
 - **Aceite:** `paratext_recall` ≥ 0,90 e `paratext_false_positive` ≤ 0,01 no gabarito; nenhuma métrica antiga piora. Rascunho em [E11-paratext.md](E11-paratext.md).
 

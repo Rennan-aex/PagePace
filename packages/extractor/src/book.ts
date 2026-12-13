@@ -5,6 +5,7 @@ import { BROKEN_FONT_MAPPING, brokenFontText } from "./brokenfont";
 import { type CaptionDecision, detectCaptions, UNCERTAIN_CAPTION_FLAG } from "./captions";
 import { claimsByLine, splitParagraphsAtClaims } from "./claims";
 import { BOOK_BLOCK_CONFIDENCE, blockConfidence, OCR_TEXT_LAYER_CONFIDENCE } from "./confidence";
+import { creditsBlocks } from "./credits";
 import { detectEndnotes, type EndnoteDecision } from "./endnotes";
 import { detectEquations, type EquationDecision, equationText } from "./equations";
 import { detectFigures, type FigureDecision } from "./figures";
@@ -965,6 +966,21 @@ export function finalizeBook(analysis: BookAnalysis, chunks: Iterable<BlockChunk
   for (const block of blocks) {
     const level = toc.outlineLevels.get(block.id);
     if (level !== undefined) block.level = level;
+  }
+
+  // REV-T04: credits, copyright, licence and title pages leave the dynamic
+  // reader through the `credits` role (ADR-124); their text stays.
+  const credits = creditsBlocks(
+    blocks.map((block) => ({
+      kind: block.kind,
+      text: block.runs.map((run) => run.text).join(""),
+      page: block.origin.pageFrom,
+    })),
+    document.source.pageCount,
+  );
+  for (const index of credits) {
+    const block = blocks[index];
+    if (block !== undefined) block.role = "credits";
   }
 
   const warnings: string[] = fromOcr ? ["ocr-text-layer"] : [];
