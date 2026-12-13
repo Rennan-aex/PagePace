@@ -1,7 +1,15 @@
 import type { RawTextItem } from "@pagepace/schema";
 import { describe, expect, it } from "vitest";
 import type { TextLine } from "./lines";
-import { endsSentence, joinCrossPageParagraphs, PAGE_JOIN_TITLE_FONT_FACTOR } from "./pagejoin";
+import {
+  endsSentence,
+  joinCrossPageParagraphs,
+  PAGE_JOIN_FONT_TOLERANCE,
+  PAGE_JOIN_MARGIN_MIN_LINES,
+  PAGE_JOIN_NOTE_FONT_FACTOR,
+  PAGE_JOIN_SHORT_PAGE_FACTOR,
+  PAGE_JOIN_TITLE_FONT_FACTOR,
+} from "./pagejoin";
 
 const BODY = 11;
 const MARGIN = 72;
@@ -176,9 +184,13 @@ describe("joinCrossPageParagraphs", () => {
     expect(PAGE_JOIN_TITLE_FONT_FACTOR).toBeGreaterThan(1);
     const justUnder = BODY * PAGE_JOIN_TITLE_FONT_FACTOR - 0.01;
     const justOver = BODY * PAGE_JOIN_TITLE_FONT_FACTOR + 0.01;
-    // Just under the threshold: not a heading, join happens.
+    // Just under the threshold: not a heading, join happens (both boundary
+    // lines share the size, so only the heading guard is under test).
     const joined = joinCrossPageParagraphs(
-      [page([line("The story", MARGIN, 100, justUnder)]), page([line("continues.")])],
+      [
+        page([line("The story", MARGIN, 100, justUnder)]),
+        page([line("continues.", MARGIN, 100, justUnder)]),
+      ],
       BODY,
     );
     expect(joined).toHaveLength(1);
@@ -188,5 +200,103 @@ describe("joinCrossPageParagraphs", () => {
       BODY,
     );
     expect(blocked).toHaveLength(2);
+  });
+});
+
+/** A full page of body text: `count` lines from `baseline`, 15pt apart. */
+function bodyPage(texts: readonly string[], baseline = 100, x = MARGIN): TextLine[] {
+  return texts.map((text, index) => line(text, x, baseline + index * 15));
+}
+
+/** Lines that fill a page down to the usual text bottom (baseline ~700). */
+function fullPage(last: string): TextLine[] {
+  return bodyPage([...Array.from({ length: 40 }, (_, index) => `Body line ${index}.`), last]);
+}
+
+describe("joinCrossPageParagraphs (REV-T03)", () => {
+  it("measures the indent against the body margin, not an outlier line further left", () => {
+    // A hanging list number sits left of the body margin on page 1: the
+    // flush head of page 2 is still flush.
+    const first = page(
+      [line("10.", MARGIN - 14, 100)],
+      bodyPage(["Item text.", "More text.", "And the story runs"], 130),
+    );
+    const second = page(bodyPage(["on into the next page.", "Second line.", "Third line."]));
+    const joined = joinCrossPageParagraphs([first, second], BODY);
+    expect(joined).toHaveLength(2);
+    expect(joined[1]?.pageTo).toBe(1);
+  });
+
+  it("still sees a real indent at the head of the next page", () => {
+    const first = page(bodyPage(["One.", "Two.", "And the story runs"]));
+    const second = page(
+      [line("A new paragraph", MARGIN + 20, 100)],
+      bodyPage(["Second line.", "Third line.", "Fourth line."], 115),
+    );
+    expect(joinCrossPageParagraphs([first, second], BODY)).toHaveLength(3);
+  });
+
+  it("steps over the notes at the page foot and joins the body paragraph above them", () => {
+    const note = [line("1. A note in small type.", MARGIN, 730, BODY * 0.75)];
+    const first = page(fullPage("and the sentence runs"), note);
+    const second = page(bodyPage(["on into the next page.", "More.", "More."]));
+    const joined = joinCrossPageParagraphs([first, second], BODY);
+    expect(joined).toHaveLength(2);
+    expect(joined[0]?.pageTo).toBe(1);
+    expect(joined[0]?.lines.at(-3)?.items[0]?.text).toBe("on into the next page.");
+    // The note follows the joined paragraph in the flow.
+    expect(joined[1]?.lines[0]?.items[0]?.text).toBe("1. A note in small type.");
+  });
+
+  it("lets a note that opens the next page continue the note above it", () => {
+    const small = BODY * 0.75;
+    const first = page(fullPage("and the sentence runs"), [
+      line("1. A note that runs", MARGIN, 730, small),
+    ]);
+    const second = page(
+      [line("onto the next page.", MARGIN, 100, small)],
+      bodyPage(["Body text.", "Body text."], 130),
+    );
+    const joined = joinCrossPageParagraphs([first, second], BODY);
+    expect(joined.map((paragraph) => [paragraph.pageFrom, paragraph.pageTo])).toEqual([
+      [0, 0],
+      [0, 1],
+      [1, 1],
+    ]);
+  });
+
+  it("keeps a heading that opens the next page apart, even near the body size", () => {
+    const first = page(fullPage("Version History 83"));
+    const second = page(
+      [line("WHAT IS AN OPEN TEXTBOOK?", MARGIN, 100, BODY * 1.1)],
+      bodyPage(["Body text.", "Body text."], 130),
+    );
+    expect(joinCrossPageParagraphs([first, second], BODY)).toHaveLength(3);
+  });
+
+  it("ends the paragraph of a short page (the last page of a chapter)", () => {
+    // Most pages run down to the usual text bottom; page 2 stops halfway.
+    const pages = [
+      page(fullPage("A full page that runs")),
+      page(fullPage("and another full page that runs")),
+      page(bodyPage(["on and closes.", "Image credit is licensed under a license"])),
+      page(bodyPage(["CHAPTER 6.", "Body text.", "Body text."])),
+      page(fullPage("Closing line.")),
+    ];
+    const joined = joinCrossPageParagraphs(pages, BODY);
+    expect(joined.map((paragraph) => [paragraph.pageFrom, paragraph.pageTo])).toEqual([
+      [0, 2],
+      [3, 3],
+      [4, 4],
+    ]);
+  });
+
+  it("exposes named, relative thresholds", () => {
+    expect(PAGE_JOIN_NOTE_FONT_FACTOR).toBeGreaterThan(0);
+    expect(PAGE_JOIN_NOTE_FONT_FACTOR).toBeLessThan(1);
+    expect(PAGE_JOIN_FONT_TOLERANCE).toBeGreaterThan(0);
+    expect(PAGE_JOIN_FONT_TOLERANCE).toBeLessThan(PAGE_JOIN_TITLE_FONT_FACTOR - 1);
+    expect(PAGE_JOIN_MARGIN_MIN_LINES).toBeGreaterThanOrEqual(2);
+    expect(PAGE_JOIN_SHORT_PAGE_FACTOR).toBeGreaterThan(1);
   });
 });

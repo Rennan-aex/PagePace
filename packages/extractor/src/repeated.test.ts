@@ -5,6 +5,8 @@ import {
   detectRepeatedRegions,
   FLOW_FOLIO_ISOLATION_FACTOR,
   FLOW_FOLIO_MAX_STEP,
+  FOLIO_DETACH_FACTOR,
+  FOLIO_FONT_MAX_FACTOR,
   PAGE_LABEL_DECORATION_MAX,
   REPEATED_BASELINE_TOLERANCE_FACTOR,
   REPEATED_FONT_MAX_FACTOR,
@@ -346,7 +348,9 @@ describe("a foot the signature can not cluster", () => {
       }),
     ]);
     expect(stripped.pageLabels).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]);
-    expect(stripped.regions.map((region) => region.band)).toEqual(["flow"]);
+    // REV-T03: the folio at a constant distance from the page proves it at
+    // the foot before the flow sequence has to.
+    expect(stripped.regions.map((region) => region.band)).toEqual(["bottom"]);
     expect(itemsText((stripped.document.pages[0] as RawPage).items)).toContain(
       "Body line 1.1 of the page text.",
     );
@@ -363,6 +367,135 @@ describe("a foot the signature can not cluster", () => {
     );
     expect(stripped.removed).toEqual([]);
     expect(itemsText((stripped.document.pages[0] as RawPage).items)).toContain("See Table 3");
+  });
+});
+
+/**
+ * The Rebus foot (REV-T03): three roman pages of front matter
+ * ("MY BOOK i" to "MY BOOK iii"), then the body numbered from 1 — odd
+ * pages "MY BOOK n", even pages "n CHAPTER ONE" or "n CHAPTER TWO" — and a
+ * blank page of the book (page 8) that holds nothing but its foot. No two
+ * feet share a signature, and the folio never stands alone.
+ */
+const ROMAN_FOLIOS = ["i", "ii", "iii"];
+function runningFootBook(): RawDocument {
+  const pages: RawPage[] = [];
+  for (let index = 0; index < 16; index++) {
+    let foot: string;
+    if (index < ROMAN_FOLIOS.length) foot = `MY BOOK ${ROMAN_FOLIOS[index]}`;
+    else {
+      const folio = index - ROMAN_FOLIOS.length + 1;
+      const chapter = index < 10 ? "CHAPTER ONE" : "CHAPTER TWO";
+      foot = folio % 2 === 1 ? `MY BOOK ${folio}` : `${folio} ${chapter}`;
+    }
+    pages.push(
+      index === 8
+        ? page([item(foot, MARGIN, FOOT_BASELINE, HEADER)], index)
+        : fixturePage(index, { head: null, foot }),
+    );
+  }
+  return doc(pages);
+}
+
+describe("running lines proven by their folio (REV-T03)", () => {
+  it("removes every foot that carries the folio, whatever its text", () => {
+    const stripped = stripRepeatedRegions(runningFootBook());
+    expect(stripped.removed).toHaveLength(16);
+    expect(stripped.removed.map((occurrence) => occurrence.text).slice(3, 7)).toEqual([
+      "MY BOOK 1",
+      "2 CHAPTER ONE",
+      "MY BOOK 3",
+      "4 CHAPTER ONE",
+    ]);
+    expect(stripped.regions.map((region) => region.band)).toEqual(["bottom", "bottom"]);
+  });
+
+  it("labels the pages with the printed folio, roman front matter included", () => {
+    const stripped = stripRepeatedRegions(runningFootBook());
+    expect(stripped.pageLabels).toEqual([
+      "i",
+      "ii",
+      "iii",
+      ...Array.from({ length: 13 }, (_, index) => String(index + 1)),
+    ]);
+  });
+
+  it("empties the blank page of the book once the other pages proved the foot", () => {
+    const stripped = stripRepeatedRegions(runningFootBook());
+    expect(stripped.document.pages[8]?.items).toEqual([]);
+    expect(itemsText((stripped.document.pages[9] as RawPage).items)).toContain(
+      "Body line 10.1 of the page text.",
+    );
+  });
+
+  it("keeps a short roman run that no proven foot anchors", () => {
+    // The same front matter, but the arabic feet are gone: three roman
+    // lines alone are fewer than a region needs on sixteen pages.
+    const pages = runningFootBook().pages.map((current, index) =>
+      index < ROMAN_FOLIOS.length ? current : fixturePage(index, { head: null }),
+    );
+    const stripped = stripRepeatedRegions(doc(pages));
+    expect(stripped.removed).toEqual([]);
+  });
+
+  it("never empties a document of one-line pages that end with their number", () => {
+    const stripped = stripRepeatedRegions(
+      doc(
+        Array.from({ length: 5 }, (_, index) =>
+          page([item(`memory page ${index + 1}`, MARGIN, FOOT_BASELINE, HEADER)], index),
+        ),
+      ),
+    );
+    expect(stripped.removed).toEqual([]);
+  });
+
+  it("removes a bare folio set a little larger than the body", () => {
+    const size = BODY * 1.27;
+    const pages = Array.from({ length: 4 }, (_, index) =>
+      page([...bodyLines(index), item(String(index + 11), MARGIN, FOOT_BASELINE, size)], index),
+    );
+    const stripped = stripRepeatedRegions(doc(pages));
+    expect(stripped.removed.map((occurrence) => occurrence.text)).toEqual(["11", "12", "13", "14"]);
+    expect(stripped.pageLabels).toEqual(["11", "12", "13", "14"]);
+    expect(FOLIO_FONT_MAX_FACTOR).toBeGreaterThan(REPEATED_FONT_MAX_FACTOR);
+  });
+
+  it("takes the bare folios of a proven numbering wherever their baseline wanders", () => {
+    // Sixteen pages (a region needs four): twelve feet sit still, three on
+    // pages 4, 9 and 14 drift like a scanned page. Three are too few for the
+    // flow sequence, but they share the proven distance to the page.
+    const drift = new Map([
+      [4, 30],
+      [9, -15],
+      [14, 18],
+    ]);
+    const pages = Array.from({ length: 16 }, (_, index) =>
+      page(
+        [
+          ...bodyLines(index),
+          item(String(index + 1), MARGIN, FOOT_BASELINE + (drift.get(index) ?? 0), HEADER),
+        ],
+        index,
+      ),
+    );
+    const stripped = stripRepeatedRegions(doc(pages));
+    expect(stripped.removed).toHaveLength(16);
+    expect(stripped.pageLabels).toEqual(
+      Array.from({ length: 16 }, (_, index) => String(index + 1)),
+    );
+  });
+
+  it("keeps a numbered last line that touches the text above it", () => {
+    // Body-size lines one leading under the text: the folio distance is
+    // constant, but nothing floats free of the text block.
+    const pages = Array.from({ length: 4 }, (_, index) => {
+      const items = bodyLines(index);
+      items.push(item(`the count reached ${index + 1}`, MARGIN, 670 + 3 * LEADING, BODY));
+      return page(items, index);
+    });
+    expect(stripRepeatedRegions(doc(pages)).removed).toEqual([]);
+    expect(FOLIO_DETACH_FACTOR).toBeGreaterThan(0);
+    expect(FOLIO_DETACH_FACTOR).toBeLessThan(1);
   });
 });
 

@@ -82,13 +82,17 @@ function doc(pages: RawPage[]): RawDocument {
   };
 }
 
-/** A body paragraph of three long lines (keeps the median leading at 15). */
+/**
+ * A body paragraph of three long lines (keeps the median leading at 15). It
+ * ends with a stop: since REV-T03 the cross-page join steps over the notes at
+ * a page foot, and these fixtures test the notes, not that join.
+ */
 const bodyAt = (baseline: number): RawTextItem[] =>
   lines(
     [
       "01234567890123456789012345678901234567890123456789",
       "01234567890123456789012345678901234567890123456789",
-      "01234567890123456789012345678901234567890123456789",
+      "0123456789012345678901234567890123456789012345678.",
     ],
     baseline,
   );
@@ -272,7 +276,10 @@ describe("detectFootnotes", () => {
     // The join glues the foot of page one to the head of page two, but both
     // halves are body-sized: the size gate keeps the join a paragraph.
     const decisions = decisionsOf([
-      page([...bodyAt(100), ...bodyAt(700)]),
+      page([
+        ...bodyAt(100),
+        ...lines(["A body paragraph at the foot of the page that runs on"], 700),
+      ]),
       page([item("onto the next page without a stop.", MARGIN, 100, BODY)], 1),
     ]);
     expect(decisions.map((decision) => decision.footnote)).toEqual([false, false]);

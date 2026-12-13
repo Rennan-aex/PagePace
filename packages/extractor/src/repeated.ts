@@ -48,6 +48,25 @@ import { normalizeForReader } from "./unicode";
  * foot whose decoration contains its own numbers ("27(1):1-11 … 3") label
  * with the folio instead of the range.
  *
+ * A running line that carries a folio **and** a text the signature can not
+ * mask — the Rebus foot "PHILOSOPHY OF MIND 5" on odd pages and "6 SUBSTANCE
+ * DUALISM IN DESCARTES" on even ones, or the roman "PHILOSOPHY OF MIND VII"
+ * of the front matter (REV-T03) — is proven by its folio instead: an edge
+ * line that floats free of the text block (`FOLIO_DETACH_FACTOR` of the line
+ * spacing), whose first or last token is a page number (arabic or roman)
+ * that sits at a constant distance from the physical page (`value - page`).
+ * Lines of one distance whose baselines cluster on enough pages are a region,
+ * whatever their text; a shorter group (`REPEATED_MIN_PAGES`, a roman front
+ * matter or a run after a dropped blank page) joins only at the baseline of a
+ * region already proven by its folios, and a bare folio (the number alone)
+ * of a proven distance joins wherever its baseline sits (a scanned page moves
+ * its foot, not its numbering). A bare folio may be set up to
+ * `FOLIO_FONT_MAX_FACTOR` times the body. Only lines that share their page with
+ * text count as proof; once they prove a region, it may also empty a page
+ * whose only line is the folio (a blank page of the book) — the constant
+ * distance and the shared baseline are the proof the one-line guard of the
+ * other passes lacks.
+ *
  * Known limits: only the first and the last line of a page are edge
  * candidates, and only isolated numbered lines are flow candidates, so a
  * repeated line that is neither is never found; the digit-at-the-foot rule
@@ -73,6 +92,19 @@ export const PAGE_LABEL_DECORATION_MAX = 4;
 export const FLOW_FOLIO_ISOLATION_FACTOR = 1.0;
 /** Largest step between two consecutive values of one folio sequence (measured max: 4). */
 export const FLOW_FOLIO_MAX_STEP = 5;
+/**
+ * Smallest gap between a running line and the text block, as a fraction of
+ * the line spacing: body lines touch their neighbours (gap = spacing - font
+ * size, ~0.3 of it), a running head or foot floats free of them.
+ */
+export const FOLIO_DETACH_FACTOR = 0.5;
+/**
+ * Largest font size of a bare folio line, as a multiple of the body font
+ * size: some books set the page number a little larger than the text (14 on
+ * an 11 body). Only the folio pass takes such a line, and only when it is the
+ * number alone.
+ */
+export const FOLIO_FONT_MAX_FACTOR = 1.5;
 
 /** Which part of the page a region lives on. */
 export type RepeatedBand = "top" | "bottom" | "flow";
@@ -116,6 +148,12 @@ interface Candidate {
   numbered: boolean;
   /** Bottom edge whose long decoration still ends in a folio (see `isFolioFoot`). */
   edgeFolio: boolean;
+  /** Edge line that floats free of the text block (`FOLIO_DETACH_FACTOR`). */
+  detached: boolean;
+  /** The only line of its page. */
+  alone: boolean;
+  /** Bare folio larger than `REPEATED_FONT_MAX_FACTOR` allows: folio pass only. */
+  oversized: boolean;
 }
 
 interface RemovedLine {
@@ -174,6 +212,65 @@ function signatureOf(text: string): { signature: string; numbered: boolean } {
 
 const contentOf = (line: TextLine): string => lineText(line.items);
 
+/** A valid roman numeral, all upper case or all lower case ("vii", "XIV"). */
+const ROMAN_NUMERAL =
+  /^(?:M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})|m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))$/;
+const ROMAN_VALUES: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 };
+/** Largest arabic folio a running line may carry (four digits). */
+const ARABIC_FOLIO = /^\d{1,4}$/;
+
+function romanValue(token: string): number {
+  let total = 0;
+  const letters = token.toLowerCase();
+  for (let index = 0; index < letters.length; index++) {
+    const value = ROMAN_VALUES[letters[index] as string] as number;
+    const next = ROMAN_VALUES[letters[index + 1] ?? ""] ?? 0;
+    total += value < next ? -value : value;
+  }
+  return total;
+}
+
+/** Whether a line is a page number and nothing else ("12", "- 12 -", "xiv"). */
+function isBareFolio(text: string): boolean {
+  const trimmed = normalizeForCompare(text).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  return !trimmed.includes(" ") && folioTokenOf(trimmed, 0) !== null;
+}
+
+/** The page number a running line prints at its start or its end. */
+interface FolioToken {
+  /** Numeric value (a roman numeral is converted). */
+  value: number;
+  /** The token as printed ("5", "VII"). */
+  label: string;
+  roman: boolean;
+}
+
+/**
+ * Folio printed at the first or the last token of a line (punctuation at the
+ * ends ignored): an arabic run of at most four digits or a roman numeral.
+ * When both ends qualify, the value closest to the physical page wins, like
+ * `labelOf`.
+ */
+function folioTokenOf(text: string, page: number): FolioToken | null {
+  const trimmed = normalizeForCompare(text).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  if (trimmed === "") return null;
+  const tokens = trimmed.split(" ");
+  const ends = tokens.length > 1 ? [tokens[0], tokens[tokens.length - 1]] : [tokens[0]];
+  let best: FolioToken | null = null;
+  for (const token of ends as string[]) {
+    let folio: FolioToken | null = null;
+    if (ARABIC_FOLIO.test(token)) folio = { value: Number(token), label: token, roman: false };
+    else if (token !== "" && ROMAN_NUMERAL.test(token)) {
+      folio = { value: romanValue(token), label: token, roman: true };
+    }
+    if (folio === null) continue;
+    if (best === null || Math.abs(folio.value - (page + 1)) < Math.abs(best.value - (page + 1))) {
+      best = folio;
+    }
+  }
+  return best;
+}
+
 /**
  * A foot whose decoration is too long for the digit mask of `signatureOf`
  * but which still carries a folio: the bottom edge, a digit run touching the
@@ -193,6 +290,22 @@ function isFolioFoot(
   if (!/^\d/.test(normalized) && !/\d$/.test(normalized)) return false;
   const previous = lines[lines.length - 2] as TextLine;
   return line.top - previous.bottom >= isolation;
+}
+
+/**
+ * Whether an edge line floats free of the text block: the gap to the line
+ * below a head (or above a foot) is at least `gap` points. The only line of
+ * a page has no text block to touch.
+ */
+function isDetached(
+  band: RepeatedBand,
+  line: TextLine,
+  lines: readonly TextLine[],
+  gap: number,
+): boolean {
+  if (lines.length === 1) return true;
+  if (band === "top") return (lines[1] as TextLine).top - line.bottom >= gap;
+  return line.top - (lines[lines.length - 2] as TextLine).bottom >= gap;
 }
 
 /**
@@ -227,15 +340,35 @@ function candidatesOfPage(
         ]
       : [["top", lines[0] as TextLine]];
   for (const [band, line] of edges) {
-    if (line.fontSize > REPEATED_FONT_MAX_FACTOR * bodyFontSize) continue;
     const text = contentOf(line);
     if (text.trim() === "") continue;
+    // REV-T03: a bare folio set a little larger than the body is still a
+    // folio; only the folio pass may take it (`oversized`).
+    const oversized = line.fontSize > REPEATED_FONT_MAX_FACTOR * bodyFontSize;
+    if (
+      oversized &&
+      !(line.fontSize <= FOLIO_FONT_MAX_FACTOR * bodyFontSize && isBareFolio(text))
+    ) {
+      continue;
+    }
     // E5-T07: a Bekker/Stephanus number ("1094a") is margin numbering, not
     // furniture — a lettered sequence must never strip as a region.
     if (isMarginRefText(text)) continue;
     const { signature, numbered } = signatureOf(text);
     const edgeFolio = !numbered && isFolioFoot(band, line, lines, isolation);
-    candidates.push({ band, page, line, text, signature, numbered, edgeFolio });
+    const detached = isDetached(band, line, lines, FOLIO_DETACH_FACTOR * lineHeight);
+    candidates.push({
+      band,
+      page,
+      line,
+      text,
+      signature,
+      numbered,
+      edgeFolio,
+      detached,
+      alone: lines.length === 1,
+      oversized,
+    });
   }
   lines.forEach((line, index) => {
     if (index === 0 || index === lines.length - 1) return;
@@ -249,7 +382,18 @@ function candidatesOfPage(
     const above = line.top - (lines[index - 1] as TextLine).bottom;
     const below = (lines[index + 1] as TextLine).top - line.bottom;
     if (above < isolation && below < isolation) return;
-    candidates.push({ band: "flow", page, line, text, signature, numbered, edgeFolio: false });
+    candidates.push({
+      band: "flow",
+      page,
+      line,
+      text,
+      signature,
+      numbered,
+      edgeFolio: false,
+      detached: false,
+      alone: false,
+      oversized: false,
+    });
   });
   return candidates;
 }
@@ -326,15 +470,18 @@ function acceptRegion(
   regions: RepeatedRegion[],
   removedLines: RemovedLine[],
   sequenceProven: boolean,
+  folioLabel?: (candidate: Candidate) => string | null,
 ): void {
   const occurrences: RepeatedOccurrence[] = [];
   for (const candidate of [...candidates].sort(
     (a, b) => a.page - b.page || a.line.top - b.line.top,
   )) {
     const pageLabel =
-      candidate.numbered || (sequenceProven && candidate.edgeFolio)
-        ? labelOf(candidate.text, candidate.page)
-        : null;
+      folioLabel !== undefined
+        ? folioLabel(candidate)
+        : candidate.numbered || (sequenceProven && candidate.edgeFolio)
+          ? labelOf(candidate.text, candidate.page)
+          : null;
     const occurrence: RepeatedOccurrence = {
       page: candidate.page,
       text: candidate.text,
@@ -344,6 +491,112 @@ function acceptRegion(
     removedLines.push({ page: candidate.page, line: candidate.line, occurrence });
   }
   regions.push({ band, signature: (candidates[0] as Candidate).signature, occurrences });
+}
+
+interface FolioCandidate {
+  candidate: Candidate;
+  folio: FolioToken;
+}
+
+/** The band most of the lines of a region were found on. */
+function majorityBand(candidates: readonly FolioCandidate[]): RepeatedBand {
+  const bottoms = candidates.filter(({ candidate }) => candidate.band === "bottom").length;
+  return bottoms * 2 >= candidates.length ? "bottom" : "top";
+}
+
+/** A proven folio region: where it sits and which numbering it follows. */
+interface FolioAnchor {
+  bottom: number;
+  /** Numbering system and distance to the page (`folioKey`). */
+  key: string;
+}
+
+/** Groups folios by numbering system and by distance to the physical page. */
+function folioKey(roman: boolean, value: number, page: number): string {
+  return `${roman ? "roman" : "arabic"}|${value - page}`;
+}
+
+/**
+ * Running lines proven by their folio (REV-T03): detached edge lines grouped
+ * by numbering system and by the distance between the printed value and the
+ * physical page. A group whose baselines cluster on `minimum` pages is a
+ * region and anchors its baseline and its distance; a group of at least
+ * `REPEATED_MIN_PAGES` lines then joins only when it clusters at an anchored
+ * baseline. Last, a bare folio (the number alone) whose distance is an
+ * anchored one joins wherever its baseline sits — the scan of a book with a
+ * text layer moves the foot from page to page, but not its numbering.
+ * `anchors` arrives with the numbered regions the signature already proved.
+ */
+function acceptFolioRegions(
+  edges: readonly Candidate[],
+  minimum: number,
+  tolerance: number,
+  anchors: FolioAnchor[],
+  regions: RepeatedRegion[],
+  removedLines: RemovedLine[],
+): void {
+  const groups = new Map<string, FolioCandidate[]>();
+  for (const candidate of edges) {
+    if (!candidate.detached) continue;
+    const folio = folioTokenOf(candidate.text, candidate.page);
+    if (folio === null) continue;
+    const key = folioKey(folio.roman, folio.value, candidate.page);
+    const bucket = groups.get(key);
+    if (bucket === undefined) groups.set(key, [{ candidate, folio }]);
+    else bucket.push({ candidate, folio });
+  }
+  const labels = new Map<Candidate, string>();
+  const accepted = new Set<Candidate>();
+  const accept = (cluster: readonly FolioCandidate[]): void => {
+    for (const { candidate, folio } of cluster) {
+      labels.set(candidate, folio.label);
+      accepted.add(candidate);
+    }
+    acceptRegion(
+      majorityBand(cluster),
+      cluster.map(({ candidate }) => candidate),
+      regions,
+      removedLines,
+      true,
+      (candidate) => labels.get(candidate) ?? null,
+    );
+  };
+  const clusterOf = (bucket: readonly FolioCandidate[]): FolioCandidate[] => {
+    const byCandidate = new Map(bucket.map((entry) => [entry.candidate, entry]));
+    return stableCluster(
+      bucket.map(({ candidate }) => candidate),
+      tolerance,
+    ).map((candidate) => byCandidate.get(candidate) as FolioCandidate);
+  };
+  // Only lines that share their page with text prove a region; the only line
+  // of a page (a blank page of the book) rides along once the others did.
+  const proof = (cluster: readonly FolioCandidate[]): number =>
+    cluster.filter(({ candidate }) => !candidate.alone).length;
+  const pending: [string, FolioCandidate[]][] = [];
+  for (const [key, bucket] of groups) {
+    const cluster = clusterOf(bucket);
+    if (proof(cluster) >= minimum) {
+      accept(cluster);
+      anchors.push({ bottom: (cluster[0] as FolioCandidate).candidate.line.bottom, key });
+    } else if (proof(cluster) >= REPEATED_MIN_PAGES) {
+      pending.push([key, cluster]);
+    }
+  }
+  for (const [key, cluster] of pending) {
+    const bottom = (cluster[0] as FolioCandidate).candidate.line.bottom;
+    if (anchors.some((anchor) => Math.abs(anchor.bottom - bottom) <= tolerance)) {
+      accept(cluster);
+      anchors.push({ bottom, key });
+    }
+  }
+  const anchoredKeys = new Set(anchors.map((anchor) => anchor.key));
+  for (const [key, bucket] of groups) {
+    if (!anchoredKeys.has(key)) continue;
+    const stragglers = bucket.filter(
+      ({ candidate }) => !accepted.has(candidate) && isBareFolio(candidate.text),
+    );
+    if (stragglers.length > 0) accept(stragglers);
+  }
 }
 
 function analyze(document: RawDocument): Analysis {
@@ -358,6 +611,7 @@ function analyze(document: RawDocument): Analysis {
   const tolerance = REPEATED_BASELINE_TOLERANCE_FACTOR * stats.lineHeight;
 
   const groups = new Map<string, Candidate[]>();
+  const edgeCandidates: Candidate[] = [];
   const flowCandidates: Candidate[] = [];
   const numberedEdges: Candidate[] = [];
   const singleLinePages = new Set<number>();
@@ -373,6 +627,8 @@ function analyze(document: RawDocument): Analysis {
         flowCandidates.push(candidate);
         continue;
       }
+      edgeCandidates.push(candidate);
+      if (candidate.oversized) continue;
       if (candidate.numbered || candidate.edgeFolio) numberedEdges.push(candidate);
       const key = `${candidate.band}|${candidate.signature}`;
       const bucket = groups.get(key);
@@ -393,6 +649,24 @@ function analyze(document: RawDocument): Analysis {
     if (cluster.length < minimum) continue;
     acceptRegion((bucket[0] as Candidate).band, cluster, regions, removedLines, false);
   }
+  // REV-T03: running lines whose folio proves them, whatever their text.
+  const signatureRemoved = new Set(removedLines.map((entry) => entry.line));
+  const anchors: FolioAnchor[] = [];
+  for (const { line, occurrence } of removedLines) {
+    if (occurrence.pageLabel === null) continue;
+    anchors.push({
+      bottom: line.bottom,
+      key: folioKey(false, Number(occurrence.pageLabel), occurrence.page),
+    });
+  }
+  acceptFolioRegions(
+    edgeCandidates.filter((candidate) => !signatureRemoved.has(candidate.line)),
+    minimum,
+    tolerance,
+    anchors,
+    regions,
+    removedLines,
+  );
   // An edge folio whose baseline wanders (a chapter opening pushes it down)
   // or whose decoration defeats the signature (a journal foot) can not
   // cluster like a running head: the sequence picks up the numbered edges
