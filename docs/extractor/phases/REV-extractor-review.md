@@ -24,7 +24,8 @@
 - **Passos:** comparar (a) `role` novo no bloco (`front_matter`, `toc`, `index`, `credits`), (b) `BlockKind` novos, (c) flag. Recomendação: (a) campo opcional `role` + op de overlay `set_role` (MINOR do esquema, versões 1.x continuam lidas, ADR-117). O texto do bloco nunca some.
 - **Aceite:** ADR, nota em `SCHEMA.md`, bump MINOR e tag; testes de leitura das versões anteriores passam. Skill `evolve-schema`.
 
-### REV-T03 · Cabeçalhos, rodapés e fólios que sobram (achados A, B, H) · `todo`
+### REV-T03 · Cabeçalhos, rodapés e fólios que sobram (achados A, B, H) · `done` (2026-12-13, ADR-123)
+- **Feito:** rodapé provado pelo fólio (arábico ou romano, distância constante da página) em `repeated.ts`; junção entre páginas com margem do corpo, por cima das notas do pé, mesma fonte e sem juntar página curta (`pagejoin.ts`). Rebus: 0 rodapés no Dinâmico (eram 29); parágrafos em minúscula 48 → 12, nenhum na virada de página (6 são tabelas do fim do livro, 1 sobrenome, 1 nota que continua, 4 depois de citação ou lista: achados D, I). `header_footer_f1` Rebus 0,35 → 0,83 e Phobos 0 → 0,67; `para_boundary_f1` Rebus 0,24 → 0,54. Fólio solto: `n3-pt-filosofia2` 139 → 1, `n3-en-filosofia` 116 → 33 (romanos de OCR). Piora de medida aceita na ADR-123 (borda da cobertura do gabarito).
 - **Objetivo:** tirar do fluxo o rodapé de página ímpar com número ("PHILOSOPHY OF MIND 5"), o romano do pré-texto e o fólio solto, para a junção entre páginas voltar a funcionar.
 - **Aceite:** no Rebus, 0 rodapés no Dinâmico (eram 29) e blocos que começam em minúscula caem de 48 para ≤ 5; `header_footer_f1` e `para_boundary_f1` das páginas reais sobem; sintéticos sem piora. Skill `add-heuristic`.
 

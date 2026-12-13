@@ -246,7 +246,6 @@ export function collectNonTextRegions(
         if (matrix === null) continue;
         push(unitSquare(compose(ctm, matrix), view), "image");
       }
-      continue;
     }
   }
 
