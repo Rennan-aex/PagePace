@@ -1,6 +1,6 @@
-# Esquema (contrato) v1.3.0
+# Esquema (contrato) v1.4.0
 
-> **Status:** **`1.3.0`** — fechado em `1.0.0` pela E1-T01 (2026-10-05), ampliado pela E1-T03 (`source.ocrTextLayer`, 2026-10-05), pela E4-T04 (`source.title`/`author`/`lang`, 2026-10-15) e pela M3-T03 do app (`Annotation`, 2026-12-12, ver changelog). A fonte de verdade em código é `packages/schema` (tipos TypeScript + validadores de runtime com `zod` — `parseRawDocument`, `parseBook`, `parseOverlay`, `parseAnchor`); este documento explica a intenção. Qualquer mudança segue as regras de versionamento abaixo.
+> **Status:** **`1.4.0`** — fechado em `1.0.0` pela E1-T01 (2026-10-05), ampliado pela E1-T03 (`source.ocrTextLayer`, 2026-10-05), pela E4-T04 (`source.title`/`author`/`lang`, 2026-10-15) e pela M3-T03 do app (`Annotation`, 2026-12-12) e pela REV-T02 (`Block.role` e `set_role`, 2026-12-13, ver changelog). A fonte de verdade em código é `packages/schema` (tipos TypeScript + validadores de runtime com `zod` — `parseRawDocument`, `parseBook`, `parseOverlay`, `parseAnchor`); este documento explica a intenção. Qualquer mudança segue as regras de versionamento abaixo.
 
 ## Versionamento
 `MAJOR.MINOR.PATCH` em `SCHEMA_VERSION`.
@@ -77,7 +77,17 @@ interface Block {
   anchor?: { blockId: string; runIndex: number; offset: number; label: string };
   // figure/table/equation:
   placeholder?: { description?: string; pageImageRef?: string };
+  // paratexto, fora do modo Dinâmico (1.4.0, ADR-122); ausente = texto do livro:
+  role?: BlockRole;
 }
+
+type BlockRole =
+  | "credits"      // créditos, copyright, licença, ISBN, ficha catalográfica, colofão
+  | "toc"          // sumário impresso
+  | "index"        // índice remissivo
+  | "figure_list"  // listas de figuras e de tabelas
+  | "promo"        // elogios de contracapa, "outros livros do autor"
+  | "paratext";    // outro trecho que o usuário tirou do Dinâmico
 
 interface Run {
   text: string;
@@ -97,6 +107,7 @@ interface Run {
 | Texto de OCR embutido (`Tr 3`) | `Book` com `warnings` contendo `"ocr-text-layer"`, confiança baixa, sem estilo | "texto de OCR embutido: leitura com aviso" (abre e avisa) |
 | Texto digital normal | `Book` sem esse warning | leitura normal |
 
+**`role` (1.4.0, REV-T02, ADR-122):** diz que o bloco é paratexto. O modo Dinâmico pula todo bloco com `role` (`isOutOfDynamic`), além dos tipos que já pula; o **texto nunca some**: o bloco continua no `Book`, na página original, na busca e nas correções. `role` é independente de `kind` (um sumário pode ser `list_item` com `role: "toc"`). Sem `role` = texto do livro. Dedicatória, epígrafe, prefácio, agradecimentos e "sobre o autor" ficam sem `role` (ADR-120); o usuário pode tirá-los com `set_role` → `"paratext"`.
 **Texto de um bloco** = concatenação de `runs[].text`. Offsets de âncora sempre referem a esse texto.
 **`origin.bbox` (E7-T04, ADR-074):** uma caixa **por página** que o bloco ocupa — a união das linhas do bloco naquela página, coordenadas top-left em pontos; `bbox[0]` corresponde a `origin.pageFrom`, a última a `origin.pageTo`. O extrator preenche em todo bloco (o `margin_ref` da ADR-065 mantém a caixa da própria linha). É o dado que a tela de correção enquadra no "ver original" (`docs/app/VIEW-ORIGINAL.md`).
 **Hifenização:** o texto do bloco já vem com palavras unidas; hifens genuínos de palavras compostas são preservados.
@@ -127,9 +138,10 @@ type CorrectionOp = { id: string; createdAt: string; target: Anchor } & (
   | { op: "delete_block" }
   | { op: "edit_text"; replacement: string }
   | { op: "set_style"; start: number; end: number; style: Partial<Pick<Run, "bold" | "italic" | "sup" | "sub">> }
+  | { op: "set_role"; role: BlockRole | null }   // 1.4.0: null devolve o bloco ao Dinâmico
 );
 ```
-`applyOverlay(book, overlay) → { book, unapplied: CorrectionOp[] }`: operações que não reancoram vão para `unapplied` (mostradas ao usuário, nunca descartadas em silêncio). **Implementado na E7-T02** (`packages/schema/src/apply.ts`, ADR-072): reancoragem por id + citação nos offsets gravados e, se o id sumir ou o texto mudar, busca **única** da citação com prefixo/suffix em todo o livro (zero ou vários achados = `unapplied`); offsets internos das operações deslocam pelo delta da reancoragem; `split_at` cria id `<id>#<n>` determinístico; `merge_with_next` mantém o id/tipo do primeiro bloco e retargeta toc/noteRef/âncora; `edit_text` substiti a faixa com texto simples e marca o bloco como confiança 1 sem flags (verdade do usuário); `delete_block` nunca remove o último bloco e limpa ponteiros órfãos; `set_style` liga/desliga flags por faixa; overlay de outro `bookId` inteiro vai para `unapplied`.
+`applyOverlay(book, overlay) → { book, unapplied: CorrectionOp[] }`: operações que não reancoram vão para `unapplied` (mostradas ao usuário, nunca descartadas em silêncio). **Implementado na E7-T02** (`packages/schema/src/apply.ts`, ADR-072): reancoragem por id + citação nos offsets gravados e, se o id sumir ou o texto mudar, busca **única** da citação com prefixo/suffix em todo o livro (zero ou vários achados = `unapplied`); offsets internos das operações deslocam pelo delta da reancoragem; `split_at` cria id `<id>#<n>` determinístico; `merge_with_next` mantém o id/tipo do primeiro bloco e retargeta toc/noteRef/âncora; `edit_text` substiti a faixa com texto simples e marca o bloco como confiança 1 sem flags (verdade do usuário); `delete_block` nunca remove o último bloco e limpa ponteiros órfãos; `set_style` liga/desliga flags por faixa; `set_role` (1.4.0) põe o `role` no bloco ou, com `null`, tira (o texto não muda; a última op vence; `merge_with_next` fica com o `role` do primeiro bloco e `split_at` dá o mesmo `role` às duas metades); overlay de outro `bookId` inteiro vai para `unapplied`.
 
 ## 5. `Annotation` (destaque ou nota no PDF original, A-019)
 ```ts
@@ -155,3 +167,4 @@ Guardada pelo app (SQLite, A-031); `parseAnnotation` valida. A seleção é de u
 - `1.1.0` (2026-10-05, E1-T03): **MINOR** — campo opcional `source.ocrTextLayer?: boolean` no `RawDocument`, marcado quando a maioria dos caracteres vem de uma camada de OCR invisível (`Tr 3`, ADR-019/ADR-029); é ele que o construtor do `Book` transforma em `extraction.warnings: ["ocr-text-layer"]`, confiança reduzida e runs sem negrito/itálico. Sem migração (nada foi removido); como `schemaVersion` é literal, JSON gravado como `1.0.0` deixa de validar — hoje não existe nenhum artefato gravado. Detector A (ADR-018) não acrescenta campo: PDF sem camada de texto não gera `RawDocument` (`ScannedPdfError`).
 - `1.2.0` (2026-10-15, E4-T04): **MINOR** — três campos opcionais em `RawDocument.source`: `title?`, `author?` e `lang?`, a cópia cruza do que o próprio PDF declara (`Info.Title`, `Info.Author` e o `/Lang` do catálogo, lidos pelo PDF.js na ingestão). São alegação do produtor, não verdade: o extrator saneia antes de virar `Book.metadata` (ADR-057). Sem migração; os campos são ausentes quando o PDF não os declara (mesmo padrão do `producer`).
 - `1.3.0` (2026-12-12, M3-T03 do app): **MINOR** — tipo novo `Annotation` (§5) com `parseAnnotation`/`safeParseAnnotation`, `HIGHLIGHT_STYLES` e `HIGHLIGHT_COLORS`. `schemaVersion` deixa de ser literal: aceita a versão atual e toda 1.x anterior (ADR-117), então `Book`, `RawDocument` e `Overlay` 1.0–1.2 já gravados continuam válidos. Sem migração.
+- `1.4.0` (2026-12-13, REV-T02): **MINOR** — campo opcional `Block.role` (`BLOCK_ROLES`: `credits`, `toc`, `index`, `figure_list`, `promo`, `paratext`) e op de overlay `set_role` (`role` ou `null`), com `isOutOfDynamic` (ADR-122). Bloco com `role` fica fora do Dinâmico sem perder o texto. Documentos 1.0–1.3 seguem válidos (ADR-117): sem `role`, todo bloco é texto do livro. Sem migração. A chave do cache do extrator muda com a versão (reextrai uma vez).

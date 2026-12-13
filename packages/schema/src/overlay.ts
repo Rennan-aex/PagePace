@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { Anchor, BlockKind, Run } from "./book";
-import { anchorSchema, blockKindSchema } from "./book";
+import type { Anchor, BlockKind, BlockRole, Run } from "./book";
+import { anchorSchema, blockKindSchema, blockRoleSchema } from "./book";
 import { levelSchema, schemaVersionSchema, sha256Schema } from "./common";
 
 /** Fields shared by every correction. */
@@ -26,6 +26,8 @@ export type CorrectionOp = CorrectionOpBase &
         end: number;
         style: CorrectionStyle;
       }
+    /** Puts a paratext role on the block, or `null` to give it back to the dynamic reader (ADR-122). */
+    | { op: "set_role"; role: BlockRole | null }
   );
 
 export interface Overlay {
@@ -74,6 +76,11 @@ export const correctionOpSchema: z.ZodType<CorrectionOp> = z
       start: z.number().int().min(0),
       end: z.number().int().min(0),
       style: correctionStyleSchema,
+    }),
+    z.strictObject({
+      ...opCommon,
+      op: z.literal("set_role"),
+      role: blockRoleSchema.nullable(),
     }),
   ])
   .superRefine((value, ctx) => {

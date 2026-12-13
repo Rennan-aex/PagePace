@@ -97,9 +97,9 @@ describe("applyOverlay", () => {
   it("replays the whole valid overlay fixture, leaving failures in unapplied", () => {
     const { book, unapplied } = applyOverlay(validBook, structuredClone(validOverlay));
     // op-1 merges and op-2 splits; the split breaks the quote suffix, so
-    // op-3..op-6 can no longer re-anchor and go to `unapplied` in order.
+    // op-3..op-8 can no longer re-anchor and go to `unapplied` in order.
     expect(book.blocks).toHaveLength(4);
-    expect(unapplied.map((op) => op.id)).toEqual(["op-3", "op-4", "op-5", "op-6"]);
+    expect(unapplied.map((op) => op.id)).toEqual(["op-3", "op-4", "op-5", "op-6", "op-7", "op-8"]);
   });
 });
 
@@ -400,6 +400,70 @@ describe("set_style", () => {
     );
     expect(book.blocks[1]?.runs).toEqual(paragraphBlock.runs);
     expect(unapplied.map((op) => op.id)).toEqual(["op-1"]);
+  });
+});
+
+describe("set_role", () => {
+  it("takes a block out of the dynamic reader without touching its text", () => {
+    const { book, unapplied } = applyOverlay(
+      validBook,
+      overlayOf([
+        correction("op-1", anchorOf(paragraphBlock, 0, 5), { op: "set_role", role: "credits" }),
+      ]),
+    );
+    expect(unapplied).toEqual([]);
+    const para = book.blocks[1] as Block;
+    expect(para.role).toBe("credits");
+    expect(para.kind).toBe("paragraph");
+    expect(para.runs).toEqual(paragraphBlock.runs);
+    expect(para.confidence).toBe(paragraphBlock.confidence);
+  });
+
+  it("gives the block back to the dynamic reader with null", () => {
+    const marked: Block = { ...paraBlock(), role: "toc" };
+    const { book } = applyOverlay(
+      makeBook([marked]),
+      overlayOf([correction("op-1", anchorOf(marked, 0, 5), { op: "set_role", role: null })]),
+    );
+    expect(book.blocks[0]).toEqual(paraBlock());
+    expect("role" in (book.blocks[0] as Block)).toBe(false);
+  });
+
+  it("the last op wins: take out, then give back", () => {
+    const { book } = applyOverlay(
+      validBook,
+      overlayOf([
+        correction("op-1", anchorOf(paragraphBlock, 0, 5), { op: "set_role", role: "paratext" }),
+        correction("op-2", anchorOf(paragraphBlock, 0, 5), { op: "set_role", role: null }),
+      ]),
+    );
+    expect(book.blocks[1]).toEqual(paragraphBlock);
+  });
+
+  it("keeps the role across a merge (first block) and a split (both halves)", () => {
+    const first: Block = { ...structuredClone(headingBlock), role: "credits" };
+    const merged = applyOverlay(
+      makeBook([first, paraBlock()]),
+      overlayOf([correction("op-1", anchorOf(first, 0, 12), { op: "merge_with_next" })]),
+    );
+    expect(merged.book.blocks[0]?.role).toBe("credits");
+
+    const marked: Block = { ...paraBlock(), role: "index" };
+    const split = applyOverlay(
+      makeBook([marked]),
+      overlayOf([correction("op-1", anchorOf(marked, 10, 13), { op: "split_at", offset: 12 })]),
+    );
+    expect(split.book.blocks.map((block) => block.role)).toEqual(["index", "index"]);
+  });
+
+  it("re-anchors by quote after a re-extraction changed the block id", () => {
+    const target = anchorOf(paragraphBlock, 0, 9, { blockId: "gone", suffix: " not" });
+    const { book, unapplied } = applyOverlay(
+      validBook,
+      overlayOf([correction("op-1", target, { op: "set_role", role: "promo" })]),
+    );
+    expect(unapplied).toEqual([]);
+    expect(book.blocks[1]?.role).toBe("promo");
   });
 });
 

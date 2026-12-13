@@ -124,6 +124,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-119 | Trilha REV: revisão completa do extrator, que absorve o E11 | accepted |
 | ADR-120 | Plano da trilha REV: medir em páginas reais antes de corrigir | accepted |
 | ADR-121 | Gabarito de páginas reais e métricas do Dinâmico | accepted |
+| ADR-122 | Esquema 1.4.0: `Block.role` e op `set_role` tiram paratexto do Dinâmico | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -944,3 +945,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** marca no bloco (`dynamic: false`) ou lista de páginas de paratexto; métrica por caractere ou por bloco extraído; gabarito com bordas cortadas ou só de páginas que terminam o parágrafo.
 **Decisão:** formato do gabarito **1.2.0** com `dynamic: false` opcional no bloco. Métricas por **bloco extraído**, rotulado pelo bloco do gabarito da mesma página que mais o contém (trigramas, ≥ 0,7): `paratext_recall` (↑), `paratext_false_positive` (↓) e `dynamic_noise` (↓; paratexto ou linha fora do gabarito lida). "Lido" = tipo fora de `SKIPPED_BLOCK_KINDS` do app (teste espelha a lista). `text_cer` por faixa de páginas e com distância de edição em faixa diagonal (resultado exato). Gabaritos `hand-annotated` saem dos testes de meta fixa e ficam no portão do baseline.
 **Consequências:** gabarito de 21 páginas (Rebus p3–8, p21–27, p53 no lugar da p45, que corta o parágrafo; SciELO pt e en p1–3; Phobos p1); bordas e regras em `corpus/golden/README.md`. Baseline regravado só com entradas novas. Sem e-mail no gabarito (regra 11).
+
+### ADR-122 · Esquema 1.4.0: `Block.role` e op `set_role` tiram paratexto do Dinâmico · accepted · 2026-12-13
+**Contexto:** a REV-T02 precisa que um bloco diga "não ler no Dinâmico" (ADR-120, respostas 1A e 2A) e que o usuário mude isso, sem o texto sumir.
+**Alternativas:** A) campo opcional `role` + op `set_role` · B) `BlockKind` novos (perde o tipo: um sumário deixa de ser `list_item`, e quem lê `kind` quebra) · C) flag em `flags` (lista de motivos de dúvida, sem valores fechados nem op do usuário).
+**Decisão:** **A**, MINOR **1.4.0**. `BLOCK_ROLES` = `credits` (créditos, copyright, licença, ISBN, ficha, colofão), `toc`, `index`, `figure_list`, `promo` (elogios, "outros livros do autor") e `paratext` (o que o usuário tirar). Todo `role` = fora do Dinâmico (`isOutOfDynamic`); sem `role` = texto do livro. `set_role` recebe um `role` ou `null` (devolve); `merge` fica com o do primeiro bloco, `split` copia nas duas metades. Sem `front_matter`: dedicatória e prefácio ficam no Dinâmico (2A).
+**Consequências:** 1.0–1.3 seguem válidos, sem migração (ADR-117). `isReadInDynamic` do eval já respeita o `role`; o app passa a pular na REV-T06; o extrator passa a marcar na T04/T05. Baseline intacto (ninguém marca ainda). Tag `schema-v1.4.0` depois do merge.
