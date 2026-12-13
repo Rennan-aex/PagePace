@@ -13,6 +13,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import org.json.JSONObject
 
 /**
  * Opens the standard reading of a library book (M3-T01). The viewer runs in another
@@ -34,11 +35,34 @@ class PdfViewerPlugin : Plugin() {
                 put("text", data.getString(PdfViewerActivity.RESULT_TEXT))
                 put("rects", rectangles)
             }
+            val bookId = data.getString(PdfViewerActivity.RESULT_BOOK_ID)
             when (code) {
                 PdfViewerActivity.RESULT_SELECTION -> {
                     event.put("action", data.getString(PdfViewerActivity.RESULT_ACTION))
+                    event.put("bookId", bookId)
                     notifyListeners("selectionAction", event)
                 }
+                PdfViewerActivity.RESULT_EDIT -> notifyListeners("annotationEdited", JSObject().apply {
+                    put("id", data.getString(PdfViewerActivity.RESULT_ID))
+                    put("bookId", bookId)
+                    put("style", data.getString(PdfViewerActivity.RESULT_STYLE))
+                    put("color", data.getString(PdfViewerActivity.RESULT_COLOR))
+                    put("note", data.getString(PdfViewerActivity.RESULT_NOTE) ?: JSONObject.NULL)
+                }, true)
+                PdfViewerActivity.RESULT_DELETE -> notifyListeners("annotationDeleted", JSObject().apply {
+                    put("id", data.getString(PdfViewerActivity.RESULT_ID))
+                    put("bookId", bookId)
+                }, true)
+                PdfViewerActivity.RESULT_POSITION -> notifyListeners("positionChanged", JSObject().apply {
+                    put("bookId", bookId)
+                    put("page", data.getInt(PdfViewerActivity.RESULT_PAGE))
+                    put("offset", data.getFloat(PdfViewerActivity.RESULT_OFFSET).toDouble())
+                }, true)
+                PdfViewerActivity.RESULT_MENU -> notifyListeners("viewerAction", JSObject().apply {
+                    put("action", data.getString(PdfViewerActivity.RESULT_ACTION))
+                    put("bookId", bookId)
+                    put("page", data.getInt(PdfViewerActivity.RESULT_PAGE))
+                }, true)
                 PdfViewerActivity.RESULT_ANNOTATION -> {
                     event.put("id", data.getString(PdfViewerActivity.RESULT_ID))
                     event.put("bookId", data.getString(PdfViewerActivity.RESULT_BOOK_ID))
@@ -73,6 +97,8 @@ class PdfViewerPlugin : Plugin() {
         val markingLabels = Bundle()
         for (key in listOf(
             "close", "cancel", "underline", "half", "marker", "color", "apply", "marking", "newNote", "saveNote",
+            "more", "menuDynamic", "highlights", "edit", "delete", "undo", "done", "noteDeleted",
+            "highlightDeleted", "created", "edited", "highlighted", "autosaved",
         )) markingLabels.putString(key, labels.getString(key))
         val intent = PdfViewerActivity.intent(context, requireNotNull(path))
             .putExtra(PdfViewerActivity.EXTRA_REQUESTED_AT, SystemClock.uptimeMillis())
@@ -88,6 +114,18 @@ class PdfViewerPlugin : Plugin() {
             .putExtra(PdfViewerActivity.EXTRA_BOOK_ID, bookId)
             .putExtra(PdfViewerActivity.EXTRA_ANNOTATIONS, call.getString("annotations") ?: "[]")
             .putExtra(PdfViewerActivity.EXTRA_MARKING_LABELS, markingLabels)
+            .putExtra(PdfViewerActivity.EXTRA_DYNAMIC_AVAILABLE, call.getBoolean("dynamicAvailable", false) == true)
+            .putExtra(PdfViewerActivity.EXTRA_LOCALE, call.getString("locale") ?: "pt-BR")
+        call.getString("focusId")?.takeIf { it.isNotEmpty() }?.let {
+            intent.putExtra(PdfViewerActivity.EXTRA_FOCUS_ID, it)
+        }
+        call.getObject("start")?.let { start ->
+            val page = start.optInt("page", -1)
+            if (page >= 0) {
+                intent.putExtra(PdfViewerActivity.EXTRA_START_PAGE, page)
+                    .putExtra(PdfViewerActivity.EXTRA_START_OFFSET, start.optDouble("offset", 0.0).toFloat())
+            }
+        }
         val markingColors = Bundle()
         for ((key, extra) in listOf(
             "bg" to PdfViewerActivity.EXTRA_BG,
@@ -105,7 +143,7 @@ class PdfViewerPlugin : Plugin() {
             }
             intent.putExtra(extra, color)
         }
-        for (key in listOf("amber", "hot1", "hot2", "onAmber", "scrim") + PdfMarks.COLORS) {
+        for (key in listOf("amber", "hot1", "hot2", "onAmber", "scrim", "danger", "toastBg", "toastInk") + PdfMarks.COLORS) {
             val color = try {
                 Color.parseColor(colors.getString(key)?.trim().orEmpty())
             } catch (error: IllegalArgumentException) {

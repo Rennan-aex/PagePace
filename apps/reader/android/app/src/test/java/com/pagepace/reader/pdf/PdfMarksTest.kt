@@ -3,6 +3,8 @@ package com.pagepace.reader.pdf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
+import java.util.TimeZone
 
 class PdfMarksTest {
     @Test
@@ -35,5 +37,40 @@ class PdfMarksTest {
         assertNull(PdfMarks.mark("a", 0, rect, "half", "red", false))
         assertNull(PdfMarks.mark("a", 0, floatArrayOf(0.1f, 0.2f, 1.5f, 0.25f), "half", "yellow", false))
         assertNull(PdfMarks.mark("a", 0, floatArrayOf(0.5f, 0.2f, 0.1f, 0.25f), "half", "yellow", false))
+    }
+
+    @Test
+    fun keepsTheNoteTextAndDatesOnlyForNotes() {
+        val rect = floatArrayOf(0.1f, 0.2f, 0.5f, 0.25f)
+        val note = PdfMarks.mark("n1", 0, rect, "half", "yellow", true, "Ler de novo.", 1L, 2L)
+        assertEquals("Ler de novo.", note?.noteText)
+        assertEquals(2L, note?.updatedAt)
+        assertNull(PdfMarks.mark("h1", 0, rect, "half", "yellow", false, "x")?.noteText)
+    }
+
+    @Test
+    fun findsEveryMarkUnderATapFromTopToBottom() {
+        val low = PdfMark("low", 1, listOf(Share(0.1f, 0.5f, 0.9f, 0.55f)), "half", "yellow", false)
+        val high = PdfMark("high", 1, listOf(Share(0.2f, 0.4f, 0.6f, 0.45f), Share(0.1f, 0.45f, 0.5f, 0.52f)), "marker", "blue", true)
+        val other = PdfMark("other", 2, listOf(Share(0f, 0f, 1f, 1f)), "half", "yellow", false)
+        val marks = listOf(low, high, other)
+        assertEquals(listOf(high, low), PdfMarks.marksAt(marks, 1, 0.3f, 0.51f, 0f, 0f))
+        assertEquals(listOf(low), PdfMarks.marksAt(marks, 1, 0.8f, 0.56f, 0.02f, 0.02f))
+        assertEquals(emptyList<PdfMark>(), PdfMarks.marksAt(marks, 1, 0.8f, 0.7f, 0.02f, 0.02f))
+        assertEquals(Share(0.1f, 0.4f, 0.9f, 0.55f), PdfMarks.bounds(listOf(low, high)))
+    }
+
+    @Test
+    fun writesDatesLikeTheWebApp() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val millis = 1_797_084_000_000L // 2026-12-12T14:00:00Z
+        assertEquals(
+            "Criada em 12 dez 2026 · 14:00",
+            PdfMarks.dated("Criada em {date} · {time}", millis, "d 'de' MMM 'de' y", "HH:mm", Locale("pt", "BR"), utc),
+        )
+        assertEquals(
+            "Created Dec 12, 2026 · 14:00",
+            PdfMarks.dated("Created {date} · {time}", millis, "MMM d, y", "HH:mm", Locale.US, utc),
+        )
     }
 }

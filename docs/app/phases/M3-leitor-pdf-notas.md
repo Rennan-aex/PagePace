@@ -38,7 +38,7 @@
 - **Testes:** Testes de âncora, salvamento imediato e reabertura. Conferir a persistência no Redmi.
 
 ### M3-T04 · Encontrar notas e trocar de modo
-- **Status:** `todo`
+- **Status:** `done` (A-091)
 - **Requisitos:** A-019, A-028, A-029.
 - **Objetivo:** Voltar ao trecho anotado e abrir o Dinâmico pela seleção.
 - **Entradas / dependências:** M3-T03, M2-T04; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§1–2; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §5; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §§2–3. Aplicar [DESIGN.md](../DESIGN.md).

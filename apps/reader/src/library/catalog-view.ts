@@ -16,6 +16,7 @@ import { libraryDocumentIcon, libraryTopography } from "./artwork";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
 import { languageName, megabytes, shortDate } from "./details-format";
+import type { ReadingFlow } from "./reading-flow";
 import type { BookRecord, CatalogBook, LibraryStorage, Tag } from "./storage";
 
 const motionPreferences = registerPlugin<{ get(): Promise<{ reduced: boolean }> }>(
@@ -39,6 +40,7 @@ export function mountCatalog(
   library: LibraryStorage,
   text: Text,
   removeBook: (id: string) => Promise<void>,
+  flow: ReadingFlow,
 ) {
   const locale = document.documentElement.lang;
   const number = new Intl.NumberFormat(locale);
@@ -154,7 +156,7 @@ export function mountCatalog(
 
   const selectedTags = new Set<number>();
   const filter: CatalogFilter = { query: "", status: null, tags: selectedTags, order: "recent" };
-  const makeBook = mountBooks(library, text, () => void refresh().catch(showIssue));
+  const makeBook = mountBooks(library, text, () => void refresh().catch(showIssue), flow);
   const cards = new Map<
     string,
     {
@@ -361,6 +363,7 @@ export function mountCatalog(
       anchor,
       text("card.more"),
       [
+        button(text("menu.highlights"), () => later(() => void flow.showHighlights(book))),
         button(text("tags.heading"), () => later(() => void editTags(id).catch(showIssue))),
         button(text("menu.rename"), () => later(() => void editBook(id).catch(showIssue))),
         button(text("menu.details"), () => later(() => void showDetails(book).catch(showIssue))),

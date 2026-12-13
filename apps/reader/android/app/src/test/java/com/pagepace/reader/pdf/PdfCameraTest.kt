@@ -124,4 +124,26 @@ class PdfCameraTest {
         // A rectangle grows with the zoom: 10 points become 4 times as many pixels.
         assertEquals(10f / 600f * 4000f, camera.screenX(210f, 600f) - x, 1e-2f)
     }
+
+    @Test
+    fun savesAndRestoresTheReadingPosition() {
+        val camera = camera(1.4f, 1.4f, 1.4f)
+        camera.showPosition(1, 0.25f)
+        val (page, share) = camera.position()
+        assertEquals(1, page)
+        assertEquals(0.25f, share, 1e-5f)
+        camera.showPosition(0, 0f)
+        assertEquals(0 to 0f, camera.position())
+    }
+
+    @Test
+    fun centresAPassageUnderTheTopBar() {
+        val camera = camera(1.4f, 1.4f, 1.4f)
+        camera.centerOn(1, 0.5f, 0.5f)
+        // The middle of the space under the 100 px bar: 100 + (2000 - 100) / 2 = 1050 px.
+        val y = camera.screenY(1, 0.7f * 1000f, 1000f)
+        assertEquals(1050f, y, 0.5f)
+        camera.centerOn(0, 0f, 0.01f)
+        assertEquals(camera.minOffsetY(), camera.offsetY, 1e-6f)
+    }
 }

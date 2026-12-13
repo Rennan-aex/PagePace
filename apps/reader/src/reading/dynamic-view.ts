@@ -27,6 +27,7 @@ import {
   type Passage,
   type PassageKind,
   passagesOf,
+  type ReadingPlan,
   withoutPages,
 } from "./passages";
 import {
@@ -52,6 +53,7 @@ import {
   speedField,
 } from "./reading-settings-view";
 import { wordDurations, wordWeights } from "./rhythm";
+import { firstWordAtPage } from "./selection";
 
 export interface DynamicReaderOptions {
   /** Saved state of the book; without it the global defaults apply. */
@@ -60,8 +62,15 @@ export interface DynamicReaderOptions {
   pageCount?: number;
   /** Overrides the global resume preference (a restart keeps the exact word). */
   resumeAt?: ResumeAt;
-  /** Called on every pause, end and exit with the state to keep. */
-  save?: (reading: BookReading, progress: number) => void;
+  /**
+   * Called on every pause, end and exit with the state to keep and the PDF page (from 0)
+   * of the current word, so the standard reading opens at the same page (A-029).
+   */
+  save?: (reading: BookReading, progress: number, page: number | null) => void;
+  /** Opens at the first word of this PDF page (from 0): "Ler em dinâmico daqui" (A-029). */
+  startPage?: number;
+  /** Opens at this word of the whole book: ⏭ after a selected passage (A-028). */
+  startWord?: number;
   /** Called after the reader leaves the screen (the library refreshes its progress). */
   closed?: () => void;
   presence?: ReadingPresence;
@@ -70,6 +79,19 @@ export interface DynamicReaderOptions {
   passageKind?: PassageKind;
   continueAtChunkEnd?: boolean;
   pauseMode?: PauseMode;
+  /** Reads only a passage selected in the PDF (A-028, TELAS-leitor-dinamico §5). */
+  selection?: SelectionReading;
+}
+
+/** The dynamic reader of a passage selected in the PDF: nothing is saved (A-028). */
+export interface SelectionReading {
+  plan: ReadingPlan;
+  /** Seconds of countdown before each play (Configurações · Leitura). */
+  countdownSeconds: number;
+  /** Back, Voltar do Android and ▶ at the end of the passage return to the PDF. */
+  backToPdf(): void;
+  /** ⏭ at the end: the book's dynamic reading from the end of the passage, when it has text. */
+  continueInBook?: () => void;
 }
 
 const GEAR_PATH =
@@ -103,12 +125,16 @@ Object.assign(window, {
   },
 });
 
+function selectionPlanMissing(): never {
+  throw new Error("The dynamic reader needs a Book or a selected passage");
+}
+
 function setText(element: HTMLElement, value: string) {
   if (element.textContent !== value) element.textContent = value;
 }
 
 export function openDynamicReader(
-  book: Book,
+  book: Book | null,
   title: string,
   text: Text,
   options: DynamicReaderOptions = {},
@@ -127,9 +153,10 @@ export function openDynamicReader(
       continueAtChunkEnd: options.continueAtChunkEnd,
     }),
   };
-  const pageCount = options.pageCount ?? book.source.pageCount;
-  const fullPlan = buildReadingPlan(book);
-  let skippedPages = options.reading?.skippedPages ?? [];
+  const selection = options.selection;
+  const pageCount = options.pageCount ?? book?.source.pageCount ?? 0;
+  const fullPlan = selection?.plan ?? (book ? buildReadingPlan(book) : selectionPlanMissing());
+  let skippedPages = selection ? [] : (options.reading?.skippedPages ?? []);
   let session = withoutPages(fullPlan, skippedPages);
   // Every page skipped would leave nothing to read: the session keeps them all.
   if (session.plan.words.length === 0) {
@@ -143,13 +170,17 @@ export function openDynamicReader(
   const presence = options.presence ?? devicePresence();
   let focusLetter = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
   const resumeAt = options.resumeAt ?? resumeAtFrom(localStorage.getItem(RESUME_AT_KEY));
-  const startPosition = resumePosition(
-    fullPlan,
-    session,
-    passages,
-    options.reading?.wordId ?? null,
-    resumeAt,
-  );
+  // A start page or word wins over the saved word and keeps the exact word.
+  const startWordId =
+    options.startWord !== undefined
+      ? (fullPlan.words[Math.min(options.startWord, fullPlan.words.length - 1)]?.id ?? null)
+      : options.startPage !== undefined
+        ? (fullPlan.words[firstWordAtPage(fullPlan, options.startPage)]?.id ?? null)
+        : (options.reading?.wordId ?? null);
+  const pinned = options.startWord !== undefined || options.startPage !== undefined;
+  const startPosition = selection
+    ? 0
+    : resumePosition(fullPlan, session, passages, startWordId, pinned ? "word" : resumeAt);
   const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let pauseMode = options.pauseMode ?? pauseModeFrom(localStorage.getItem(PAUSE_MODE_KEY));
 
@@ -159,9 +190,10 @@ export function openDynamicReader(
   screen.classList.toggle("dyn-focus", focusLetter);
   screen.dataset.pause = pauseMode;
   screen.dataset.size = settings.letterSize;
+  if (selection) screen.classList.add("dyn-selection");
 
   const top = node("div", undefined, "dyn-bar dyn-top");
-  const back = icon(text("common.back"), "", close, "icon dyn-back");
+  const back = icon(text("common.back"), "", leave, "icon dyn-back");
   back.append(vectorIcon("M19 12H5M11 6l-6 6 6 6"));
   const gear = icon(text("dyn.settings"), "", openSettings, "icon dyn-back dyn-gear");
   gear.append(vectorIcon(GEAR_PATH));
@@ -213,7 +245,16 @@ export function openDynamicReader(
   track.append(node("span", undefined, "dyn-track-fill"));
   const previous = button("⏮", () => playback.passageStart(), "dyn-control");
   previous.setAttribute("aria-label", text("dyn.prevChunk"));
-  const next = button("⏭", () => playback.nextPassage(), "dyn-control");
+  const next = button(
+    "⏭",
+    () => {
+      if (selectionEnd && selection?.continueInBook) {
+        close();
+        selection.continueInBook();
+      } else playback.nextPassage();
+    },
+    "dyn-control",
+  );
   next.setAttribute("aria-label", text("dyn.nextChunk"));
   const trackRow = node("div", undefined, "dyn-track-row");
   trackRow.append(previous, track, next);
@@ -224,7 +265,14 @@ export function openDynamicReader(
   };
   const playIcon = node("span", undefined, "dyn-play-icon");
   playIcon.setAttribute("aria-hidden", "true");
-  const play = button("", () => playback.play(), "dyn-play primary");
+  const play = button(
+    "",
+    () => {
+      if (selectionEnd) leave();
+      else playback.play();
+    },
+    "dyn-play primary",
+  );
   play.append(playIcon);
   const steps = node("div", undefined, "dyn-steps");
   steps.append(
@@ -240,6 +288,8 @@ export function openDynamicReader(
 
   let endDialog: HTMLDialogElement | null = null;
   let newRun = true;
+  // The last word of a selected passage: ▶ goes back to the PDF and ⏭ on in the book.
+  let selectionEnd = false;
 
   function paintWord(position: number) {
     const value = plan.words[position]?.text ?? "";
@@ -283,7 +333,9 @@ export function openDynamicReader(
       setText(span, index === null ? "" : (plan.words[index]?.text ?? ""));
     }
     paintContext(position, current);
-    if (state === "chunkEnd") setText(label, text("dyn.endChunk"));
+    selectionEnd = selection !== undefined && state === "bookEnd";
+    if (selectionEnd) setText(label, text("dyn.endSelection"));
+    else if (state === "chunkEnd") setText(label, text("dyn.endChunk"));
     else {
       setText(
         label,
@@ -300,10 +352,16 @@ export function openDynamicReader(
     track.setAttribute("aria-valuenow", String(position - start + 1));
     track.setAttribute("aria-valuetext", label.textContent ?? "");
     play.classList.toggle("dyn-skip", state === "chunkEnd");
-    play.setAttribute("aria-label", text(state === "chunkEnd" ? "dyn.nextChunk" : "dyn.play"));
-    play.disabled = state === "bookEnd";
+    play.classList.toggle("dyn-return", selectionEnd);
+    play.setAttribute(
+      "aria-label",
+      text(selectionEnd ? "dyn.backPdf" : state === "chunkEnd" ? "dyn.nextChunk" : "dyn.play"),
+    );
+    play.disabled = state === "bookEnd" && !selectionEnd;
+    next.setAttribute("aria-label", text(selectionEnd ? "dyn.continueHere" : "dyn.nextChunk"));
+    next.disabled = selectionEnd && !selection?.continueInBook;
     persist(position, state === "bookEnd");
-    if (state === "bookEnd") showEnd();
+    if (state === "bookEnd" && !selection) showEnd();
   }
 
   let lastSaved = "";
@@ -320,13 +378,17 @@ export function openDynamicReader(
   // keeps its 100% until the reader moves or changes a setting.
   let opened = false;
   function persist(position: number, finished: boolean) {
-    if (!options.save) return;
+    if (!options.save || selection) return;
     const reading = currentReading(position);
     const key = JSON.stringify([reading.settings, reading.skippedPages, reading.wordId]);
     if (!opened) lastSaved = key;
     if (key === lastSaved && !(finished && opened)) return;
     lastSaved = key;
-    options.save(reading, readingProgress(plan, position, pageCount, finished));
+    options.save(
+      reading,
+      readingProgress(plan, position, pageCount, finished),
+      plan.words[position]?.page ?? null,
+    );
   }
 
   function paintContext(position: number, current: Passage) {
@@ -461,6 +523,8 @@ export function openDynamicReader(
       (value) => localStorage.setItem(RESUME_AT_KEY, value),
     );
     const skip = skipPagesRow(text, fullPlan, pageCount, skippedPages);
+    // A selected passage has no pages to skip.
+    skip.row.hidden = selection !== undefined;
     const done = button(text("common.done"), () => dialog.close(), "primary");
     body.append(
       settingsLabel(text("speed.label")),
@@ -521,8 +585,15 @@ export function openDynamicReader(
     const progress = readingProgress(plan, playback.snapshot.position, pageCount, false);
     close();
     // The new session opens without saving, so its settings are kept here.
-    options.save?.(reading, progress);
-    const { speedWpm: _s, passageKind: _p, continueAtChunkEnd: _c, ...rest } = options;
+    options.save?.(reading, progress, plan.words[playback.snapshot.position]?.page ?? null);
+    const {
+      speedWpm: _s,
+      passageKind: _p,
+      continueAtChunkEnd: _c,
+      startPage: _page,
+      startWord: _word,
+      ...rest
+    } = options;
     const next = openDynamicReader(book, title, text, { ...rest, reading, resumeAt: "word" });
     next.focusSettings();
   }
@@ -532,6 +603,7 @@ export function openDynamicReader(
     passages,
     session: countdownSession,
     position: startPosition,
+    ...(selection && { countdownSeconds: selection.countdownSeconds }),
     continueAtChunkEnd: settings.continueAtChunkEnd,
     onChange: paint,
     onWord(position, time) {
@@ -577,7 +649,7 @@ export function openDynamicReader(
   const onBack = (event: Event) => {
     if (event.defaultPrevented) return;
     event.preventDefault();
-    close();
+    leave();
   };
   // A tap anywhere pauses the countdown or the reading (TELAS §1.3).
   screen.addEventListener("click", (event) => {
@@ -591,6 +663,12 @@ export function openDynamicReader(
   window.addEventListener("blur", pause);
   window.addEventListener("resize", onResize);
   window.addEventListener("pagepace-back", onBack);
+
+  // Back from a selected passage returns to the PDF it came from.
+  function leave() {
+    close();
+    selection?.backToPdf();
+  }
 
   function close() {
     persist(playback.snapshot.position, playback.snapshot.state === "bookEnd");
