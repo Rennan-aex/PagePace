@@ -29,6 +29,28 @@ export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 export const blockKindSchema = z.enum(BLOCK_KINDS);
 
+/**
+ * What a block is *for*, when it is not the book's own text (REV-T02, ADR-122).
+ * A block with a `role` is paratext: the dynamic reader skips it, but its text
+ * stays in the book (page view, search, corrections). No `role` = the book's text.
+ *   credits       credits, copyright, licence, ISBN, catalogue card, colophon
+ *   toc           printed table of contents
+ *   index         back-of-book index
+ *   figure_list   lists of figures and tables
+ *   promo         back-cover praise, "other books by the author"
+ *   paratext      any other block taken out of the dynamic reader (set by the user)
+ */
+export const BLOCK_ROLES = ["credits", "toc", "index", "figure_list", "promo", "paratext"] as const;
+
+export type BlockRole = (typeof BLOCK_ROLES)[number];
+
+export const blockRoleSchema = z.enum(BLOCK_ROLES);
+
+/** Does the dynamic reader skip this block because of its role? (ADR-122) */
+export function isOutOfDynamic(block: { role?: BlockRole }): boolean {
+  return block.role !== undefined;
+}
+
 export const LANGUAGE_SCHEMA_VALUES = ["pt", "en", "mixed", "unknown"] as const;
 
 export type BookLanguage = (typeof LANGUAGE_SCHEMA_VALUES)[number];
@@ -78,6 +100,8 @@ export interface Block {
   flags: string[];
   anchor?: BlockAnchor;
   placeholder?: BlockPlaceholder;
+  /** Paratext role; absent = the book's own text (ADR-122). Since 1.4.0. */
+  role?: BlockRole;
 }
 
 export interface TocEntry {
@@ -192,6 +216,7 @@ export const blockSchema: z.ZodType<Block> = z
     flags: z.array(z.string()),
     anchor: blockAnchorSchema.optional(),
     placeholder: blockPlaceholderSchema.optional(),
+    role: blockRoleSchema.optional(),
   })
   .superRefine((value, ctx) => {
     if (value.kind === "heading" && value.level === undefined) {

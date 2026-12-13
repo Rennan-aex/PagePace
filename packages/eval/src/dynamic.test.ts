@@ -120,6 +120,11 @@ describe("isReadInDynamic", () => {
     expect(isReadInDynamic({ kind: "paragraph" })).toBe(true);
     expect(isReadInDynamic({ kind: "footnote" })).toBe(false);
   });
+
+  it("does not read a block that carries a paratext role (ADR-122)", () => {
+    expect(isReadInDynamic({ kind: "paragraph", role: "credits" })).toBe(false);
+    expect(isReadInDynamic({ kind: "list_item", role: "toc" })).toBe(false);
+  });
 });
 
 function block(id: string, kind: BlockKind, text: string, page: number): Block {

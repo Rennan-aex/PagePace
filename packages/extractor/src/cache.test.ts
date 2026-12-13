@@ -67,7 +67,7 @@ describe("extractionCacheKey (E8-T02)", () => {
     const key = extractionCacheKey(base);
     expect(extractionCacheKey({ ...base, sha256: "b".repeat(64) })).not.toBe(key);
     expect(extractionCacheKey({ ...base, extractorVersion: "0.1.0" })).not.toBe(key);
-    expect(extractionCacheKey({ ...base, schemaVersion: "1.3.0" })).not.toBe(key);
+    expect(extractionCacheKey({ ...base, schemaVersion: "1.4.0" })).not.toBe(key);
   });
 
   it("derives the key of some bytes from the versions this build carries", () => {

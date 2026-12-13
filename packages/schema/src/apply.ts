@@ -34,6 +34,10 @@
 //   set_style         applies bold/italic/sup/sub flags on absolute offsets
 //                     (true sets, false removes); runs split at the range
 //                     edges so only the selected text changes.
+//   set_role          puts a paratext role on the block (out of the dynamic
+//                     reader) or, with `null`, removes it; the text never
+//                     changes (ADR-122). merge keeps the first block's role,
+//                     split gives both halves the same role.
 //
 // Offsets recorded in an op shift by the re-anchor delta when the quote is
 // found somewhere else. Everything is deterministic (no clock, no random):
@@ -163,6 +167,8 @@ function applyOp(
       return applyEditText(blocks, toc, op, target);
     case "set_style":
       return applySetStyle(blocks, toc, op, target);
+    case "set_role":
+      return applySetRole(blocks, toc, op, target);
   }
 }
 
@@ -189,6 +195,7 @@ function applyMerge(blocks: Block[], toc: TocEntry[], target: ResolvedTarget): O
     flags: [...new Set([...first.flags, ...second.flags])],
     ...(anchor !== undefined ? { anchor: { ...anchor } } : {}),
     ...(placeholder !== undefined ? { placeholder: { ...placeholder } } : {}),
+    ...(first.role !== undefined ? { role: first.role } : {}),
   };
   const nextBlocks = [...blocks];
   nextBlocks.splice(target.blockIndex, 2, merged);
@@ -223,6 +230,7 @@ function applySplit(
     },
     confidence: block.confidence,
     flags: [...block.flags],
+    ...(block.role !== undefined ? { role: block.role } : {}),
   };
   const nextBlocks = [...blocks];
   nextBlocks.splice(target.blockIndex, 1, left, right);
@@ -291,6 +299,22 @@ function applySetStyle(
   if (start < 0 || end > text.length || end < start) return null;
   const nextBlocks = [...blocks];
   nextBlocks[target.blockIndex] = { ...block, runs: styleRuns(block.runs, start, end, op.style) };
+  return { blocks: nextBlocks, toc };
+}
+
+function applySetRole(
+  blocks: Block[],
+  toc: TocEntry[],
+  op: Extract<CorrectionOp, { op: "set_role" }>,
+  target: ResolvedTarget,
+): OpOutcome {
+  const block = blockAt(blocks, target.blockIndex);
+  if (!block) return null;
+  const next: Block = { ...block };
+  if (op.role === null) delete next.role;
+  else next.role = op.role;
+  const nextBlocks = [...blocks];
+  nextBlocks[target.blockIndex] = next;
   return { blocks: nextBlocks, toc };
 }
 

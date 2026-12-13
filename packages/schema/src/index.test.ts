@@ -5,12 +5,15 @@ import {
   validAnnotation,
   validBook,
   validBookOcrTextLayer,
+  validBookWithRole,
   validNote,
   validOverlay,
   validRawDocument,
   validRawDocumentOcrTextLayer,
 } from "./fixtures";
 import {
+  BLOCK_ROLES,
+  isOutOfDynamic,
   isReadableSchemaVersion,
   PACKAGE_NAME,
   parseAnchor,
@@ -40,15 +43,15 @@ describe("@pagepace/schema", () => {
     expect(PACKAGE_NAME).toBe("@pagepace/schema");
   });
 
-  it("publishes schema version 1.3.0", () => {
-    expect(SCHEMA_VERSION).toBe("1.3.0");
+  it("publishes schema version 1.4.0", () => {
+    expect(SCHEMA_VERSION).toBe("1.4.0");
   });
 
   it("still reads documents of earlier 1.x versions (ADR-117)", () => {
-    for (const version of ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.3.4"]) {
+    for (const version of ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.3.4", "1.4.0"]) {
       expect(isReadableSchemaVersion(version)).toBe(true);
     }
-    for (const version of ["0.1.0", "1.4.0", "2.0.0", "1.3", "1.3.0-draft", ""]) {
+    for (const version of ["0.1.0", "1.5.0", "2.0.0", "1.4", "1.4.0-draft", ""]) {
       expect(isReadableSchemaVersion(version)).toBe(false);
     }
     expect(parseBook({ ...validBook, schemaVersion: "1.2.0" }).schemaVersion).toBe("1.2.0");
@@ -92,7 +95,25 @@ describe("valid fixtures round-trip", () => {
       "delete_block",
       "edit_text",
       "set_style",
+      "set_role",
+      "set_role",
     ]);
+  });
+
+  it("parses a 1.4.0 Book whose block carries a role, and reads it as out of the dynamic reader", () => {
+    const book = parseBook(validBookWithRole);
+    expect(book.blocks.map((block) => block.role)).toEqual(["credits", undefined]);
+    expect(book.blocks.map(isOutOfDynamic)).toEqual([true, false]);
+  });
+
+  it("still reads a 1.3.0 Book with no role at all: every block is the book's text", () => {
+    const book = parseBook({ ...validBook, schemaVersion: "1.3.0" });
+    expect(book.blocks.every((block) => !isOutOfDynamic(block))).toBe(true);
+  });
+
+  it("lists every role once", () => {
+    expect(new Set(BLOCK_ROLES).size).toBe(BLOCK_ROLES.length);
+    expect(BLOCK_ROLES).toContain("credits");
   });
 
   it("parses the sample Anchor", () => {

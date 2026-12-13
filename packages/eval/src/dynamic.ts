@@ -1,7 +1,8 @@
 // What the dynamic reader reads, measured against a golden (REV-T01, ADR-121).
 //
 // The dynamic mode of the app reads every block except the kinds it skips
-// (`SKIPPED_BLOCK_KINDS` of `apps/reader/src/reading/passages.ts`, A-015).
+// (`SKIPPED_BLOCK_KINDS` of `apps/reader/src/reading/passages.ts`, A-015)
+// and the blocks the extractor or the user marked with a paratext `role`.
 // The golden says, block by block, what the reader *should* meet: the book's
 // text (read), notes and other skipped kinds (not read), and paratext marked
 // `dynamic: false` (credits, copyright, licence, table of contents... — not
@@ -19,7 +20,8 @@
 // `DYNAMIC_HOLD` either way, so a block the extraction cut or merged still
 // finds its golden block). No golden block holds it: noise.
 
-import type { BlockKind } from "@pagepace/schema";
+import type { BlockKind, BlockRole } from "@pagepace/schema";
+import { isOutOfDynamic } from "@pagepace/schema";
 import { normalizeText } from "./metrics";
 
 /**
@@ -44,9 +46,12 @@ export const DYNAMIC_SKIPPED_KINDS: ReadonlySet<BlockKind> = new Set<BlockKind>(
  */
 export const DYNAMIC_HOLD = 0.7;
 
-/** Does the dynamic reader read a block of this kind? */
-export function isReadInDynamic(block: { kind: BlockKind }): boolean {
-  return !DYNAMIC_SKIPPED_KINDS.has(block.kind);
+/**
+ * Does the dynamic reader read this block? Not when its kind is skipped, nor
+ * when it carries a paratext `role` (schema 1.4.0, ADR-122).
+ */
+export function isReadInDynamic(block: { kind: BlockKind; role?: BlockRole }): boolean {
+  return !DYNAMIC_SKIPPED_KINDS.has(block.kind) && !isOutOfDynamic(block);
 }
 
 export interface DynamicReferenceBlock {

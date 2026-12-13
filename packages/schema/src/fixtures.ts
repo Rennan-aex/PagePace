@@ -147,6 +147,28 @@ export const figureBlock: Block = {
   placeholder: { description: "Diagram of a neuron", pageImageRef: "fig-1.png" },
 };
 
+/** Copyright line marked as paratext: out of the dynamic reader, text kept (ADR-122). */
+export const creditsBlock: Block = {
+  id: "b-credits-1",
+  kind: "paragraph",
+  runs: [{ text: "Licensed under CC BY 4.0." }],
+  origin: { pageFrom: 0, pageTo: 0 },
+  confidence: 0.95,
+  flags: [],
+  role: "credits",
+};
+
+/** Schema 1.4.0 (REV-T02): a book whose copyright block carries a role. */
+export const validBookWithRole: Book = {
+  schemaVersion: "1.4.0",
+  id: FIXTURE_SHA256,
+  source: { fileName: "n1-en-rebus-philosophy-mind.pdf", pageCount: 99 },
+  metadata: { language: "en" },
+  toc: [],
+  blocks: [creditsBlock, { ...paragraphBlock, runs: [{ text: "Minds are not brains." }] }],
+  extraction: { tool: "pagepace-extractor", version: "1.0.0", avgConfidence: 0.9, warnings: [] },
+};
+
 export const validBook: Book = {
   schemaVersion: "1.2.0",
   id: FIXTURE_SHA256,
@@ -216,6 +238,20 @@ export const validOverlay: Overlay = {
       start: 0,
       end: 5,
       style: { bold: true, italic: true },
+    },
+    {
+      id: "op-7",
+      createdAt: "2026-10-05T12:06:00Z",
+      target: validAnchor,
+      op: "set_role",
+      role: "credits",
+    },
+    {
+      id: "op-8",
+      createdAt: "2026-10-05T12:07:00Z",
+      target: validAnchor,
+      op: "set_role",
+      role: null,
     },
   ],
 };
@@ -353,6 +389,44 @@ export const invalidFixtures: InvalidFixture[] = [
     target: "Book",
     reason: "block kinds are a closed list",
     data: { ...validBook, blocks: [{ ...headingBlock, kind: "chapter" }] },
+  },
+  {
+    name: "book-unknown-block-role",
+    target: "Book",
+    reason: "block roles are a closed list (ADR-122)",
+    data: { ...validBookWithRole, blocks: [{ ...creditsBlock, role: "copyright" }] },
+  },
+  {
+    name: "book-null-block-role",
+    target: "Book",
+    reason: "a block of the book's own text leaves `role` out; null is not stored",
+    data: { ...validBookWithRole, blocks: [{ ...creditsBlock, role: null }] },
+  },
+  {
+    name: "overlay-set-role-unknown",
+    target: "Overlay",
+    reason: "set_role takes a known role or null (ADR-122)",
+    data: {
+      ...validOverlay,
+      ops: [
+        {
+          id: "op-x",
+          createdAt: "2026-10-05T12:00:00Z",
+          target: validAnchor,
+          op: "set_role",
+          role: "front_matter",
+        },
+      ],
+    },
+  },
+  {
+    name: "overlay-set-role-missing",
+    target: "Overlay",
+    reason: "set_role must say the role, or null to clear it",
+    data: {
+      ...validOverlay,
+      ops: [{ id: "op-x", createdAt: "2026-10-05T12:00:00Z", target: validAnchor, op: "set_role" }],
+    },
   },
   {
     name: "book-confidence-out-of-range",
