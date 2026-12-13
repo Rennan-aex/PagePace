@@ -37,4 +37,4 @@
 - [x] Três rodadas no Redmi com Rebus e Phobos: só extração, só rolagem e as duas juntas.
 - [x] Comparação com 150 ms/página e 300 MB: simultâneo reprova nas duas metas; não é liberado.
 - [x] Caminho em série implementado (`library/foreground-work.ts`) e medido em 3 rodadas por PDF.
-- [ ] Teto de 300 MB: não cabe nem com uma operação só. Pergunta 21 ao PO.
+- [x] Teto de 300 MB: não cabe nem com uma operação só. O PO trocou por limite por parte (A-094).

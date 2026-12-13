@@ -16,7 +16,7 @@ Vale para todos os relatórios `S-A*.md` desta pasta. Método reaproveitado do `
   3. a **soma** desses `TOTAL PSS` é a memória do teste. **Registrar no relatório quais processos foram somados** (PID + nome de cada um).
 - **3 amostras ociosas** antes de começar (registrar as três, já somadas) e um laço amostrando **a cada 1 s** durante a tarefa (Ctrl+C para parar), anotando o **maior** soma de `TOTAL PSS` (pico). Não é 200 ms: cada `dumpsys meminfo` demora mais que isso e o laço mais rápido atrasaria a própria medição.
 - **Complemento (sem substituir o `dumpsys`):** no PC, `chrome://inspect` → *Performance monitor* da página inspecionada, anotando no pico o **heap JS** e o **número de nós de DOM** — separa o que é da página do que é do restante do processo.
-- Critério de memória do projeto: **300 MB** no celular (ARCHITECTURE decisão 8, ADR-092), avaliados **sobre a soma dos processos**; cada spike pode propor teto próprio (ex.: S-A2: 450 MB / plano B acima de 600 MB).
+- Critério de memória do app desde a A-094: **limite por parte** (leitor de PDF 500 MB, extração 500 MB), somando os processos do app. Antes era o critério do projeto: **300 MB** no celular (ARCHITECTURE decisão 8, ADR-092), avaliados **sobre a soma dos processos**; cada spike pode propor teto próprio (ex.: S-A2: 450 MB / plano B acima de 600 MB).
 
 ## 3. Tempo e quadros
 - **3 rodadas** de cada medição; reportar **mediana e pior das 3** (nunca a melhor rodada). **Não** se reporta p95 com 3 amostras; p95 só entra quando o próprio laço mede **≥ 100 quadros/palavras** na rodada (aí sim se calcula p95 daqueles).

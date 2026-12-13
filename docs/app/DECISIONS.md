@@ -409,3 +409,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** A) liberar a simultânea; B) bloquear "Leitura padrão" durante a extração (contraria A-020 e LACUNAS 2026-12-12); C) parar a extração quando a página fica oculta e recomeçar do início na volta; D) pausar sem perder o progresso (o extrator não tem retomada).
 **Decisão** C, em `library/foreground-work.ts` pelo `visibilitychange`: o worker é encerrado e o card mostra "Aguardando extração". Também vale para o app em segundo plano, onde o Android já deixa o WebView lento.
 **Consequências** Extração na velocidade normal ao voltar (36/407 ms/página). O pico não baixa (394/594 MB): o `:pdf` fica ~90 MB vivo após fechar (BACKLOG) e nenhuma operação cabe em 300 MB sozinha (pergunta 21). Números em `spikes/M3-T06-concorrencia.md`.
+
+### A-094 · Limite de memória por parte do app · aceita · 2026-12-13
+
+**Contexto** Pergunta 21: no Redmi, nenhuma operação cabe nos 300 MB somados do PROTOCOLO §2 nem sozinha (leitor rolando 320–381 MB, extração do Phobos 473–489 MB; M3-T06).
+**Alternativas** A) manter 300 MB e criar tarefas para reduzir a memória; B) um limite por parte, como os 500 MB do leitor (A-036), e encerrar o leitor de PDF ao sair dele; C) outro valor.
+**Decisão** B, do PO. Cada parte é medida pela soma dos processos do app enquanto ela roda: leitor de PDF 500 MB (A-036); extração com a biblioteca na tela 500 MB, provisório até o PO pedir outro valor. A operação simultânea segue barrada (A-093). O teto de 300 MB do extrator (ADR-092) não muda.
+**Consequências** Hoje passam o leitor e a extração sozinhos; o pico do Phobos logo depois de fechar o PDF (594 MB) não passa até a tarefa do BACKLOG "encerrar o processo do leitor ao fechar".
