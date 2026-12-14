@@ -43,6 +43,14 @@ import { lineText } from "./spaces";
  * the notes follow the joined paragraph in the flow (a page head in note
  * type still continues the note above it).
  *
+ * REV-T11: a quote that runs across the page break keeps its recuo on the
+ * next page, so the head's indent alone does not end it. When every line of
+ * the paragraph's foot sits inset from its page margin, the head sits at the
+ * same inset (`PAGE_JOIN_QUOTE_INSET_TOLERANCE`) and the foot reads as a
+ * quote (two or more inset lines, or one set smaller than the body,
+ * `PAGE_JOIN_QUOTE_FONT_FACTOR`), the head continues the quote (Rebus
+ * p25–26).
+ *
  * Known limits: one boundary is judged at a time (a paragraph can only
  * continue from the last page it occupies), a hyphen site across pages is
  * not scored by the eval's `hyphen_join_acc` (that metric walks the
@@ -80,6 +88,20 @@ export const PAGE_JOIN_SHORT_PAGE_FACTOR = 5;
 
 /** Lines that must share a left edge before it counts as the page's own margin. */
 export const PAGE_JOIN_MARGIN_MIN_LINES = 3;
+
+/**
+ * Largest horizontal distance (fraction of the font size) between the inset
+ * of a quote at the page foot and the inset of the next page head that
+ * still reads as the same quote (REV-T11).
+ */
+export const PAGE_JOIN_QUOTE_INSET_TOLERANCE = 0.25;
+
+/**
+ * Size factor below which a one-line quote foot counts as set in quote type
+ * (Rebus: 9.9 on an 11 body); a foot of two or more inset lines needs no
+ * smaller face to read as a quote.
+ */
+export const PAGE_JOIN_QUOTE_FONT_FACTOR = 0.95;
 
 /** Sentence-final punctuation that ends a paragraph at a page foot. */
 const SENTENCE_STOP: ReadonlySet<string> = new Set([".", "!", "?", "\u2026"]);
@@ -202,6 +224,34 @@ function isIndented(line: TextLine, leftMargin: number): boolean {
 }
 
 /**
+ * Whether the page head continues an inset quote (REV-T11): every line of
+ * the paragraph on its last page sits inset from that page's margin, the
+ * page head sits at the same inset, and the foot reads as a quote (two or
+ * more inset lines, or one line set smaller than the body). The head's
+ * indent is then the quote's recuo, not a first-line indent.
+ */
+function continuesInsetQuote(
+  previous: JoinedParagraph,
+  firstLine: TextLine,
+  footMargin: number,
+  bodyFontSize: number,
+): boolean {
+  const tail: TextLine[] = [];
+  for (let index = previous.lines.length - 1; index >= 0; index--) {
+    const line = previous.lines[index] as TextLine;
+    if (!isIndented(line, footMargin)) break;
+    tail.unshift(line);
+  }
+  if (tail.length === 0) return false;
+  const inset = (tail.at(-1) as TextLine).x;
+  if (Math.abs(firstLine.x - inset) > PAGE_JOIN_QUOTE_INSET_TOLERANCE * firstLine.fontSize) {
+    return false;
+  }
+  const smaller = tail.every((line) => line.fontSize < bodyFontSize * PAGE_JOIN_QUOTE_FONT_FACTOR);
+  return tail.length >= 2 || smaller;
+}
+
+/**
  * Joins the paragraphs of consecutive pages into a flat list: the last
  * paragraph of page N merges with the first paragraph of page N+1 when both
  * layout signals agree (no sentence stop at the foot, no indent at the head)
@@ -243,6 +293,11 @@ export function joinCrossPageParagraphs(
           const leftMargin =
             pageMargin.count >= PAGE_JOIN_MARGIN_MIN_LINES ? pageMargin.x : bookMargin;
           const lastText = lineText(lastLine.items);
+          const footPage = bodyMarginOf((pages[previous.pageTo] ?? []).flat());
+          const footMargin = footPage.count >= PAGE_JOIN_MARGIN_MIN_LINES ? footPage.x : bookMargin;
+          const headIndented =
+            isIndented(firstLine, leftMargin) &&
+            !continuesInsetQuote(previous, firstLine, footMargin, bodyFontSize);
           // E6-T03: a side-region paragraph (either side of the boundary)
           // is a different flow — the signals above would otherwise glue a
           // sidebar foot to the next page's body.
@@ -254,7 +309,7 @@ export function joinCrossPageParagraphs(
             !isTitleLine(firstLine, bodyFontSize) &&
             sameFontSize(lastLine, firstLine) &&
             !isShortPage(previous.pageTo) &&
-            !isIndented(firstLine, leftMargin)
+            !headIndented
           ) {
             previous.lines.push(...paragraph);
             previous.pageTo = pageIndex;

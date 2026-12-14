@@ -300,3 +300,46 @@ describe("joinCrossPageParagraphs (REV-T03)", () => {
     expect(PAGE_JOIN_SHORT_PAGE_FACTOR).toBeGreaterThan(1);
   });
 });
+
+describe("joinCrossPageParagraphs: inset quotes (REV-T11)", () => {
+  const SMALL = 9.9;
+  const INSET = MARGIN + 10;
+
+  it("joins a smaller quote whose page head sits at the same inset", () => {
+    const first = page(bodyPage(["One.", "Two.", "Three."]), [
+      line("I have a clear idea of myself, in so far as", INSET, 160, SMALL),
+    ]);
+    const second = page(
+      [line("I am simply a thinking thing.", INSET, 100, SMALL)],
+      bodyPage(["Body again.", "More body.", "Last body."], 130),
+    );
+    const joined = joinCrossPageParagraphs([first, second], BODY);
+    expect(joined).toHaveLength(3);
+    expect(joined[1]).toMatchObject({ pageFrom: 0, pageTo: 1 });
+    expect(joined[1]?.lines).toHaveLength(2);
+  });
+
+  it("keeps a page head apart when its inset differs from the quote above", () => {
+    const first = page(bodyPage(["One.", "Two.", "Three."]), [
+      line("I have a clear idea of myself, in so far as", INSET, 160, SMALL),
+    ]);
+    const second = page(
+      [line("A deeper inset line", INSET + 20, 100, SMALL)],
+      bodyPage(["Body again.", "More body.", "Last body."], 130),
+    );
+    expect(joinCrossPageParagraphs([first, second], BODY)).toHaveLength(4);
+  });
+
+  it("keeps an indented body head apart after a one-line body-size foot", () => {
+    // A first line of a paragraph at the page foot, body size: the next
+    // page's indent is a new paragraph, not a quote's recuo.
+    const first = page(bodyPage(["One.", "Two.", "Three."]), [
+      line("A new paragraph begins and runs", INSET, 160),
+    ]);
+    const second = page(
+      [line("Another paragraph", INSET, 100)],
+      bodyPage(["Body again.", "More body.", "Last body."], 115),
+    );
+    expect(joinCrossPageParagraphs([first, second], BODY)).toHaveLength(4);
+  });
+});

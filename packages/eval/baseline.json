@@ -3,8 +3,8 @@
   "tolerance": 0.002,
   "documents": {
     "n1-en-rebus-philosophy-mind": {
-      "block_kind_f1": 0.7075002455781486,
-      "confidence_calibration": 0.04792091465237207,
+      "block_kind_f1": 0.8887546121152679,
+      "confidence_calibration": -0.028247793536083247,
       "dynamic_noise": 0,
       "footnote_link_acc": 0,
       "header_footer_f1": 0.8275862068965517,
@@ -14,8 +14,8 @@
       "para_boundary_f1": 0.8663967611336032,
       "paratext_false_positive": 0,
       "paratext_recall": 1,
-      "reading_order": 0.8208955223880597,
-      "style_f1": 0.4523809523809524,
+      "reading_order": 0.8283582089552239,
+      "style_f1": 0.46006144393241166,
       "text_cer": 0.029122892743708773
     },
     "n2-en-arxiv-phobos": {

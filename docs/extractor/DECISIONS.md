@@ -132,6 +132,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-127 | Entrada de referência com recuo pendente vira um bloco; listas de leitura são seção | accepted |
 | ADR-128 | Título de várias linhas vira um; mesmo tipo, mesmo título; OCR mede pela mediana | accepted |
 | ADR-129 | Fonte com letra trocada: "à"→"fi" e "á"+vogal→"fl" no livro com a assinatura | accepted |
+| ADR-130 | Citação que vira a página, costura do fólio no meio da página e citação em letra menor | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -1009,3 +1010,10 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Decisão:** **C**. Se alguma página tem 3+ "à" interno, no livro inteiro: "à" vira "fi" em toda palavra que não é crase (`à`, `às`, `àquele(s)`, `àquela(s)`, `àquilo`); "á" antes de vogal vira "fl", menos `áud/áur/áus` (áudio, náusea) e `náut`. Conserta os `runs` (palavra partida entre estilos inclusive) e a descrição de tabela/equação; `id`, flag e aviso continuam lendo o texto do PDF.
 **Resultado:** Sofia pt com 0 trocas restantes; outros 16 PDFs e o `pnpm eval --ci` iguais (exit 0).
 **Consequências:** nome estrangeiro com "á" + vogal vira "fl" num livro trocado; o flag `broken-font-mapping` fica (a fonte do PDF segue quebrada). Relatório em `spikes/S10-swapped-glyphs.md`.
+
+### ADR-130 · Citação que vira a página, costura do fólio no meio da página e citação em letra menor · accepted · 2026-12-14
+**Contexto:** REV-T11 (achados H, I, K). Rebus p25–26: a citação era parágrafo + epígrafe. `n1-pt-curinga`: cada página do PDF traz duas do livro com o fólio no meio; o fólio já saía (ADR-123), mas a linha curta e o espaço em volta partiam o parágrafo (178 blocos em minúscula). K ("Über" com U+FFFD) não se reproduz: o extrator grava "Ü"; o caractere quebrado era da saída cortada por bytes na análise.
+**Decisão:** (1) `stripRepeatedRegions` devolve `seams`, a linha de base do fólio tirado entre linhas de texto; ali o parágrafo segue se a linha de cima não fecha frase e a de baixo começa rente, no mesmo tamanho, sem travessão nem marcador. (2) Na virada da página, cabeça com o mesmo recuo de uma citação (2+ linhas recuadas, ou 1 em letra menor) continua a citação. (3) Bloco que cruza a página nunca é epígrafe. (4) Bloco de 2+ linhas em letra menor que o corpo é citação com recuo de 0,8 em (antes 1,8). (5) Citação que pega o recuo de lista não leva o `uncertain-list`.
+**Resultado:** Rebus p25–26 uma citação; `block_kind_f1` Rebus 0,7075 → 0,8888; `reading_order` e `style_f1` sobem; Curinga pt 178 → 47 blocos em minúscula.
+**Piora aceita:** `confidence_calibration` do Rebus 0,0479 → −0,0282. As duas são quase zero (a confiança não separa erro de acerto nesse livro); cai porque 7 blocos de baixa confiança que estavam errados viraram certos e saíram da conta, não porque algum bloco ficou mais confiante errado. Baseline regravado.
+**Consequências:** 3 fólios colados no fim da linha e a chamada de nota no começo da linha seguem no BACKLOG.

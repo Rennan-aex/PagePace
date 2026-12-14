@@ -445,3 +445,53 @@ describe("side-by-side blocks (REV-T09)", () => {
     ]);
   });
 });
+
+describe("groupParagraphs: seams of a mid-page folio (REV-T11)", () => {
+  // The n1-pt-curinga shape: two book pages per PDF page, the folio of the
+  // first one between them (taken out by the repeated pass), blank lines
+  // around it and a short last line above it.
+  const SEAM = 160;
+  const around = (
+    lastAbove: string,
+    firstBelow: string,
+    belowExtra: Partial<RawTextItem> = FULL,
+  ) => [
+    ...line("one", 100, FULL),
+    ...line("two", 115, FULL),
+    ...line(lastAbove, 130, { width: 200 }),
+    ...line(firstBelow, 190, belowExtra),
+    ...line("five", 205, FULL),
+  ];
+
+  it("continues the paragraph across the seam when the line above stops mid-sentence", () => {
+    const lines = around("and the story runs", "on below the folio");
+    expect(lengths(groupParagraphs(lines, LEADING, [SEAM]))).toEqual([5]);
+    // Without the seam the gap and the short line break it, as before.
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([3, 2]);
+  });
+
+  it("breaks at the seam when the line above ends a sentence", () => {
+    const lines = around("and the story ends.", "A new paragraph");
+    expect(lengths(groupParagraphs(lines, LEADING, [SEAM]))).toEqual([3, 2]);
+  });
+
+  it("breaks at the seam before a speech or an indented line", () => {
+    expect(lengths(groupParagraphs(around("and he said", "- Yes, I do"), LEADING, [SEAM]))).toEqual(
+      [3, 2],
+    );
+    expect(
+      lengths(
+        groupParagraphs(
+          around("and the story runs", "indented", { width: 450, x: MARGIN + 18 }),
+          LEADING,
+          [SEAM],
+        ),
+      ),
+    ).toEqual([3, 2]);
+  });
+
+  it("ignores a seam that does not lie between the two lines", () => {
+    const lines = around("and the story runs", "on below the folio");
+    expect(lengths(groupParagraphs(lines, LEADING, [400]))).toEqual([3, 2]);
+  });
+});

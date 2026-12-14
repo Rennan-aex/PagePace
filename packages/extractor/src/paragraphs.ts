@@ -72,6 +72,14 @@ import { documentStats } from "./stats";
  * carry `side: true` and `buildBook` marks the blocks with
  * `flags: ["sidebar"]`.
  *
+ * Seams (REV-T11): a PDF page that carries two book pages (the n1-pt-curinga
+ * text layer) prints the folio of the first one in the middle of the flow.
+ * The repeated pass removes it and reports its baseline as a seam; across a
+ * seam the blank lines and the short last line of the book page say nothing,
+ * and the page-join signals decide instead — the paragraph goes on when the
+ * line above stops mid-sentence and the line below starts flush, in the same
+ * size, without a bullet or a speech dash.
+ *
  * Known limits: paragraphs never cross a page (the layout decides where the
  * text resumes) and never cross a **column break** either (a paragraph split
  * by the gutter stays two blocks — joining them needs the E3-T04 signals
@@ -96,6 +104,8 @@ export const BULLET_LINE = /^[•‣◦▪]\s/;
 export const DASH_LINE = /^[-–—]\s/;
 /** A sentence stop at the end of a line, before any closing quote or bracket. */
 const SENTENCE_END = /[.!?…]["'”’»)\]]*$/u;
+/** Largest relative size difference of the two lines around a seam that still continue. */
+export const SEAM_FONT_TOLERANCE = 0.05;
 /** Same shapes as `LIST_MARKER` in `lists.ts`: the first line of an item whose wrapped lines hang. */
 const ITEM_OPENING = /^(?:[-–—•‣◦▪*·]|\(?\w{1,2}\)|\d{1,3}[.)])\s+/;
 
@@ -214,8 +224,38 @@ function overlapsHorizontally(a: TextLine, b: TextLine): boolean {
   return a.x <= b.x + b.width + tolerance && b.x <= a.x + a.width + tolerance;
 }
 
-/** Groups the lines of one page into paragraphs, top to bottom. */
-export function groupParagraphs(lines: readonly TextLine[], typicalLeading: number): TextLine[][] {
+/** Whether a seam (a removed mid-page folio, REV-T11) lies between two lines. */
+function crossesSeam(previous: TextLine, next: TextLine, seams: readonly number[]): boolean {
+  return seams.some((seam) => seam > previous.bottom && seam < next.bottom);
+}
+
+/**
+ * The page-join signals at a seam (REV-T11): the paragraph above the folio
+ * goes on below it when its last line stops mid-sentence, the next line
+ * starts flush in the same size and does not open a bullet or a speech. The
+ * blank lines around the folio and the short last line of the book page
+ * above it say nothing about the paragraph.
+ */
+function continuesAcrossSeam(previous: TextLine, next: TextLine, measure: PageMeasure): boolean {
+  const nextText = lineText(next.items);
+  if (SENTENCE_END.test(lineText(previous.items).trimEnd())) return false;
+  if (BULLET_LINE.test(nextText) || DASH_LINE.test(nextText)) return false;
+  const largest = Math.max(previous.fontSize, next.fontSize);
+  if (Math.abs(previous.fontSize - next.fontSize) > SEAM_FONT_TOLERANCE * largest) return false;
+  return next.x <= measure.left + PARAGRAPH_INDENT_FACTOR * next.fontSize;
+}
+
+/**
+ * Groups the lines of one page into paragraphs, top to bottom. `seams` are
+ * the baselines of the folios `stripRepeatedRegions` took out of the middle
+ * of the page (REV-T11): across one, the page-join signals decide instead of
+ * the gap and the short line.
+ */
+export function groupParagraphs(
+  lines: readonly TextLine[],
+  typicalLeading: number,
+  seams: readonly number[] = [],
+): TextLine[][] {
   const ordered = [...lines].sort((a, b) => a.top - b.top || a.bottom - b.bottom || a.x - b.x);
   const measure = measureOf(ordered);
   const paragraphs: TextLine[][] = [];
@@ -243,11 +283,13 @@ export function groupParagraphs(lines: readonly TextLine[], typicalLeading: numb
         continue;
       }
     }
-    if (
+    const breaks =
       first !== undefined &&
       previous !== undefined &&
-      startsParagraph(first, previous, line, measure, typicalLeading)
-    ) {
+      (crossesSeam(previous, line, seams)
+        ? !continuesAcrossSeam(previous, line, measure)
+        : startsParagraph(first, previous, line, measure, typicalLeading));
+    if (breaks) {
       paragraphs.push(current);
       current = [];
     }
@@ -270,6 +312,7 @@ function columnFlowParagraphs(
   items: readonly RawTextItem[],
   columns: PageColumns,
   lineHeight: number,
+  seams: readonly number[],
 ): TextLine[][] {
   // Spanning items (the title/abstract that crosses the gutter) form their
   // own band; every other item goes to the column that holds its centre. A
@@ -309,14 +352,16 @@ function columnFlowParagraphs(
   const ordered = groupParagraphs(
     head.map((line) => ({ ...line, band: 0 })),
     lineHeight,
+    seams,
   );
   for (const band of columnBands) {
-    ordered.push(...groupParagraphs(band, lineHeight));
+    ordered.push(...groupParagraphs(band, lineHeight, seams));
   }
   ordered.push(
     ...groupParagraphs(
       foot.map((line) => ({ ...line, band: 0 })),
       lineHeight,
+      seams,
     ),
   );
   return ordered;
@@ -334,8 +379,9 @@ function columnFlowParagraphs(
  */
 export function groupPageParagraphs(
   page: RawPage,
-  options: { bodyFontSize: number; lineHeight: number },
+  options: { bodyFontSize: number; lineHeight: number; seams?: readonly number[] },
 ): TextLine[][] {
+  const seams = options.seams ?? [];
   const split = splitSideRegions(page.items, options);
   const columns = detectColumns(split.main, {
     bodyFontSize: options.bodyFontSize,
@@ -343,8 +389,8 @@ export function groupPageParagraphs(
   });
   const ordered =
     columns.count > 1
-      ? columnFlowParagraphs(split.main, columns, options.lineHeight)
-      : groupParagraphs(groupItemLines(split.main), options.lineHeight);
+      ? columnFlowParagraphs(split.main, columns, options.lineHeight, seams)
+      : groupParagraphs(groupItemLines(split.main), options.lineHeight, seams);
   for (const region of split.regions) {
     const lines: TextLine[] = groupItemLines(region.items).map((line) => ({ ...line, side: true }));
     ordered.push(...groupParagraphs(lines, options.lineHeight));
@@ -360,12 +406,19 @@ export function groupPageParagraphs(
  * breaks at the book's rhythm. `documentParagraphs` and `buildBook` reach
  * this through `stripRepeatedRegions`; never call it with a raw document.
  */
-export function groupDocumentParagraphs(document: RawDocument): TextLine[][][] {
+export function groupDocumentParagraphs(
+  document: RawDocument,
+  seams: readonly (readonly number[])[] = [],
+): TextLine[][][] {
   const hasText = document.pages.some((page) => page.items.length > 0);
   if (!hasText) return document.pages.map(() => []);
   const stats = documentStats(document);
-  return document.pages.map((page) =>
-    groupPageParagraphs(page, { bodyFontSize: stats.bodyFontSize, lineHeight: stats.lineHeight }),
+  return document.pages.map((page, index) =>
+    groupPageParagraphs(page, {
+      bodyFontSize: stats.bodyFontSize,
+      lineHeight: stats.lineHeight,
+      seams: seams[index] ?? [],
+    }),
   );
 }
 
@@ -375,7 +428,8 @@ export function groupDocumentParagraphs(document: RawDocument): TextLine[][][] {
  * never crosses a page).
  */
 export function documentParagraphs(document: RawDocument): TextLine[][][] {
-  return groupDocumentParagraphs(stripRepeatedRegions(document).document);
+  const stripped = stripRepeatedRegions(document);
+  return groupDocumentParagraphs(stripped.document, stripped.seams);
 }
 
 /**

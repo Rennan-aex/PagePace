@@ -409,7 +409,7 @@ export function analyzeDocument(document: RawDocument): BookAnalysis {
   const hasText = stripped.document.pages.some((page) => page.items.length > 0);
   const stats = hasText ? documentStats(stripped.document) : null;
   const bodyFontSize = stats?.bodyFontSize ?? 0;
-  const pages = groupDocumentParagraphs(stripped.document);
+  const pages = groupDocumentParagraphs(stripped.document, stripped.seams);
   // E7-T04: every line knows its page, so each block can carry the union of
   // its lines as `origin.bbox`, one box per page (ADR-074).
   const linePages = linePageMap(pages);
@@ -907,7 +907,9 @@ export function* buildBlockChunks(analysis: BookAnalysis): Generator<BlockChunk>
     if (isCaption && caption?.uncertain === true) {
       flags.push(UNCERTAIN_CAPTION_FLAG);
     }
-    if (indentList && list?.uncertain === true) {
+    // REV-T11: the doubt of an indent-only item goes with the item — a
+    // quote that takes the same indent does not carry it.
+    if (indentList && quoteKind === undefined && list?.uncertain === true) {
       flags.push(UNCERTAIN_LIST_FLAG);
     }
     // E9-T03: an OCR document keeps its runs plain unless the visual

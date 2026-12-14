@@ -156,7 +156,7 @@ export function explainPage(document: RawDocument, page: number): PageExplanatio
 
   const stripped = stripRepeatedRegions(document);
   const stats = documentStats(stripped.document);
-  const pages = groupDocumentParagraphs(stripped.document);
+  const pages = groupDocumentParagraphs(stripped.document, stripped.seams);
   const linePages = linePageMap(pages);
   const joined = joinCrossPageParagraphs(pages, stats.bodyFontSize);
   const joinedMarginRefs = detectMarginRefs(joined, { measures: bodyMeasures(pages, joined) });

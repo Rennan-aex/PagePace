@@ -67,6 +67,10 @@ import { normalizeForReader } from "./unicode";
  * distance and the shared baseline are the proof the one-line guard of the
  * other passes lacks.
  *
+ * A removed line with text above and below it on its page (a flow folio)
+ * leaves its baseline in `seams` (REV-T11), so the paragraph layer can read
+ * the gap it leaves like a page break instead of a paragraph break.
+ *
  * Known limits: only the first and the last line of a page are edge
  * candidates, and only isolated numbered lines are flow candidates, so a
  * repeated line that is neither is never found; the digit-at-the-foot rule
@@ -137,6 +141,12 @@ export interface StrippedDocument {
   removed: RepeatedOccurrence[];
   /** Printed page label of each page (`null` when the page has none). */
   pageLabels: (string | null)[];
+  /**
+   * Per page, the baselines of the removed lines that sat **between** text
+   * lines (REV-T11): the folio of a book page printed in the middle of a PDF
+   * page. The paragraph layer reads such a seam like a page break.
+   */
+  seams: number[][];
 }
 
 interface Candidate {
@@ -714,10 +724,20 @@ export function stripRepeatedRegions(document: RawDocument): StrippedDocument {
     ...page,
     items: page.items.filter((item) => !drop.has(item)),
   }));
+  const seams: number[][] = document.pages.map(() => []);
+  for (const { page, line } of removedLines) {
+    const kept = pages[page]?.items ?? [];
+    const textAbove = kept.some(
+      (item) => item.text.trim() !== "" && item.y + item.height <= line.top,
+    );
+    const textBelow = kept.some((item) => item.text.trim() !== "" && item.y >= line.bottom);
+    if (textAbove && textBelow) seams[page]?.push(line.bottom);
+  }
   return {
     document: { ...document, pages },
     regions,
     removed: removedLines.map(({ occurrence }) => occurrence),
     pageLabels,
+    seams,
   };
 }
