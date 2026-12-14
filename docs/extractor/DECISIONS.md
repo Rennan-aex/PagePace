@@ -129,6 +129,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-124 | Créditos, copyright e folha de rosto marcados com `role: credits` | accepted |
 | ADR-125 | Sumário, índice, listas de figuras e elogios marcados com `role` | accepted |
 | ADR-126 | Hífen de diálogo, item com recuo pendente e um item por marcador | accepted |
+| ADR-127 | Entrada de referência com recuo pendente vira um bloco; listas de leitura são seção | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -984,3 +985,11 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Resultado:** romance pt 589 → 0 falas como lista; Rebus p7–8 e p10–12 com `block_kind_f1` 1; Rebus `para_boundary_f1` 0,54 → 0,87, `block_kind_f1` 0,30 → 0,53, `reading_order` 0,46 → 0,68, `heading_f1` 0,62 → 0,69 (gabarito ganhou p10–12); sintético novo `syn-n1-pt-dialogo` 1,00 em tudo (o código antigo dava `block_kind_f1` 0,66).
 **Piora aceita:** Rebus `confidence_calibration` 0,29 → 0,08: os blocos errados caíram de 83 para 42 e os que sumiram eram os de confiança baixa (citações "incertas"); a correlação mede quem sobrou. Phobos `para_boundary_f1` 0,20 → 0,16 só pela régua nova; Rebus `header_footer_f1` 0,833 → 0,828 só pelas páginas novas do gabarito. Baseline regravado.
 **Consequências:** Sofia pt: falas coladas separadas e 7 títulos falsos a menos. Continuam 4 itens "incertos" (só recuo) no romance pt.
+
+### ADR-127 · Entrada de referência com recuo pendente vira um bloco; listas de leitura são seção · accepted · 2026-12-14
+**Contexto:** REV-T08 (achado E). No Rebus (p27, p36, p43) a linha recuada de uma entrada virava parágrafo novo (ou item "incerto"); se começava em minúscula, fechava a seção. "FURTHER READING" não abria seção: as entradas eram lidas no Dinâmico.
+**Alternativas:** A) ensinar `paragraphs.ts` a ler o recuo pendente em qualquer página (confunde com recuo de primeira linha) · B) só dentro da seção de referências, depois dos títulos.
+**Decisão:** **B**. `detectReferences` marca `continuation` no parágrafo cujas linhas ficam 0,5 a 5 em à direita da 1ª linha da entrada anterior (mesma página e banda; número de margem não abre entrada); `mergeReferenceContinuations` cola a linha na entrada antes das outras camadas (`book.ts` e `explain.ts`). Léxico ganha "further reading", "suggested/recommended reading(s)", "additional reading", "referências bibliográficas", "leitura(s) recomendada(s)/complementar(es)", "sugestões de leitura", "bibliografia recomendada/complementar".
+**Resultado:** Rebus p27/36/43 com toda entrada em `reference` (0 linha lida no Dinâmico); Rebus `block_kind_f1` 0,53 → 0,67, `reading_order` 0,68 → 0,79; blocos `reference` no Rebus 83 → 154; astrofísica en 1 → 16.
+**Piora aceita:** Rebus `confidence_calibration` 0,08 → −0,02: os blocos errados que sumiram eram os itens "incertos" (confiança 0,70). Baseline regravado.
+**Consequências:** no filosofia en o ensaio em prosa sob "Further reading" sai do Dinâmico. Limite: linha da entrada no topo da página seguinte não é colada.
