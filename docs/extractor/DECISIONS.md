@@ -130,6 +130,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-125 | Sumário, índice, listas de figuras e elogios marcados com `role` | accepted |
 | ADR-126 | Hífen de diálogo, item com recuo pendente e um item por marcador | accepted |
 | ADR-127 | Entrada de referência com recuo pendente vira um bloco; listas de leitura são seção | accepted |
+| ADR-128 | Título de várias linhas vira um; mesmo tipo, mesmo título; OCR mede pela mediana | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -993,3 +994,10 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Resultado:** Rebus p27/36/43 com toda entrada em `reference` (0 linha lida no Dinâmico); Rebus `block_kind_f1` 0,53 → 0,67, `reading_order` 0,68 → 0,79; blocos `reference` no Rebus 83 → 154; astrofísica en 1 → 16.
 **Piora aceita:** Rebus `confidence_calibration` 0,08 → −0,02: os blocos errados que sumiram eram os itens "incertos" (confiança 0,70). Baseline regravado.
 **Consequências:** no filosofia en o ensaio em prosa sob "Further reading" sai do Dinâmico. Limite: linha da entrada no topo da página seguinte não é colada.
+
+### ADR-128 · Título de várias linhas vira um; mesmo tipo, mesmo título; OCR mede pela mediana · accepted · 2026-12-14
+**Contexto:** REV-T09 (achado F). Título em duas linhas ou sob "CHAPTER 1." virava dois títulos; no SciELO o rótulo "Article" e o doi se colavam ao título; no Lost World (OCR, um tamanho por palavra) 559 blocos viravam título; no Rebus metade dos títulos de seção (Lato 11 sobre corpo Crimson) ficava parágrafo.
+**Alternativas:** A) juntar linhas de título já em `paragraphs.ts` · B) decidir nos títulos e colar depois, como as referências (ADR-127).
+**Decisão:** **B**. `detectHeadings` marca `continuation` (mesmo tipo, alinhado, até 1,6 tamanho de distância; ou rótulo de capítulo até 4) e `mergeHeadingContinuations` cola; capítulo rotulado é nível 1. Linha curta no tipo exato de um título aceito (família fora do corpo, com palavra de 4+ letras, sem "." ou ":" no fim, pergunta só em maiúsculas) é título. Linha com número de página que abre 3+ páginas é cabeçalho corrido. Camada OCR com tamanhos ruidosos (>30% das linhas) usa a mediana. Em `lines.ts`, palavras de tamanhos diferentes a mais de 8 tamanhos de distância viram linhas separadas; em `paragraphs.ts`, linha sem sobreposição horizontal volta ao bloco ao lado. Ícone de fonte de símbolo não conta no tamanho.
+**Resultado:** `heading_f1` Rebus 0,69 → 0,94, SciELO en 0,57 → 1, pt 0,67 → 1; `heading_level_acc` Rebus 0,33 → 0,88; `block_kind_f1`, `reading_order` e `para_boundary_f1` sobem nos reais; nenhuma métrica piora. Lost World 559 → 58 títulos; títulos partidos juntados em 6 livros privados.
+**Consequências:** sobra lixo de OCR de imagem e cabeçalhos corridos sem número repetido no Lost World; títulos com rótulo "Part"/"Section" não sobem a nível 1.

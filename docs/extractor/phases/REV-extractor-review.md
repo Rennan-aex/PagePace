@@ -54,7 +54,8 @@
 - **Objetivo:** a entrada inteira (todas as linhas) é um bloco `reference`; "Further reading", "Leituras recomendadas" e parecidos contam como seção.
 - **Aceite:** Rebus p27, p36 e p43 sem linha de referência lida no Dinâmico; `block_kind_f1` sobe nas páginas reais.
 
-### REV-T09 · Títulos (achado F) · `todo`
+### REV-T09 · Títulos (achado F) · `done` (2026-12-14, ADR-128)
+- **Feito:** título partido colado (duas linhas, ou sob "CHAPTER 1."); mesmo tipo, mesmo título; cabeçalho corrido com número fora; OCR ruidoso mede pela mediana. `heading_f1` Rebus 0,69 → 0,94, SciELO 0,57/0,67 → 1; Lost World 559 → 58 títulos (o resto é lixo de OCR de imagem e cabeçalho corrido sem número).
 - **Objetivo:** título de várias linhas vira um título só; corpo de texto em camada de OCR não vira título; mesma seção, mesmo tipo no livro inteiro.
 - **Aceite:** `heading_f1` das páginas reais sobe; títulos do Lost World caem de 559 para perto do número de capítulos; SciELO Livros p1–2 com um título por linha lógica.
 

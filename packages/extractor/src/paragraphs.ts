@@ -203,6 +203,17 @@ function startsParagraph(
   return previousIsShort && nextIsFlush && nextIsFull;
 }
 
+/**
+ * Whether two lines share a horizontal stretch of the page. Lines closer than
+ * half a font size count too: a call mark set right after the text
+ * (Rebus p26, the `4` after "what it is.") touches its line, it does not
+ * stand beside it.
+ */
+function overlapsHorizontally(a: TextLine, b: TextLine): boolean {
+  const tolerance = PARAGRAPH_INDENT_FACTOR * Math.min(a.fontSize, b.fontSize);
+  return a.x <= b.x + b.width + tolerance && b.x <= a.x + a.width + tolerance;
+}
+
 /** Groups the lines of one page into paragraphs, top to bottom. */
 export function groupParagraphs(lines: readonly TextLine[], typicalLeading: number): TextLine[][] {
   const ordered = [...lines].sort((a, b) => a.top - b.top || a.bottom - b.bottom || a.x - b.x);
@@ -212,6 +223,26 @@ export function groupParagraphs(lines: readonly TextLine[], typicalLeading: numb
   for (const line of ordered) {
     const first = current[0];
     const previous = current[current.length - 1];
+    // REV-T09: two blocks side by side on one band (the SciELO masthead: the
+    // `Article` label and its doi in the left rail, the title on the right)
+    // interleave by height. A line that shares no stretch of the page with
+    // the line above it continues the block before, when it sits right
+    // under that block's last line.
+    if (previous !== undefined && !overlapsHorizontally(previous, line)) {
+      const before = paragraphs[paragraphs.length - 1];
+      const beforeFirst = before?.[0];
+      const beforeLast = before?.[before.length - 1];
+      if (
+        before !== undefined &&
+        beforeFirst !== undefined &&
+        beforeLast !== undefined &&
+        overlapsHorizontally(beforeLast, line) &&
+        !startsParagraph(beforeFirst, beforeLast, line, measure, typicalLeading)
+      ) {
+        before.push(line);
+        continue;
+      }
+    }
     if (
       first !== undefined &&
       previous !== undefined &&

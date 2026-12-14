@@ -9,11 +9,15 @@ import {
   HEADING_MAX_LEVEL,
   HEADING_MAX_LINES,
   HEADING_SIZE_CLUSTER_FACTOR,
+  type HeadingContext,
   type HeadingDecision,
   headingLevels,
+  headingLevelsUnderChapters,
+  mergeHeadingContinuations,
   pageMeasureOf,
 } from "./headings";
-import { joinCrossPageParagraphs } from "./pagejoin";
+import { groupItemLines } from "./lines";
+import { type JoinedParagraph, joinCrossPageParagraphs } from "./pagejoin";
 import { groupDocumentParagraphs } from "./paragraphs";
 import { documentStats } from "./stats";
 
@@ -480,5 +484,192 @@ describe("heading runs vs the title style (E4-T05)", () => {
     const book = buildBook(doc([page([...BODY_LONG(100), ...title, ...BODY_LONG(180)])]));
     const heading = book.blocks.find((block) => block.kind === "heading");
     expect(heading?.runs).toEqual([{ text: "Chapter One" }]);
+  });
+});
+
+describe("multi-line titles and same-type sections (REV-T09)", () => {
+  /** Kinds and texts of the blocks `buildBook` emits. */
+  function headingsOf(pages: RawPage[]): { text: string; level: number | undefined }[] {
+    return buildBook(doc(pages))
+      .blocks.filter((block) => block.kind === "heading")
+      .map((block) => ({ text: block.runs.map((run) => run.text).join(""), level: block.level }));
+  }
+
+  it("reads a title set on two lines as one heading", () => {
+    const size = 18;
+    const right = 540;
+    const first = "Climate and the land";
+    const second = "use of the century";
+    const width = (text: string): number => text.length * size * 0.5;
+    const headings = headingsOf([
+      page([
+        item(first, right - width(first), 100, size),
+        item(second, right - width(second), 100 + size * 1.2, size),
+        ...BODY_LONG(170),
+        ...BODY_LONG(230),
+      ]),
+    ]);
+    expect(headings).toEqual([{ text: "Climate and the land use of the century", level: 1 }]);
+  });
+
+  it("keeps two same-size headings apart when a body gap separates them", () => {
+    const headings = headingsOf([
+      page([
+        ...lines(["First Part"], 100, 18),
+        ...lines(["Second Part"], 160, 18),
+        ...BODY_LONG(200),
+      ]),
+    ]);
+    expect(headings.map((heading) => heading.text)).toEqual(["First Part", "Second Part"]);
+  });
+
+  it("glues a chapter label onto the title under it and ranks it level 1", () => {
+    const headings = headingsOf([
+      page([
+        ...lines(["Front Matter Title"], 100, 24),
+        ...BODY_LONG(150),
+        ...lines(["CHAPTER 1."], 260, BODY),
+        ...lines(["THE TITLE OF THE CHAPTER"], 290, 12, { fontName: "Helvetica-Bold" }),
+        ...BODY_LONG(340),
+        ...lines(["A Section"], 410, BODY, { fontName: "Helvetica-Bold" }),
+        ...BODY_LONG(440),
+      ]),
+    ]);
+    expect(headings).toEqual([
+      { text: "Front Matter Title", level: 1 },
+      { text: "CHAPTER 1. THE TITLE OF THE CHAPTER", level: 1 },
+      { text: "A Section", level: 2 },
+    ]);
+  });
+
+  it("finds a section title set in a heading's type even without the spacing", () => {
+    const sans = { fontName: "Lato-Regular" };
+    const serif = { fontName: "Crimson-Roman" };
+    const body = (baseline: number): RawTextItem[] =>
+      lines(
+        [
+          "01234567890123456789012345678901234567890123456789",
+          "01234567890123456789012345678901234567890123456789",
+          "01234567890123456789012345678901234567890123456789",
+        ],
+        baseline,
+        BODY,
+        serif,
+      );
+    const decisions = decisionsOf([
+      page([
+        ...body(100),
+        // Isolated: the spacing signal finds it.
+        ...lines(["THE FIRST SECTION"], 160, BODY, sans),
+        ...body(185),
+        // Tight below: only the type says it is a section title.
+        ...lines(["THE SECOND SECTION"], 245, BODY, sans),
+        ...body(260),
+      ]),
+    ]);
+    expect(decisions.map((decision) => decision.heading)).toEqual([
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it("keeps a body-face line that ends a statement out of the same-type rule", () => {
+    const sans = { fontName: "Lato-Regular" };
+    const serif = { fontName: "Crimson-Roman" };
+    const body = (baseline: number): RawTextItem[] =>
+      lines(
+        [
+          "01234567890123456789012345678901234567890123456789",
+          "01234567890123456789012345678901234567890123456789",
+          "01234567890123456789012345678901234567890123456789",
+        ],
+        baseline,
+        BODY,
+        serif,
+      );
+    const decisions = decisionsOf([
+      page([
+        ...body(100),
+        ...lines(["THE FIRST SECTION"], 160, BODY, sans),
+        ...body(185),
+        ...lines(["A caption in the sans face:"], 245, BODY, sans),
+        ...body(260),
+      ]),
+    ]);
+    expect(decisions[3]?.heading).toBe(false);
+  });
+
+  it("drops a running head that carries the page number (REV-T09, Lost World)", () => {
+    const pages = [0, 1, 2].map((index) =>
+      page(
+        [
+          ...lines([`${index * 2 + 10} THE BOOK TITLE`], 60, 14),
+          ...BODY_LONG(100),
+          ...BODY_LONG(160),
+        ],
+        index,
+      ),
+    );
+    const decisions = decisionsOf(pages);
+    expect(decisions.filter((decision) => decision.heading)).toEqual([]);
+  });
+
+  it("measures an OCR block by its median character, not its largest word", () => {
+    // One 16 pt word among 11 pt words: the guessed size of one OCR word.
+    const line = [
+      item("some", MARGIN, 155, BODY),
+      item("words", MARGIN + 30, 155, 16),
+      item("of the body line that runs to the end.", MARGIN + 80, 155, BODY),
+    ];
+    const pages = [page([...BODY_LONG(100), ...line, ...BODY_LONG(200)])];
+    const document = doc(pages);
+    const stats = documentStats(document);
+    const grouped = groupDocumentParagraphs(document);
+    const paragraphs = joinCrossPageParagraphs(grouped, stats.bodyFontSize);
+    const pageMeasures = grouped.map((entry) => pageMeasureOf(entry.flat()));
+    const context = {
+      bodyFontSize: stats.bodyFontSize,
+      // No spacing evidence: only the size signal could make it a heading.
+      lineHeight: 0,
+      measures: paragraphs.map((paragraph) => pageMeasures[paragraph.pageFrom] ?? pageMeasures[0]),
+    };
+    const digital = detectHeadings(paragraphs, context as HeadingContext);
+    const ocr = detectHeadings(paragraphs, { ...context, ocrTextLayer: true } as HeadingContext);
+    expect(digital[1]?.heading).toBe(true);
+    expect(ocr[1]?.heading).toBe(false);
+  });
+});
+
+describe("headingLevelsUnderChapters (REV-T09)", () => {
+  it("puts every heading as large as a labelled chapter at level 1", () => {
+    expect(headingLevelsUnderChapters([24, 12, 11, 11], 12)).toEqual([1, 1, 2, 2]);
+  });
+
+  it("falls back to the size clusters without a labelled chapter", () => {
+    expect(headingLevelsUnderChapters([24, 12, 11], null)).toEqual(headingLevels([24, 12, 11]));
+  });
+});
+
+describe("mergeHeadingContinuations", () => {
+  it("glues a continuation onto the heading before it and keeps the indices", () => {
+    const make = (text: string, baseline: number): JoinedParagraph => ({
+      lines: groupItemLines([item(text, MARGIN, baseline, 18)]),
+      pageFrom: 0,
+      pageTo: 0,
+    });
+    const merged = mergeHeadingContinuations(
+      [make("One", 100), make("Two", 120), make("Body", 200)],
+      [
+        { heading: true, level: 1 },
+        { heading: true, level: 1, continuation: true },
+        { heading: false },
+      ],
+    );
+    expect(merged.paragraphs.map((paragraph) => paragraph.lines.length)).toEqual([2, 1]);
+    expect(merged.sources).toEqual([0, 2]);
+    expect(merged.decisions).toEqual([{ heading: true, level: 1 }, { heading: false }]);
   });
 });

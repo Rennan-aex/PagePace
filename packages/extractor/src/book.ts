@@ -11,7 +11,13 @@ import { detectEquations, type EquationDecision, equationText } from "./equation
 import { detectFigures, type FigureDecision } from "./figures";
 import { detectFootnotes, type FootnoteDecision, UNCERTAIN_FOOTNOTE_FLAG } from "./footnotes";
 import { tagGreekRuns } from "./greek";
-import { detectHeadings, type HeadingDecision, type PageMeasure, pageMeasureOf } from "./headings";
+import {
+  detectHeadings,
+  type HeadingDecision,
+  mergeHeadingContinuations,
+  type PageMeasure,
+  pageMeasureOf,
+} from "./headings";
 import { paragraphHyphenText, UNCERTAIN_HYPHEN_FLAG } from "./hyphen";
 import { sha256Hex } from "./ingest/sha256";
 import type { TextLine } from "./lines";
@@ -434,28 +440,43 @@ export function analyzeDocument(document: RawDocument): BookAnalysis {
       .filter((line): line is TextLine => line !== undefined),
   );
   const splitMeasures = paragraphMeasures(splitParagraphs, pages, marginRefLines);
-  const splitHeadings = detectHeadings(splitParagraphs, {
-    bodyFontSize,
-    lineHeight: stats?.lineHeight ?? 0,
-    measures: splitMeasures,
-  });
+  // REV-T09: a title set on two lines, or under its chapter label, is glued
+  // into one heading right away — every per-paragraph array so far keeps
+  // only the surviving indices.
+  const headingMerge = mergeHeadingContinuations(
+    splitParagraphs,
+    detectHeadings(splitParagraphs, {
+      bodyFontSize,
+      lineHeight: stats?.lineHeight ?? 0,
+      measures: splitMeasures,
+      ocrTextLayer: document.source.ocrTextLayer === true,
+    }),
+  );
+  const headingParagraphs = headingMerge.paragraphs;
+  const splitHeadings = headingMerge.decisions;
+  const headingPick = <T>(values: readonly T[]): T[] =>
+    headingMerge.sources.map((source) => values[source] as T);
+  const headingMarginRefs = headingPick(splitMarginRefs);
   // E5-T06: the bibliography section — the exact title of the lexicon plus
   // the entry-shaped paragraphs that follow it, until the next heading.
   // REV-T08: read right after the headings so the hanging-indent wrap lines
   // of an entry are glued back onto it before any other pass sees them —
   // every per-paragraph array so far keeps only the surviving indices.
   const merged = mergeReferenceContinuations(
-    splitParagraphs,
-    detectReferences(splitParagraphs, { headings: splitHeadings, marginRefs: splitMarginRefs }),
+    headingParagraphs,
+    detectReferences(headingParagraphs, {
+      headings: splitHeadings,
+      marginRefs: headingMarginRefs,
+    }),
   );
   const paragraphs = merged.paragraphs;
   const references = merged.decisions;
   const pick = <T>(values: readonly T[]): T[] =>
     merged.sources.map((source) => values[source] as T);
-  const tables = pick(splitTables);
-  const equations = pick(splitEquations);
-  const marginRefs = pick(splitMarginRefs);
-  const measures = pick(splitMeasures);
+  const tables = pick(headingPick(splitTables));
+  const equations = pick(headingPick(splitEquations));
+  const marginRefs = pick(headingMarginRefs);
+  const measures = pick(headingPick(splitMeasures));
   const headings = pick(splitHeadings);
   // E5-T01: the notes are read off the pages the paragraphs came from — every
   // signal (region, size, marker, rule) is a fact of that page alone.

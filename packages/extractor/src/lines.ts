@@ -23,6 +23,22 @@ import type { RawDocument, RawPage, RawTextItem } from "@pagepace/schema";
 export const LINE_BASELINE_TOLERANCE_FACTOR = 0.5;
 /** Vertical overlap (as a fraction of the item's height) that still joins a line. */
 export const LINE_OVERLAP_MIN_FACTOR = 0.5;
+/**
+ * Horizontal gap (in font sizes of the larger neighbour) past which two items
+ * of different sizes on one baseline are two lines (REV-T09): the SciELO
+ * masthead sets the section label `Article` at 10 pt in the left rail and
+ * the 16,5 pt title 205 pt to its right (12 sizes), on the same baseline.
+ * Measured on the corpus: 3 sizes also cut formulas and superscripts glued
+ * across a column gutter, so the factor stays high and both sides must be
+ * words ({@link LINE_SPLIT_MIN_LETTERS}).
+ */
+export const LINE_SPLIT_GAP_FACTOR = 8;
+/** Size ratio (larger over smaller) that makes two neighbours different type. */
+export const LINE_SPLIT_SIZE_RATIO = 1.2;
+/** Letters each side of a size-jump cut needs: a word, never a superscript or a math symbol. */
+export const LINE_SPLIT_MIN_LETTERS = 4;
+
+const letterCount = (item: RawTextItem): number => item.text.match(/\p{L}/gu)?.length ?? 0;
 
 export interface TextLine {
   /** Items of the line ordered left to right (spaces and markers included). */
@@ -125,6 +141,52 @@ function toTextLine(line: MutableLine): TextLine {
 }
 
 /**
+ * Cuts a grouped line where two neighbouring items set in different sizes
+ * stand far apart (REV-T09): a label in the margin and a title on the same
+ * baseline are two lines. Items without content follow the piece whose
+ * horizontal span holds them (or the nearest one on the left).
+ */
+function splitAtSizeJumps(line: MutableLine): MutableLine[] {
+  const content = line.items.filter(hasContent).sort((a, b) => a.x - b.x);
+  const cuts: number[] = [];
+  for (let index = 1; index < content.length; index++) {
+    const left = content[index - 1] as RawTextItem;
+    const right = content[index] as RawTextItem;
+    const larger = Math.max(left.fontSize, right.fontSize);
+    const smaller = Math.min(left.fontSize, right.fontSize);
+    if (smaller <= 0) continue;
+    const gap = right.x - (left.x + left.width);
+    if (
+      gap > LINE_SPLIT_GAP_FACTOR * larger &&
+      larger / smaller >= LINE_SPLIT_SIZE_RATIO &&
+      letterCount(left) >= LINE_SPLIT_MIN_LETTERS &&
+      letterCount(right) >= LINE_SPLIT_MIN_LETTERS
+    ) {
+      cuts.push(right.x);
+    }
+  }
+  if (cuts.length === 0) return [line];
+  const pieces: MutableLine[] = [];
+  const pieceOf = (item: RawTextItem): number => {
+    let piece = 0;
+    for (const cut of cuts) if (item.x >= cut) piece += 1;
+    return piece;
+  };
+  for (const item of [...line.items].sort((a, b) => a.x - b.x)) {
+    const index = pieceOf(item);
+    const piece = pieces[index];
+    if (piece === undefined) {
+      pieces[index] = startLine(item);
+    } else {
+      growLine(piece, item);
+    }
+  }
+  return pieces.filter(
+    (piece): piece is MutableLine => piece !== undefined && piece.items.some(hasContent),
+  );
+}
+
+/**
  * Groups text items into visual lines, top to bottom. The column-aware
  * paragraph layer (E6-T02) calls it with the items of one column only, so the
  * same grouping rule serves a whole page and a single column.
@@ -170,7 +232,10 @@ export function groupItemLines(items: readonly RawTextItem[]): TextLine[] {
     if (nearest !== undefined) nearest.items.push(item);
   }
 
-  return lines.map(toTextLine).sort((a, b) => a.top - b.top || a.bottom - b.bottom || a.x - b.x);
+  return lines
+    .flatMap(splitAtSizeJumps)
+    .map(toTextLine)
+    .sort((a, b) => a.top - b.top || a.bottom - b.bottom || a.x - b.x);
 }
 
 /** Groups the text items of one page into visual lines, top to bottom. */
