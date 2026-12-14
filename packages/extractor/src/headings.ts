@@ -1,4 +1,4 @@
-import { classifyFontName } from "./fontstyle";
+import { classifyFontName, isSymbolFontName } from "./fontstyle";
 import { paragraphHyphenText } from "./hyphen";
 import type { TextLine } from "./lines";
 import { endsSentence, type JoinedParagraph } from "./pagejoin";
@@ -112,6 +112,12 @@ export const HEADING_FOLIO_END = /\s+(?=\S*\d)\S{1,4}$/;
  * 200 of them survived as headings).
  */
 export const HEADING_RUNNING_HEAD_MIN_PAGES = 3;
+/**
+ * A chapter title opened by its label (`CHAPTER 1. …`, `Capítulo 3 …`): the
+ * book says this is a chapter, so it is level 1 whatever the front matter
+ * sets larger (REV-T09).
+ */
+export const HEADING_CHAPTER_WORD = /^(?:Cap[ií]tulo|Chapter)\s+(?:[IVXLC]+|\d+)\b/i;
 /** Rounding step (points) of the font size in a heading's type signature. */
 export const HEADING_SIGNATURE_SIZE_STEP = 0.5;
 
@@ -299,6 +305,22 @@ function dominantFace(lines: readonly TextLine[]): { family: string; medianSize:
   return { family, medianSize };
 }
 
+/**
+ * Largest size of the lines, symbol fonts left out (REV-T09): the SciELO
+ * masthead prints a 15 pt Wingdings icon before its 10 pt `Article` label,
+ * which made the label read as a display line.
+ */
+function textFontSize(lines: readonly TextLine[]): number {
+  let size = 0;
+  for (const line of lines) {
+    for (const item of line.items) {
+      if (item.text.trim() === "" || isSymbolFontName(item.fontName)) continue;
+      size = Math.max(size, item.fontSize);
+    }
+  }
+  return size > 0 ? size : Math.max(...lines.map((line) => line.fontSize));
+}
+
 function baselineOf(line: TextLine): number {
   return line.bottom;
 }
@@ -316,9 +338,7 @@ function featuresOf(
   // line of the Lost World), so its largest item says nothing; the median
   // character is the size the line was set in.
   const fontSize =
-    context.ocrTextLayer === true && face.medianSize > 0
-      ? face.medianSize
-      : Math.max(...lines.map((line) => line.fontSize));
+    context.ocrTextLayer === true && face.medianSize > 0 ? face.medianSize : textFontSize(lines);
   const widthShare =
     measure.width > 0 ? Math.max(...lines.map((line) => line.width)) / measure.width : 1;
   const offCenter =
@@ -532,8 +552,14 @@ function runningHeads(
   candidates: readonly boolean[],
 ): Set<number> {
   const pagesByKey = new Map<string, Set<number>>();
+  // A chapter label or a numbered section (`CHAPTER 1.`, `1.2 Scope`) is a
+  // title that carries its own number, never a running head.
   const keys = measured.map((feature, index) =>
-    candidates[index] === true ? withoutFolio(feature.text) : null,
+    candidates[index] === true &&
+    !HEADING_CHAPTER_LABEL.test(feature.text.trim()) &&
+    !isNumbered(feature.text)
+      ? withoutFolio(feature.text)
+      : null,
   );
   keys.forEach((key, index) => {
     if (key === null) return;
@@ -613,6 +639,24 @@ export function headingLevels(sizes: readonly number[]): number[] {
 }
 
 /**
+ * Levels when the book names its chapters (REV-T09): every heading at least
+ * as large as the smallest labelled chapter title is level 1, and the
+ * smaller ones take the size clusters from level 2 down. Without a
+ * labelled chapter (`chapterSize` null) this is {@link headingLevels}.
+ */
+export function headingLevelsUnderChapters(
+  sizes: readonly number[],
+  chapterSize: number | null,
+): number[] {
+  if (chapterSize === null) return headingLevels(sizes);
+  const floor = chapterSize * (1 - HEADING_SIZE_CLUSTER_FACTOR);
+  const below = sizeLevels(sizes.filter((size) => size < floor));
+  return sizes.map((size) =>
+    size >= floor ? 1 : Math.min((below.get(size) ?? 1) + 1, HEADING_MAX_LEVEL),
+  );
+}
+
+/**
  * One decision per paragraph: which paragraphs are headings and at which
  * level. Deterministic — same paragraphs and context, same decisions.
  */
@@ -683,7 +727,15 @@ export function detectHeadings(
     groups.push({ indices: [index], size: feature.fontSize });
   });
 
-  const levels = headingLevels(groups.map((group) => group.size));
+  const chapterSizes = groups
+    .filter((group) =>
+      HEADING_CHAPTER_WORD.test((measured[group.indices[0] as number] as HeadingFeatures).text),
+    )
+    .map((group) => group.size);
+  const levels = headingLevelsUnderChapters(
+    groups.map((group) => group.size),
+    chapterSizes.length === 0 ? null : Math.min(...chapterSizes),
+  );
   const decisions: HeadingDecision[] = paragraphs.map(() => ({ heading: false }));
   groups.forEach((group, position) => {
     for (const index of group.indices) {
