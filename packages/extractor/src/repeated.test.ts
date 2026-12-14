@@ -511,6 +511,17 @@ describe("mid-flow folios (the flow band)", () => {
     expect(firstPage.items).toHaveLength(FLOW_BODY_LINES + 1);
   });
 
+  it("reports the baseline of a folio between text lines as a seam (REV-T11)", () => {
+    const stripped = stripRepeatedRegions(flowFolioBook());
+    expect(stripped.seams).toEqual([[715], [720], [712], [725]]);
+  });
+
+  it("reports no seam for a folio at the edge of its page", () => {
+    const stripped = stripRepeatedRegions(runningHeadBook());
+    expect(stripped.removed.length).toBeGreaterThan(0);
+    expect(stripped.seams.every((pageSeams) => pageSeams.length === 0)).toBe(true);
+  });
+
   it("keeps a mid-flow number the blank lines do not isolate", () => {
     const stripped = stripRepeatedRegions(
       doc([

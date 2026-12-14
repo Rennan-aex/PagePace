@@ -423,3 +423,78 @@ describe("buildBook with quotes (E5-T04)", () => {
     expect(book.blocks.some((block) => block.kind === "epigraph")).toBe(false);
   });
 });
+
+describe("detectQuotes: quotes of the Rebus shape (REV-T11)", () => {
+  // The Rebus sets its quotes in a smaller face (9.9 on an 11 body) with a
+  // recuo of 1 em, below the 1.8 em gate a body-size block needs.
+  const SMALL = 9.9;
+
+  it("reads a smaller face of two lines with a 1 em recuo as a blockquote", () => {
+    const decisions = decisionsOf([
+      pageWithQuote(["Smaller quote line one continues", "and the second line follows here"], {
+        x: MARGIN + SMALL,
+        size: SMALL,
+        leading: 13,
+      }),
+    ]);
+    const quotes = decisions.filter((decision) => decision.quote);
+    expect(quotes).toHaveLength(1);
+    expect(quotes[0]?.kind).toBe("blockquote");
+    expect(quotes[0]?.uncertain).toBe(false);
+  });
+
+  it("carries no list doubt on the quote that takes a list's indent (buildBook)", () => {
+    const book = buildBook(
+      doc([
+        pageWithQuote(["Smaller quote line one continues", "and the second line follows here"], {
+          x: MARGIN + SMALL,
+          size: SMALL,
+          leading: 13,
+        }),
+      ]),
+    );
+    const quote = book.blocks.find((block) => block.kind === "blockquote");
+    expect(quote).toBeDefined();
+    expect(quote?.flags ?? []).toEqual([]);
+  });
+
+  it("keeps a body-size block with the same 1 em recuo out of the quotes", () => {
+    const decisions = decisionsOf([
+      pageWithQuote(["Body size line one continues here", "and the second line follows here"], {
+        x: MARGIN + BODY,
+      }),
+    ]);
+    expect(decisions.filter((decision) => decision.quote)).toHaveLength(0);
+  });
+
+  it("reads a short smaller quote that runs across the page break as a blockquote, not an epigraph", () => {
+    // Page 1 ends with the first line of the quote (no sentence stop); page 2
+    // opens with the rest of it at the same inset, then body text.
+    const first = page([
+      ...bodyAt(100),
+      ...bodyAt(160),
+      ...lines(["I have a clear idea of myself, in so far as"], 220, {
+        x: MARGIN + 20,
+        size: SMALL,
+      }),
+    ]);
+    const second = page(
+      [
+        ...lines(["I am simply a thinking thing, and on the", "other hand an extended one."], 100, {
+          x: MARGIN + 20,
+          size: SMALL,
+          leading: 13,
+        }),
+        ...bodyAt(150),
+        ...bodyAt(210),
+      ],
+      1,
+    );
+    const { paragraphs, context } = layoutOf([first, second]);
+    const decisions = detectQuotes(paragraphs, context);
+    const index = paragraphs.findIndex((paragraph) => paragraph.pageTo > paragraph.pageFrom);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(paragraphs[index]?.lines).toHaveLength(3);
+    expect(decisions[index]).toMatchObject({ quote: true, kind: "blockquote" });
+  });
+});

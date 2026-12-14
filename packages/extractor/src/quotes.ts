@@ -60,6 +60,14 @@ import type { JoinedParagraph } from "./pagejoin";
 
 /** Minimum left inset (fraction of the font size) that marks a block quote. */
 export const QUOTE_MIN_INDENT_EM = 1.8;
+/**
+ * Smaller left inset (fraction of the font size) that is enough for a block
+ * of two or more lines set in a smaller face than the body (REV-T11): the
+ * Rebus sets its quotes at 9.9 on an 11 body with a 1 em recuo, below the
+ * `QUOTE_MIN_INDENT_EM` gate a body-size block needs. The same step as
+ * `LIST_MIN_INDENT_EM` (the shallow recuo of a hanging list).
+ */
+export const QUOTE_SMALL_FACE_MIN_INDENT_EM = 0.8;
 /** Italic share above which a short indented block reads as an epigraph. */
 export const QUOTE_ITALIC_SHARE = 0.6;
 /** A face below this fraction of the body size corroborates a quote. */
@@ -257,9 +265,15 @@ function isEpigraph(features: QuoteFeatures, context: QuoteContext): boolean {
 
 function isBlockquote(features: QuoteFeatures, context: QuoteContext): boolean {
   if (opensWithLabel(features)) return false;
-  if (!isIndented(features)) return false;
   const smaller =
     context.bodyFontSize > 0 && features.fontSize < context.bodyFontSize * QUOTE_MAX_SIZE_FACTOR;
+  // A smaller face of two or more lines needs only the shallow recuo
+  // (REV-T11); a body-size block keeps the full quote gate.
+  const smallFaceBlock =
+    smaller &&
+    features.lines.length >= QUOTE_MIN_INDENT_ONLY_LINES &&
+    features.minIndentEm >= QUOTE_SMALL_FACE_MIN_INDENT_EM;
+  if (!isIndented(features) && !smallFaceBlock) return false;
   const spaced = leadingDiffers(features, context);
   const corroborated = smaller || spaced || QUOTE_ATTRIBUTION.test(features.text);
   // A lone indented line (an affiliation, an e-mail, a byline) is front
@@ -291,7 +305,11 @@ export function detectQuotes(
     // smaller than the body like an epigraph, but every line carries its
     // marker (backlog 3A — n2-en-astrofisica).
     if (opensWithAffiliation(features)) return NOT_A_QUOTE;
-    if (isEpigraph(features, context)) {
+    // An epigraph is a short display at a chapter opening; a quote that runs
+    // across a page break is a block quote of the text (REV-T11).
+    const paragraph = paragraphs[index] as JoinedParagraph;
+    const crossesPage = paragraph.pageTo > paragraph.pageFrom;
+    if (!crossesPage && isEpigraph(features, context)) {
       return { quote: true, kind: "epigraph" as const, uncertain: false };
     }
     if (isBlockquote(features, context)) {
