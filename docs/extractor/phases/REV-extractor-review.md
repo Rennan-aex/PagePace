@@ -44,7 +44,8 @@
 - **Objetivo:** `apps/reader/src/reading/passages.ts` pula o bloco marcado; a tela "Corrigir texto" mostra "Fora do Dinâmico" e ganha "Tirar do Dinâmico" / "Ler no Dinâmico" (op `set_role` do overlay, com Desfazer).
 - **Aceite:** o Rebus abre o Dinâmico no primeiro texto do livro sem pular páginas à mão; contagem de palavras e progresso não contam o paratexto; a escolha do usuário fica salva depois de fechar o app; testes em `passages.test.ts` e `corrections.test.ts`; textos em `TEXTOS.md`. Skill `ui-task`.
 
-### REV-T07 · Listas e diálogo (achado D) · `todo`
+### REV-T07 · Listas e diálogo (achado D) · `done` (2026-12-13, ADR-126)
+- **Feito:** "•" abre item; linha pendurada fica no item; "- " rente com fala ou num livro que fala com hífen é parágrafo; "…are:" não é título; `para_boundary_f1` conta sem espaços. Romance pt 589 → 0 falas como lista; Rebus p7–8 e p10–12 com `block_kind_f1` 1 (gabarito ganhou p10–12); sintético `syn-n1-pt-dialogo`.
 - **Objetivo:** travessão de diálogo não é item de lista; a linha de continuação de um item com recuo pendente fica no item (não vira citação); dois marcadores num bloco viram dois itens.
 - **Aceite:** gabarito de diálogo sintético (pt) e Rebus p7–8 e p10–11 com `block_kind_f1` = 1; 0 diálogos como lista no romance pt do corpus privado (contagem no relatório).
 
