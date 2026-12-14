@@ -427,3 +427,21 @@ describe("paragraphText", () => {
     expect(paragraphText([])).toBe("");
   });
 });
+
+describe("side-by-side blocks (REV-T09)", () => {
+  it("keeps a left-rail label with its doi while a title runs on the right", () => {
+    const items = [
+      // The label starts a little higher than the title, as on the SciELO masthead.
+      item("Article", 69, 114, 10),
+      item("Climate justice and land", 303, 122, 16.5),
+      item("doi: 10.4013/x", 56, 132, 10),
+      item("emissions and health", 326, 140, 16.5),
+    ];
+    const paragraphs = groupParagraphs(groupLines(page(items)), LEADING);
+    expect(paragraphs.map((paragraph) => paragraph.map((entry) => entry.items[0]?.text))).toEqual([
+      ["Article", "doi: 10.4013/x"],
+      ["Climate justice and land"],
+      ["emissions and health"],
+    ]);
+  });
+});

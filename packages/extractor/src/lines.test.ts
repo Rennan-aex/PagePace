@@ -127,3 +127,23 @@ describe("groupLines", () => {
     expect(LINE_OVERLAP_MIN_FACTOR).toBeLessThanOrEqual(1);
   });
 });
+
+describe("size-jump cut (REV-T09)", () => {
+  it("cuts a margin label from a title on the same baseline", () => {
+    const lines = groupLines(
+      page([item("Article", 69, 116, 10), item("Climate justice and land", 303, 120, 16.5)]),
+    );
+    // Top to bottom: the larger title starts higher than the label.
+    expect(lines.map(texts)).toEqual([["Climate justice and land"], ["Article"]]);
+  });
+
+  it("keeps a superscript far right of its word on the line (math, gutters)", () => {
+    const lines = groupLines(page([item("written as", 72, 120, 10), item("3", 300, 116, 7)]));
+    expect(lines.map(texts)).toEqual([["written as", "3"]]);
+  });
+
+  it("keeps two same-size words far apart on one line (tab stops, tables)", () => {
+    const lines = groupLines(page([item("Name", 72, 120, 10), item("Value", 400, 120, 10)]));
+    expect(lines.map(texts)).toEqual([["Name", "Value"]]);
+  });
+});

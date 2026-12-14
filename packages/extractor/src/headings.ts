@@ -31,6 +31,13 @@ import { endsSentence, type JoinedParagraph } from "./pagejoin";
  * (the first heading is level 1). Bookmarks (`raw.outline`) would settle the
  * hierarchy and belong to E4-T03.
  *
+ * REV-T09: a short line in the exact type (family, size, weight) of a
+ * heading found elsewhere, in a face other than the body's, is a heading too;
+ * a heading that continues the one above it (a title on two lines, or the
+ * title under its `CHAPTER 1.` label) is glued to it and a labelled chapter
+ * is level 1; a line carrying a page number that opens 3+ pages is a running
+ * head; on an OCR layer with noisy word sizes the size is the median.
+ *
  * Known limits: a heading with no space above it on a justified page needs a
  * display signal of its own (the short-line signal needs isolation), a
  * heading sitting at the foot of a page can be swallowed by the cross-page
@@ -118,6 +125,21 @@ export const HEADING_RUNNING_HEAD_MIN_PAGES = 3;
  * sets larger (REV-T09).
  */
 export const HEADING_CHAPTER_WORD = /^(?:Cap[ií]tulo|Chapter)\s+(?:[IVXLC]+|\d+)\b/i;
+/**
+ * Share of letters (over non-space characters) a line needs before the
+ * same-type rule may call it a title (REV-T09): the math of `n4-pt` sets
+ * `L⊙` and formula fragments in the faces of its headings.
+ */
+export const HEADING_TYPE_MIN_LETTER_SHARE = 0.8;
+/**
+ * A word of at least this many letters is what the same-type rule needs to
+ * see before it calls a line a title: math (`nO nFe`, `d ln ν`) has none.
+ */
+export const HEADING_TYPE_MIN_WORD = /\p{L}{4}/u;
+/** Size ratio between two words of one line that counts as OCR noise. */
+export const HEADING_NOISY_SIZE_RATIO = 1.2;
+/** Share of the lines with noisy word sizes that marks the whole layer as noise. */
+export const HEADING_NOISY_LINE_SHARE = 0.3;
 /** Rounding step (points) of the font size in a heading's type signature. */
 export const HEADING_SIGNATURE_SIZE_STEP = 0.5;
 
@@ -193,9 +215,9 @@ export interface HeadingContext {
   /** Text area each paragraph is judged against, in paragraph order (E6-T04): the band it starts in — a column of a two-column page or the full-width strip — or its page's text area. */
   measures: readonly PageMeasure[];
   /**
-   * The text comes from an OCR layer (`source.ocrTextLayer`, REV-T09): every
-   * word carries its own guessed size, so the size of a block is the median
-   * of its characters instead of its largest item.
+   * The text comes from an OCR layer (`source.ocrTextLayer`, REV-T09). When
+   * that layer guesses one size per word ({@link noisySizes}), the size of a
+   * block is the median of its characters instead of its largest item.
    */
   ocrTextLayer?: boolean;
 }
@@ -325,10 +347,34 @@ function baselineOf(line: TextLine): number {
   return line.bottom;
 }
 
+/**
+ * Whether the word sizes of a document are noise (REV-T09): on more than
+ * {@link HEADING_NOISY_LINE_SHARE} of its lines, two words differ in size by
+ * {@link HEADING_NOISY_SIZE_RATIO} or more. The GlyphLessFont layer of the
+ * Lost World does (4,9 to 11,4 pt on one line); a typeset layer under an
+ * OCR'd scan (`n3-en`) keeps one size per line and its `§3` stays large.
+ */
+function noisySizes(paragraphs: readonly JoinedParagraph[]): boolean {
+  let lines = 0;
+  let noisy = 0;
+  for (const paragraph of paragraphs) {
+    for (const line of paragraph.lines) {
+      const sizes = line.items
+        .filter((item) => (item.text.match(/\p{L}/gu)?.length ?? 0) >= 2)
+        .map((item) => item.fontSize);
+      if (sizes.length < 2) continue;
+      lines += 1;
+      if (Math.max(...sizes) >= HEADING_NOISY_SIZE_RATIO * Math.min(...sizes)) noisy += 1;
+    }
+  }
+  return lines > 0 && noisy > HEADING_NOISY_LINE_SHARE * lines;
+}
+
 function featuresOf(
   paragraph: JoinedParagraph,
   index: number,
   context: HeadingContext,
+  medianSize: boolean,
 ): HeadingFeatures {
   const lines = paragraph.lines;
   const first = lines[0] as TextLine;
@@ -337,8 +383,7 @@ function featuresOf(
   // REV-T09: an OCR layer guesses one size per word (4,9 to 11,4 pt on one
   // line of the Lost World), so its largest item says nothing; the median
   // character is the size the line was set in.
-  const fontSize =
-    context.ocrTextLayer === true && face.medianSize > 0 ? face.medianSize : textFontSize(lines);
+  const fontSize = medianSize && face.medianSize > 0 ? face.medianSize : textFontSize(lines);
   const widthShare =
     measure.width > 0 ? Math.max(...lines.map((line) => line.width)) / measure.width : 1;
   const offCenter =
@@ -525,6 +570,14 @@ function sharesHeadingType(
   if (gate === null || gate.listed) return false;
   const text = features.text.trimEnd();
   if (/[.:;,]$/.test(text)) return false;
+  // A question in sentence case is a line of the story (`n1-pt` sets its
+  // letters in a face of its own); a title that asks is set in capitals.
+  if (text.endsWith("?") && /\p{Ll}/u.test(text)) return false;
+  const letters = text.match(/\p{L}/gu)?.length ?? 0;
+  const visible = text.replace(/\s+/g, "").length;
+  if (!HEADING_TYPE_MIN_WORD.test(text) || letters < HEADING_TYPE_MIN_LETTER_SHARE * visible) {
+    return false;
+  }
   return (
     features.lines.length <= HEADING_SHORT_MAX_LINES &&
     features.widthShare <= HEADING_SHORT_WIDTH_SHARE
@@ -568,8 +621,18 @@ function runningHeads(
     pagesByKey.set(key, pages);
   });
   const heads = new Set<number>();
+  // Only the block that opens its page can be the head: a section title in
+  // mid-page keeps its number (`§3 CONCERNING PRIESTCRAFT` in `n3-en`, whose
+  // running head repeats the words).
   keys.forEach((key, index) => {
-    if (key !== null && (pagesByKey.get(key)?.size ?? 0) >= HEADING_RUNNING_HEAD_MIN_PAGES) {
+    const paragraph = paragraphs[index] as JoinedParagraph;
+    const previous = paragraphs[index - 1];
+    const opensPage = previous === undefined || previous.pageTo < paragraph.pageFrom;
+    if (
+      key !== null &&
+      opensPage &&
+      (pagesByKey.get(key)?.size ?? 0) >= HEADING_RUNNING_HEAD_MIN_PAGES
+    ) {
       heads.add(index);
     }
   });
@@ -664,8 +727,9 @@ export function detectHeadings(
   paragraphs: readonly JoinedParagraph[],
   context: HeadingContext,
 ): HeadingDecision[] {
+  const medianSize = context.ocrTextLayer === true && noisySizes(paragraphs);
   const measured = paragraphs.map((paragraph, index) => {
-    const feature = featuresOf(paragraph, index, context);
+    const feature = featuresOf(paragraph, index, context, medianSize);
     const previous = paragraphs[index - 1];
     const next = paragraphs[index + 1];
     const first = paragraph.lines[0] as TextLine;
