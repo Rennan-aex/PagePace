@@ -3,8 +3,8 @@
   "tolerance": 0.002,
   "documents": {
     "n1-en-rebus-philosophy-mind": {
-      "block_kind_f1": 0.5273446130588988,
-      "confidence_calibration": 0.08436579639331415,
+      "block_kind_f1": 0.6676075405286491,
+      "confidence_calibration": -0.02201257861635211,
       "dynamic_noise": 0,
       "footnote_link_acc": 0,
       "header_footer_f1": 0.8275862068965517,
@@ -14,7 +14,7 @@
       "para_boundary_f1": 0.8663967611336032,
       "paratext_false_positive": 0,
       "paratext_recall": 1,
-      "reading_order": 0.6811594202898551,
+      "reading_order": 0.791044776119403,
       "style_f1": 0.4523809523809524,
       "text_cer": 0.029122892743708773
     },

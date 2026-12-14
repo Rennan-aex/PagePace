@@ -108,7 +108,7 @@ function layoutOf(pages: RawPage[]) {
       return pageMeasureOf(page.flat().filter((line) => !marginRefLines.has(line)));
     }),
   });
-  return { document, stats, paragraphs, measures, headings };
+  return { document, stats, paragraphs, measures, headings, marginRefs };
 }
 
 /** The decisions `detectMarginRefs` would make for these pages. */
@@ -250,11 +250,13 @@ describe("buildBook with margin numbers (E5-T07)", () => {
         width: 400,
       }),
     ]);
-    const { paragraphs, headings } = layoutOf([inSection]);
+    const { paragraphs, headings, marginRefs } = layoutOf([inSection]);
     expect(headings[1]?.heading).toBe(true);
     expect(headings[2]?.heading).toBe(false);
+    // REV-T08: a margin number never starts an entry, so the prose to its
+    // right is not read as the number's hanging-indent wrap.
     expect(
-      detectReferences(paragraphs, { headings }).map((decision) => decision.reference),
+      detectReferences(paragraphs, { headings, marginRefs }).map((decision) => decision.reference),
     ).toEqual([false, false, true, false]);
 
     const book = buildBook(doc([inSection]));

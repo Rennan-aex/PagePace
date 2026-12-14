@@ -24,7 +24,11 @@ import { joinCrossPageParagraphs } from "./pagejoin";
 import { groupDocumentParagraphs } from "./paragraphs";
 import { paratextRoles } from "./paratext";
 import { detectQuotes, type QuoteDecision, UNCERTAIN_QUOTE_FLAG } from "./quotes";
-import { detectReferences, type ReferenceDecision } from "./references";
+import {
+  detectReferences,
+  mergeReferenceContinuations,
+  type ReferenceDecision,
+} from "./references";
 import { type StrippedDocument, stripRepeatedRegions } from "./repeated";
 import { headingRuns, paragraphRuns } from "./runs";
 import { SIDEBAR_FLAG } from "./sidebars";
@@ -412,27 +416,47 @@ export function analyzeDocument(document: RawDocument): BookAnalysis {
     claimsByLine(equationDecisions),
     linePages,
   );
-  const paragraphs = equationSplit.paragraphs;
-  const tables = equationSplit.sources.map((source) => tableSplit.tables[source]);
-  const equations = equationSplit.claims;
+  const splitParagraphs = equationSplit.paragraphs;
+  const splitTables = equationSplit.sources.map((source) => tableSplit.tables[source]);
+  const splitEquations = equationSplit.claims;
   // E5-T07: margin numbers first — the position gate needs the body measured
   // with the candidates excluded, and every other pass then measures the page
   // without the confirmed numbers (a printed number in the left margin would
   // otherwise pull the measure's left edge out and read the whole page as
   // indented — a wall of blockquotes).
-  const marginRefs = detectMarginRefs(paragraphs, { measures: bodyMeasures(pages, paragraphs) });
+  const splitMarginRefs = detectMarginRefs(splitParagraphs, {
+    measures: bodyMeasures(pages, splitParagraphs),
+  });
   const marginRefLines = new Set(
-    paragraphs
-      .filter((_, index) => marginRefs[index]?.marginRef === true)
+    splitParagraphs
+      .filter((_, index) => splitMarginRefs[index]?.marginRef === true)
       .map((paragraph) => paragraph.lines[0])
       .filter((line): line is TextLine => line !== undefined),
   );
-  const measures = paragraphMeasures(paragraphs, pages, marginRefLines);
-  const headings = detectHeadings(paragraphs, {
+  const splitMeasures = paragraphMeasures(splitParagraphs, pages, marginRefLines);
+  const splitHeadings = detectHeadings(splitParagraphs, {
     bodyFontSize,
     lineHeight: stats?.lineHeight ?? 0,
-    measures,
+    measures: splitMeasures,
   });
+  // E5-T06: the bibliography section — the exact title of the lexicon plus
+  // the entry-shaped paragraphs that follow it, until the next heading.
+  // REV-T08: read right after the headings so the hanging-indent wrap lines
+  // of an entry are glued back onto it before any other pass sees them —
+  // every per-paragraph array so far keeps only the surviving indices.
+  const merged = mergeReferenceContinuations(
+    splitParagraphs,
+    detectReferences(splitParagraphs, { headings: splitHeadings, marginRefs: splitMarginRefs }),
+  );
+  const paragraphs = merged.paragraphs;
+  const references = merged.decisions;
+  const pick = <T>(values: readonly T[]): T[] =>
+    merged.sources.map((source) => values[source] as T);
+  const tables = pick(splitTables);
+  const equations = pick(splitEquations);
+  const marginRefs = pick(splitMarginRefs);
+  const measures = pick(splitMeasures);
+  const headings = pick(splitHeadings);
   // E5-T01: the notes are read off the pages the paragraphs came from — every
   // signal (region, size, marker, rule) is a fact of that page alone.
   const footnotes = detectFootnotes(
@@ -465,9 +489,6 @@ export function analyzeDocument(document: RawDocument): BookAnalysis {
     captions,
     bodyFontSize,
   });
-  // E5-T06: the bibliography section — the exact title of the lexicon plus
-  // the entry-shaped paragraphs that follow it, until the next heading.
-  const references = detectReferences(paragraphs, { headings });
   const fromOcr = document.source.ocrTextLayer === true;
   // E9-T03: bold/italic flags on an item only come from the visual heuristic
   // over a scan (pdf.js never emits them — pdfjs.ts), so their presence is

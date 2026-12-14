@@ -49,7 +49,8 @@
 - **Objetivo:** travessão de diálogo não é item de lista; a linha de continuação de um item com recuo pendente fica no item (não vira citação); dois marcadores num bloco viram dois itens.
 - **Aceite:** gabarito de diálogo sintético (pt) e Rebus p7–8 e p10–11 com `block_kind_f1` = 1; 0 diálogos como lista no romance pt do corpus privado (contagem no relatório).
 
-### REV-T08 · Referências com recuo pendente (achado E) · `todo`
+### REV-T08 · Referências com recuo pendente (achado E) · `done` (2026-12-14, ADR-127)
+- **Feito:** linha recuada da entrada colada na entrada (`mergeReferenceContinuations`); "Further reading" e parecidos abrem a seção. Rebus p27/36/43 sem linha de referência no Dinâmico; `block_kind_f1` 0,53 → 0,67.
 - **Objetivo:** a entrada inteira (todas as linhas) é um bloco `reference`; "Further reading", "Leituras recomendadas" e parecidos contam como seção.
 - **Aceite:** Rebus p27, p36 e p43 sem linha de referência lida no Dinâmico; `block_kind_f1` sobe nas páginas reais.
 
