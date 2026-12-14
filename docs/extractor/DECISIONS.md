@@ -133,6 +133,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-128 | Título de várias linhas vira um; mesmo tipo, mesmo título; OCR mede pela mediana | accepted |
 | ADR-129 | Fonte com letra trocada: "à"→"fi" e "á"+vogal→"fl" no livro com a assinatura | accepted |
 | ADR-130 | Citação que vira a página, costura do fólio no meio da página e citação em letra menor | accepted |
+| ADR-131 | Precedência entre tipos numa tabela (`resolveBlockKind`) e ajudantes do pdf.js exportados para teste | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -1017,3 +1018,8 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Resultado:** Rebus p25–26 uma citação; `block_kind_f1` Rebus 0,7075 → 0,8888; `reading_order` e `style_f1` sobem; Curinga pt 178 → 47 blocos em minúscula.
 **Piora aceita:** `confidence_calibration` do Rebus 0,0479 → −0,0282. As duas são quase zero (a confiança não separa erro de acerto nesse livro); cai porque 7 blocos de baixa confiança que estavam errados viraram certos e saíram da conta, não porque algum bloco ficou mais confiante errado. Baseline regravado.
 **Consequências:** 3 fólios colados no fim da linha e a chamada de nota no começo da linha seguem no BACKLOG.
+
+### ADR-131 · Precedência entre tipos numa tabela e ajudantes do pdf.js exportados para teste · accepted · 2026-12-14
+**Contexto:** REV-T12. A escolha do `kind` de um bloco era um `if` encadeado no meio de `buildBlockChunks`, sem teste próprio; `pdfjs.ts`, `text-layer.ts`, `memory.ts`, `claims.ts` e `explain.ts` só tinham testes de integração.
+**Decisão:** (1) A precedência vai para `src/blockkind.ts` (`resolveBlockKind`), com a tabela no comentário: margin_ref > reference > footnote > heading > caption > item marcado > citação > item por recuo > parágrafo (tabela e equação vêm antes, ADR-100). Devolve também quais votos sobreviveram, porque as marcas de dúvida seguem só o voto que ganhou. (2) Os ajudantes puros de `pdfjs.ts` e `noteLinkDecision` passam a ser exportados do módulo para teste; o `index.ts` não os reexporta (API do pacote igual).
+**Resultado:** sem mudança de saída: `pnpm eval --ci` igual ao baseline. Achado na revisão: uma referência que também é título guarda `level` e o estilo de título (o tipo fica `reference`); mantido como estava e levado ao BACKLOG.
