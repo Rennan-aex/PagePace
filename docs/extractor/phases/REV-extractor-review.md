@@ -69,7 +69,7 @@
 - **Objetivo:** citação longa que vira a página fica um bloco só; quebra falsa no meio da página em camada de OCR; caractere perdido (U+FFFD) em nome alemão.
 - **Aceite:** Rebus p25–26 com uma citação só; contagem de blocos que começam em minúscula no romance pt cai pela metade; sem piora.
 
-### REV-T12 · Testes do que não tem teste · `todo`
+### REV-T12 · Testes do que não tem teste · `done` (2026-12-14, ADR-131)
 - **Objetivo:** testes de unidade para `ingest/pdfjs.ts`, `ingest/text-layer.ts`, `ingest/memory.ts`, `claims.ts` e `explain.ts`; revisar a precedência entre tipos em `book.ts` (um `if` encadeado) e documentá-la numa tabela.
 - **Aceite:** cada arquivo com teste próprio; `pnpm verify` verde; sem mudança de saída (`pnpm eval --ci` igual).
 
