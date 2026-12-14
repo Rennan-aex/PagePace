@@ -1,7 +1,13 @@
 import type { Block, Book, RawDocument } from "@pagepace/schema";
 import { blockSchema, bookSchema, parseWith, SCHEMA_VERSION } from "@pagepace/schema";
 import { linePageMap, paragraphBBoxes } from "./bbox";
-import { BROKEN_FONT_MAPPING, brokenFontText } from "./brokenfont";
+import {
+  BROKEN_FONT_MAPPING,
+  brokenFontText,
+  documentHasLigatureSwap,
+  repairLigatureSwaps,
+  repairRunLigatureSwaps,
+} from "./brokenfont";
 import { type CaptionDecision, detectCaptions, UNCERTAIN_CAPTION_FLAG } from "./captions";
 import { claimsByLine, splitParagraphsAtClaims } from "./claims";
 import { BOOK_BLOCK_CONFIDENCE, blockConfidence, OCR_TEXT_LAYER_CONFIDENCE } from "./confidence";
@@ -382,6 +388,11 @@ export interface BookAnalysis {
    * estimated from the image (E9-T03): pdf.js never emits those flags.
    */
   styleFromImage: boolean;
+  /**
+   * Some page carries the ADR-084 signature: the fi/fl ligatures of the
+   * whole document are written back in the runs (REV-T10, ADR-129).
+   */
+  ligatureSwap: boolean;
   /** Base confidence before the doubt flags (E7-T01). */
   base: number;
 }
@@ -520,6 +531,11 @@ export function analyzeDocument(document: RawDocument): BookAnalysis {
       (item) => item.fontFlags?.bold !== undefined || item.fontFlags?.italic !== undefined,
     ),
   );
+  // REV-T10: the swap signature on any page turns on the fi/fl repair for
+  // the whole document — a block below the ADR-084 floor is still swapped.
+  const ligatureSwap = documentHasLigatureSwap(
+    stripped.document.pages.map((page) => page.items.map((item) => item.text).join(" ")),
+  );
   // E7-T01: every doubt flag is collected on the block and `blockConfidence`
   // (confidence.ts) combines them — the weights add up, the result is
   // clamped at the minimum and rounded.
@@ -547,6 +563,7 @@ export function analyzeDocument(document: RawDocument): BookAnalysis {
     equations,
     fromOcr,
     styleFromImage,
+    ligatureSwap,
     base,
   };
 }
@@ -710,6 +727,7 @@ export function* buildBlockChunks(analysis: BookAnalysis): Generator<BlockChunk>
     equations,
     fromOcr,
     styleFromImage,
+    ligatureSwap,
     base,
   } = analysis;
   const ordinals = new Map<number, number>();
@@ -786,7 +804,7 @@ export function* buildBlockChunks(analysis: BookAnalysis): Generator<BlockChunk>
         },
         confidence: blockConfidence(base, tableFlags),
         flags: tableFlags,
-        placeholder: { description: tsv },
+        placeholder: { description: ligatureSwap ? repairLigatureSwaps(tsv) : tsv },
       });
       // Not an endnote: the flag exists for the E5-T03 pass over text blocks.
       chunk.endnoteFlags.push(false);
@@ -823,7 +841,9 @@ export function* buildBlockChunks(analysis: BookAnalysis): Generator<BlockChunk>
         },
         confidence: blockConfidence(base, equationFlags),
         flags: equationFlags,
-        placeholder: { description: equationBody },
+        placeholder: {
+          description: ligatureSwap ? repairLigatureSwaps(equationBody) : equationBody,
+        },
       });
       // Not an endnote: the flag exists for the E5-T03 pass over text blocks.
       chunk.endnoteFlags.push(false);
@@ -893,7 +913,10 @@ export function* buildBlockChunks(analysis: BookAnalysis): Generator<BlockChunk>
     // E9-T03: an OCR document keeps its runs plain unless the visual
     // heuristic estimated style (`styleFromImage`) — the warning and the
     // confidence base stay either way.
-    const runs = paragraphRuns(paragraph.lines, { styles: !fromOcr || styleFromImage });
+    // REV-T10 (ADR-129): in a swapped document the runs get fi/fl back; the
+    // id and the flags above keep reading the text as the PDF wrote it.
+    const plainRuns = paragraphRuns(paragraph.lines, { styles: !fromOcr || styleFromImage });
+    const runs = ligatureSwap ? repairRunLigatureSwaps(plainRuns) : plainRuns;
     chunk.blocks.push({
       id: blockId(paragraph.pageFrom, ordinal, text),
       kind: marginRef

@@ -12,7 +12,7 @@ export {
   EXTRACTOR_VERSION,
   OCR_TEXT_LAYER_CONFIDENCE,
 } from "./book";
-export type { BrokenFontSignal } from "./brokenfont";
+export type { BrokenFontSignal, Ligature } from "./brokenfont";
 export {
   BROKEN_FONT_CONFIDENCE,
   BROKEN_FONT_MAPPING,
@@ -21,9 +21,13 @@ export {
   BROKEN_FONT_MIN_SUSPECT_SHARE,
   brokenFontSignal,
   brokenFontText,
+  documentHasLigatureSwap,
   internalAccentSwaps,
   isSuspectCodePoint,
+  ligatureSwapPositions,
   REPLACEMENT_CHARACTER,
+  repairLigatureSwaps,
+  repairRunLigatureSwaps,
 } from "./brokenfont";
 export type { CachedExtraction, ExtractionCacheKey, ExtractionCacheStore } from "./cache";
 export {

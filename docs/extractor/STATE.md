@@ -3,20 +3,20 @@
 > Arquivo de passagem de bastão. **Leia primeiro, atualize em checkpoints.** Orçamento: ≤ 8 KB / ≤ 90 linhas (`pnpm check:docs`). Excedente vai para `docs/extractor/archive/`.
 
 ## Situação
-- **Fase atual:** **REV (revisão do extrator)** — T00 a T09 done; SEG e E0–E10 fechadas.
-- **Próxima tarefa:** **REV-T10** (fonte com letra trocada, achado G; spike primeiro). REV-T09 feita (títulos).
+- **Fase atual:** **REV (revisão do extrator)** — T00 a T10 done; SEG e E0–E10 fechadas.
+- **Próxima tarefa:** **REV-T11** (citações e quebras de parágrafo, achados H, I, K). REV-T10 feita (fonte com letra trocada).
 - **Ação pendente do PO:** nenhuma.
 - **Status:** **PUB-05 (triagem dos PRs do Dependabot) — CONCLUÍDA em 2026-11-13** (branch `chore/align-types-node-24`): dos 7 PRs abertos, #6 (biome/canvas/zod), #2 (upload-artifact 7.0.2), #4 (checkout 7.0.1) e #7 (TypeScript 7.0.2) mesclados; #13 fechado como superado pelo #6; #14 (vitest 4) e #8 (`@types/node` 26) fechados com `@dependabot ignore this major version`; `@types/node` alinhado a `^24` e regra de ignore de major no `dependabot.yml`; os 3 PRs de Actions que o Dependabot abriu depois (#17 cache/save, #18 setup-node, #19 pnpm/action-setup) também mesclados, com o `cache/restore` alinhado a v6 no #20; ADR-111/112; fila do Dependabot vazia e `main` verde. Antes: **PUB-04 (READMEs)**, **PUB-03 (PR #11)** e **PUB-02 (PR #9)**.
-- **Última atualização:** 2026-12-14 (REV-T09, títulos).
+- **Última atualização:** 2026-12-14 (REV-T10, fonte com letra trocada).
 
 ## Tarefa atual
-**REV-T09 — títulos (achado F)** (branch `rev-t09-headings`): feita; PR aberto.
+**REV-T10 — fonte com letra trocada (achado G)** (branch `rev-t10-swapped-glyphs`): feita; PR aberto.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **REV-T09 (2026-12-14):** `headings.ts` marca `continuation` (título em 2 linhas ou sob "CHAPTER 1.") e `mergeHeadingContinuations` cola antes das referências (`book.ts`, `explain.ts`); capítulo rotulado é nível 1; linha curta no tipo exato de um título aceito vira título; cabeçalho corrido com número fora; OCR com tamanhos ruidosos usa a mediana.
-- `lines.ts` separa rótulo e título na mesma linha de base (palavras, tamanhos diferentes, > 8 tamanhos de distância); `paragraphs.ts` devolve a linha sem sobreposição ao bloco ao lado (SciELO: "Article" + doi).
-- `heading_f1` Rebus 0,69 → 0,94, SciELO 0,57/0,67 → 1; `heading_level_acc` Rebus 0,33 → 0,88; nada piorou. Baseline regravado. Lost World 559 → 58 títulos.
-- **Próximo passo:** REV-T10 (spike da fonte com letra trocada), branch `rev-t10-swapped-glyphs`.
+- **REV-T10 (2026-12-14):** spike S10 (`spikes/S10-swapped-glyphs.md`): dá para consertar com trava por documento. `brokenfont.ts`: `documentHasLigatureSwap` (alguma página com 3+ "à" interno) liga `repairRunLigatureSwaps` em `book.ts`.
+- Regra: "à" fora da crase → "fi"; "á" antes de vogal → "fl" (menos áud/áur/áus e náut). Conserta `runs` e descrição de tabela/equação; `id`, flag e aviso leem o texto do PDF.
+- Sofia pt: 1.302 + 112 trocas → 0; outros 16 PDFs iguais; `pnpm eval --ci` exit 0 (baseline intacto). ADR-129.
+- **Próximo passo:** REV-T11 (citações e quebras), branch `rev-t11-quotes-breaks`.
 
 ## Bloqueios / ações do humano (PO) (só abertos; passo a passo na mensagem do report-to-po)
 - Nenhum.
@@ -44,8 +44,8 @@
 - Gate: `pnpm eval --ci` falha (exit 1) se piorar mais que 0,002 por documento; `--update-baseline` regrava; `--diff` compara.
 
 ## Log de sessões (mais recente em cima; só as 2 últimas; anteriores: archive/)
+- 2026-12-14 · **REV-T10 (fonte com letra trocada)** · spike S10; no livro com a assinatura da ADR-084, "à" vira "fi" e "á"+vogal vira "fl"; Sofia pt 0 trocas; outros 16 iguais; ADR-129.
 - 2026-12-14 · **REV-T09 (títulos)** · título partido colado; mesmo tipo, mesmo título; cabeçalho corrido com número fora; OCR pela mediana; SciELO "Article"/doi fora do título; `heading_f1` Rebus 0,94, SciELO 1; ADR-128.
-- 2026-12-14 · **REV-T08 (referências com recuo pendente)** · linha recuada colada na entrada; "Further reading" abre seção; Rebus p27/36/43 sem referência no Dinâmico; `block_kind_f1` Rebus 0,53 → 0,67; ADR-127.
-- Sessões anteriores: 2026-12-13 REV-T07 em `archive/STATE-log-2026-12-13-revt07.md`; 2026-12-13 REV-T06 em `archive/STATE-log-2026-12-13-revt06.md`; 2026-12-13 REV-T05 em `archive/STATE-log-2026-12-13-revt05.md`; 2026-12-13 REV-T04 em `archive/STATE-log-2026-12-13-revt04.md`; 2026-12-13 REV-T03 em `archive/STATE-log-2026-12-13-revt03.md`; 2026-12-13 REV-T02 em `archive/STATE-log-2026-12-13-revt02.md`; 2026-12-13 REV-T01 em `archive/STATE-log-2026-12-13-revt01.md`; 2026-12-13 REV-T00 em `archive/STATE-log-2026-12-13-revt00.md`; 2026-11-30 guarda de e-mail em `archive/STATE-log-2026-11-30-email-guard.md`; PUB-05 em `archive/STATE-log-2026-11-13-pub05.md`; PUB-04 em `archive/STATE-log-2026-11-13-pub04.md`; PUB-03 em `archive/STATE-log-2026-11-13-pub03.md`; PUB-02 em `archive/STATE-log-2026-11-13-pub02.md`; 2026-11-12 SEG-T05 (`archive/STATE-log-2026-11-12-segt05.md`), 2026-11-11 SEG-T04 (PR #110, ADR-107), `archive/STATE-log-2026-11-11-segt03.md`, `archive/STATE-log-2026-11-11-segt02.md`, `archive/STATE-log-2026-11-11-corpus-vendored.md`, `archive/STATE-log-2026-11-11-e10t04.md`, `archive/STATE-full-2026-10-10.md`, `archive/STATE-log-2026-10-12.md`, `archive/STATE-log-2026-10-14.md`, `archive/STATE-log-2026-10-17.md`, `archive/STATE-log-2026-10-19.md`, `archive/STATE-log-2026-10-20.md`, `archive/STATE-handoff-2026-10-22.md`, `archive/STATE-log-2026-10-27-e8t03.md`, `archive/STATE-log-2026-10-28-e8t02.md`, `archive/STATE-log-2026-10-28-e8t03-fatia3.md`, `archive/STATE-log-2026-11-02-e9t04.md`.
+- Sessões anteriores: 2026-12-14 REV-T08 em `archive/STATE-log-2026-12-14-revt08.md`; 2026-12-13 REV-T07 em `archive/STATE-log-2026-12-13-revt07.md`; 2026-12-13 REV-T06 em `archive/STATE-log-2026-12-13-revt06.md`; 2026-12-13 REV-T05 em `archive/STATE-log-2026-12-13-revt05.md`; 2026-12-13 REV-T04 em `archive/STATE-log-2026-12-13-revt04.md`; 2026-12-13 REV-T03 em `archive/STATE-log-2026-12-13-revt03.md`; 2026-12-13 REV-T02 em `archive/STATE-log-2026-12-13-revt02.md`; 2026-12-13 REV-T01 em `archive/STATE-log-2026-12-13-revt01.md`; 2026-12-13 REV-T00 em `archive/STATE-log-2026-12-13-revt00.md`; 2026-11-30 guarda de e-mail em `archive/STATE-log-2026-11-30-email-guard.md`; PUB-05 em `archive/STATE-log-2026-11-13-pub05.md`; PUB-04 em `archive/STATE-log-2026-11-13-pub04.md`; PUB-03 em `archive/STATE-log-2026-11-13-pub03.md`; PUB-02 em `archive/STATE-log-2026-11-13-pub02.md`; 2026-11-12 SEG-T05 (`archive/STATE-log-2026-11-12-segt05.md`), 2026-11-11 SEG-T04 (PR #110, ADR-107), `archive/STATE-log-2026-11-11-segt03.md`, `archive/STATE-log-2026-11-11-segt02.md`, `archive/STATE-log-2026-11-11-corpus-vendored.md`, `archive/STATE-log-2026-11-11-e10t04.md`, `archive/STATE-full-2026-10-10.md`, `archive/STATE-log-2026-10-12.md`, `archive/STATE-log-2026-10-14.md`, `archive/STATE-log-2026-10-17.md`, `archive/STATE-log-2026-10-19.md`, `archive/STATE-log-2026-10-20.md`, `archive/STATE-handoff-2026-10-22.md`, `archive/STATE-log-2026-10-27-e8t03.md`, `archive/STATE-log-2026-10-28-e8t02.md`, `archive/STATE-log-2026-10-28-e8t03-fatia3.md`, `archive/STATE-log-2026-11-02-e9t04.md`.
 
 Histórico completo: docs/extractor/archive/

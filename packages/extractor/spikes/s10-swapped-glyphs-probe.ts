@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas";
-import { buildBook, ingestPdfjs } from "../src/index";
+import { BROKEN_FONT_MAPPING, buildBook, ingestPdfjs } from "../src/index";
 
 (globalThis as Record<string, unknown>).DOMMatrix = DOMMatrix;
 (globalThis as Record<string, unknown>).ImageData = ImageData;
@@ -81,7 +81,8 @@ async function scan(id: string, filePath: string): Promise<void> {
       }
     }
   }
-  console.log(`${id}: ${JSON.stringify(counts)}`);
+  const warned = book.extraction.warnings.includes(BROKEN_FONT_MAPPING);
+  console.log(`${id}: warned=${warned} ${JSON.stringify(counts)}`);
   if (show === id) {
     const sorted = [...listed].sort((a, b) => b[1] - a[1]);
     for (const [word, n] of sorted.slice(0, 400)) console.log(`  ${n}\t${word}`);

@@ -397,12 +397,12 @@ describe("buildBook", () => {
   });
 
   it("gives back fi/fl in every block of a swapped document, keeping the flag (REV-T10)", () => {
-    const swapped = page([item("Soàa maàe paàos doànal", MARGIN, 100, BODY)]);
+    const swapped = page([item("Soàa maàe paàos doànal.", MARGIN, 100, BODY)]);
     // One swap only: below the block floor, repaired by the document gate.
     const later = page([item("A reáexão àca à mesa.", MARGIN, 100, BODY)]);
     const book = buildBook(doc([swapped, later]));
     const texts = book.blocks.map((block) => block.runs.map((run) => run.text).join(""));
-    expect(texts).toEqual(["Sofia mafie pafios dofinal", "A reflexão fica à mesa."]);
+    expect(texts).toEqual(["Sofia mafie pafios dofinal.", "A reflexão fica à mesa."]);
     expect(book.blocks[0]?.flags).toEqual([BROKEN_FONT_MAPPING]);
     expect(book.blocks[1]?.flags).toEqual([]);
     expect(book.extraction.warnings).toEqual([BROKEN_FONT_MAPPING]);
@@ -415,9 +415,7 @@ describe("buildBook", () => {
       item("áexo", MARGIN + 132, 100, BODY),
     ]);
     const book = buildBook(doc([swapped]));
-    expect(book.blocks[0]?.runs.map((run) => run.text).join("")).toBe(
-      "Sofia mafie pafios reflexo",
-    );
+    expect(book.blocks[0]?.runs.map((run) => run.text).join("")).toBe("Sofia mafie pafios reflexo");
   });
 
   it("leaves à and á alone in a document without the swap signature (REV-T10)", () => {

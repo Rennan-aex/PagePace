@@ -8,9 +8,9 @@ import {
   brokenFontSignal,
   brokenFontText,
   internalAccentSwaps,
+  isSuspectCodePoint,
   ligatureSwapPositions,
   repairLigatureSwaps,
-  isSuspectCodePoint,
 } from "./brokenfont";
 
 const FFFD = String.fromCharCode(0xfffd);
