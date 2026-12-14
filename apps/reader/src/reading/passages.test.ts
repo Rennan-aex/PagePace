@@ -162,10 +162,15 @@ describe("buildReadingPlan", () => {
 
   it("skips paratext: the reading starts at the book's first text and counts only it", () => {
     const withParatext = book([
-      block("c1", "paragraph", "Copyright 2020. Todos os direitos reservados.", { role: "credits" }),
+      block("c1", "paragraph", "Copyright 2020. Todos os direitos reservados.", {
+        role: "credits",
+      }),
       block("t1", "list_item", "Capítulo um ..... 5", { role: "toc" }),
       ...sample.blocks,
-      block("i1", "list_item", "Silva, 3, 7", { role: "index", origin: { pageFrom: 2, pageTo: 2 } }),
+      block("i1", "list_item", "Silva, 3, 7", {
+        role: "index",
+        origin: { pageFrom: 2, pageTo: 2 },
+      }),
     ]);
     const plan = buildReadingPlan(withParatext);
     const plain = buildReadingPlan(sample);
