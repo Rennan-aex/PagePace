@@ -39,7 +39,8 @@
 - **Objetivo:** marcar o sumário (linhas "título … página", hoje itens de lista), o índice remissivo, as listas de figuras e tabelas, os elogios de contracapa e "outros livros do autor", reaproveitando o `DOT_LEADER` e o número de página alinhado.
 - **Aceite:** sumário do Rebus (p5–6) e dos SciELO fora do Dinâmico; métricas como na T04.
 
-### REV-T06 · App: Dinâmico pula o paratexto e "Corrigir texto" tira/devolve · `todo`
+### REV-T06 · App: Dinâmico pula o paratexto e "Corrigir texto" tira/devolve · `done` (2026-12-13)
+- **Feito:** `passages.ts` pula bloco com `role` (Rebus começa na p. 7; 667 palavras fora); `roleOp` em `corrections.ts`; palavra salva que sai vai para a próxima lida. Textos `fix.outOfDynamic`, `fix.toOutOfDynamic`, `fix.toDynamic`. Checklist `tests/manual/rev-t06-dynamic-paratext-checklist.md`.
 - **Objetivo:** `apps/reader/src/reading/passages.ts` pula o bloco marcado; a tela "Corrigir texto" mostra "Fora do Dinâmico" e ganha "Tirar do Dinâmico" / "Ler no Dinâmico" (op `set_role` do overlay, com Desfazer).
 - **Aceite:** o Rebus abre o Dinâmico no primeiro texto do livro sem pular páginas à mão; contagem de palavras e progresso não contam o paratexto; a escolha do usuário fica salva depois de fechar o app; testes em `passages.test.ts` e `corrections.test.ts`; textos em `TEXTOS.md`. Skill `ui-task`.
 
