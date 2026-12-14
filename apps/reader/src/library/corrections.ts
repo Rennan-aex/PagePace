@@ -9,6 +9,7 @@ import {
   type Book,
   blockText,
   type CorrectionOp,
+  isOutOfDynamic,
   type Overlay,
   SCHEMA_VERSION,
 } from "@pagepace/schema";
@@ -141,6 +142,27 @@ export function kindOp(
   return { id: stamp.id, createdAt: stamp.at, target, op: "set_kind", kind };
 }
 
+/**
+ * "Tirar do Dinâmico" (role `paratext`) or "Ler no Dinâmico" (no role) (REV-T06, ADR-122).
+ * The text stays in the book; only the dynamic reader skips it.
+ */
+export function roleOp(
+  book: Book,
+  index: number,
+  inDynamic: boolean,
+  stamp: Stamp,
+): CorrectionOp | null {
+  const block = book.blocks[index];
+  if (!block || isOutOfDynamic(block) === !inDynamic) return null;
+  return {
+    id: stamp.id,
+    createdAt: stamp.at,
+    target: anchorAt(block, 0, Math.min(blockText(block).length, QUOTE)),
+    op: "set_role",
+    role: inDynamic ? null : "paratext",
+  };
+}
+
 function groupOf(op: CorrectionOp): string {
   return op.id.split("+")[0] ?? op.id;
 }
@@ -165,12 +187,25 @@ export function undoLast(overlay: Overlay): Overlay {
 /**
  * The saved word of the dynamic reading after a correction. Joining, splitting and marking
  * keep the sequence of words, only their ids change, so the word at the same position of
- * the new plan is the same word.
+ * the new text is the same word. The words are lined up with the paratext in, because
+ * "Tirar do Dinâmico" takes words out of the reading (REV-T06): a saved word that left the
+ * reading moves to the next word still read, or to the last one before it.
  */
 export function remapWordId(before: Book, after: Book, wordId: string | null): string | null {
   if (wordId === null) return null;
-  const position = buildReadingPlan(before).words.findIndex((word) => word.id === wordId);
+  const all = { includeParatext: true };
+  const position = buildReadingPlan(before, all).words.findIndex((word) => word.id === wordId);
   if (position < 0) return wordId;
-  const words = buildReadingPlan(after).words;
-  return words[Math.min(position, words.length - 1)]?.id ?? null;
+  const read = new Set(buildReadingPlan(after).words.map((word) => word.id));
+  const words = buildReadingPlan(after, all).words;
+  const at = Math.min(position, words.length - 1);
+  for (let i = at; i < words.length; i += 1) {
+    const id = (words[i] as { id: string }).id;
+    if (read.has(id)) return id;
+  }
+  for (let i = at - 1; i >= 0; i -= 1) {
+    const id = (words[i] as { id: string }).id;
+    if (read.has(id)) return id;
+  }
+  return null;
 }

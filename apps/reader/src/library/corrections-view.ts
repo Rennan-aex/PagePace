@@ -1,8 +1,15 @@
 // M3-T05: the text correction screen (A-032), opened from the book's ⋮. It lists the
 // passages of the extracted text; a tap opens the actions of one passage: join with the
-// next, split at a word, mark as heading or paragraph, and see the page in the original
-// PDF. Every change is saved at once in the correction layer; Desfazer drops the last one.
-import { applyOverlay, type Block, type Book, blockText, type Overlay } from "@pagepace/schema";
+// next, split at a word, mark as heading or paragraph, take it out of the dynamic reader or
+// give it back (REV-T06), and see the page in the original PDF. Every change is saved at once in the correction layer; Desfazer drops the last one.
+import {
+  applyOverlay,
+  type Block,
+  type Book,
+  blockText,
+  isOutOfDynamic,
+  type Overlay,
+} from "@pagepace/schema";
 import { splitWords } from "@pagepace/segmenter";
 import { button, icon, modal, node, type Text, toast, vectorIcon } from "../ui";
 import {
@@ -11,6 +18,7 @@ import {
   correctionCount,
   kindOp,
   mergeOps,
+  roleOp,
   type Stamp,
   splitOp,
   undoLast,
@@ -120,14 +128,19 @@ export async function openCorrections(
     );
     toggle.setAttribute("aria-expanded", String(open));
     const meta = node("span", undefined, "fix-meta");
+    const out = isOutOfDynamic(block);
+    const label = node("span", undefined, "fix-label");
+    label.append(node("span", kindLabel(block), "fix-kind"));
+    // Paratext (credits, printed contents, index, or taken out by the user) is not read.
+    if (out) label.append(node("span", text("fix.outOfDynamic"), "fix-out"));
     meta.append(
-      node("span", kindLabel(block), "fix-kind"),
+      label,
       node("span", text("hl.pageShort").replace("{n}", pages(block)), "highlights-page"),
     );
     const words = node(
       "span",
       content,
-      `fix-text${block.kind === "heading" ? " fix-heading" : ""}`,
+      `fix-text${block.kind === "heading" ? " fix-heading" : ""}${out ? " fix-text-out" : ""}`,
     );
     const body = node("span", undefined, "notes-row-text");
     body.append(meta, words);
@@ -149,8 +162,13 @@ export async function openCorrections(
       void change(op ? [op] : null);
     });
     mark.disabled = busy;
+    const role = button(text(out ? "fix.toDynamic" : "fix.toOutOfDynamic"), () => {
+      const op = roleOp(current as Book, index, out, stamp());
+      void change(op ? [op] : null);
+    });
+    role.disabled = busy;
     const original = button(text("fix.original"), () => deps.original(block));
-    tools.append(merge, split, mark, original);
+    tools.append(merge, split, mark, role, original);
     row.append(tools);
     return row;
   }

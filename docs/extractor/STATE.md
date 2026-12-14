@@ -3,20 +3,20 @@
 > Arquivo de passagem de bastão. **Leia primeiro, atualize em checkpoints.** Orçamento: ≤ 8 KB / ≤ 90 linhas (`pnpm check:docs`). Excedente vai para `docs/extractor/archive/`.
 
 ## Situação
-- **Fase atual:** **REV (revisão do extrator)** — T00 a T05 done; SEG e E0–E10 fechadas.
-- **Próxima tarefa:** **REV-T06** (app: Dinâmico pula o paratexto; "Corrigir texto" tira/devolve). REV-T05 feita (ADR-125).
+- **Fase atual:** **REV (revisão do extrator)** — T00 a T06 done; SEG e E0–E10 fechadas.
+- **Próxima tarefa:** **REV-T07** (listas e diálogo). REV-T06 feita (app pula o paratexto).
 - **Ação pendente do PO:** nenhuma.
 - **Status:** **PUB-05 (triagem dos PRs do Dependabot) — CONCLUÍDA em 2026-11-13** (branch `chore/align-types-node-24`): dos 7 PRs abertos, #6 (biome/canvas/zod), #2 (upload-artifact 7.0.2), #4 (checkout 7.0.1) e #7 (TypeScript 7.0.2) mesclados; #13 fechado como superado pelo #6; #14 (vitest 4) e #8 (`@types/node` 26) fechados com `@dependabot ignore this major version`; `@types/node` alinhado a `^24` e regra de ignore de major no `dependabot.yml`; os 3 PRs de Actions que o Dependabot abriu depois (#17 cache/save, #18 setup-node, #19 pnpm/action-setup) também mesclados, com o `cache/restore` alinhado a v6 no #20; ADR-111/112; fila do Dependabot vazia e `main` verde. Antes: **PUB-04 (READMEs)**, **PUB-03 (PR #11)** e **PUB-02 (PR #9)**.
-- **Última atualização:** 2026-12-13 (REV-T05, sumário, índice e elogios fora do Dinâmico).
+- **Última atualização:** 2026-12-13 (REV-T06, o app pula o paratexto).
 
 ## Tarefa atual
-**REV-T05 — sumário impresso, índice remissivo, listas de figuras, elogios e "outros livros"** (branch `rev-t05-toc-index-role`): feita; PR aberto. ADR-125.
+**REV-T06 — o Dinâmico pula o paratexto; "Corrigir texto" tira/devolve** (branch `rev-t06-dynamic-skips-paratext`): feita; PR aberto.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **REV-T05 (2026-12-13):** `paratext.ts` (chamado no `finalizeBook`, depois de `credits.ts`) põe `toc`, `index`, `figure_list` ou `promo`: título exato da seção nas pontas do livro (25%, até 40 páginas), depois as entradas (fólio no fim, pontilhado, fólios densos), rótulos curtos e entradas cortadas; `promo` vai até o próximo título. 3+ entradas pontilhadas seguidas sem título = sumário.
-- Rebus: sumário 20/20 e "Praise for the Book" fora do Dinâmico; `paratext_recall` 0,20 → 1,00; `dynamic_noise` 0,1964 → 0,0217; falso positivo 0; baseline regravado (só melhoras).
-- Corpus privado conferido à mão: 6 sumários, 1 índice, 1 página de elogios; nenhuma prosa do livro marcada. Ficam: sumário de e-book sem fólio e lista da coleção colada (BACKLOG).
-- **Próximo passo:** REV-T06 (branch `rev-t06-dynamic-skips-paratext`), app; skill `ui-task`, ler `docs/app/STATE.md`.
+- **REV-T06 (2026-12-13):** app. `buildReadingPlan` pula bloco com `role` (opção `includeParatext` só para alinhar palavras); `roleOp` em `library/corrections.ts` grava `set_role` (`paratext` ou `null`); `remapWordId` alinha com o paratexto e manda a palavra que saiu para a próxima lida. Tela "Corrigir texto": rótulo "Fora do Dinâmico" e botão "Tirar do Dinâmico" / "Ler no Dinâmico" (LACUNAS). Testes em `passages.test.ts` e `corrections.test.ts`.
+- Rebus extraído: o Dinâmico começa na p. 7 ("What is an open textbook?"); 667 de 38.314 palavras ficam fora. Tela conferida no navegador (tirar, devolver, Desfazer).
+- Livro já importado não ganha as marcas sem nova importação (BACKLOG P2). APK no Redmi: só com o ok do PO.
+- **Próximo passo:** REV-T07 (listas e diálogo, achado D), branch `rev-t07-lists-dialogue`.
 
 ## Bloqueios / ações do humano (PO) (só abertos; passo a passo na mensagem do report-to-po)
 - Nenhum.
@@ -44,8 +44,8 @@
 - Gate: `pnpm eval --ci` falha (exit 1) se piorar mais que 0,002 por documento; `--update-baseline` regrava; `--diff` compara.
 
 ## Log de sessões (mais recente em cima; só as 2 últimas; anteriores: archive/)
+- 2026-12-13 · **REV-T06 (app pula o paratexto)** · `passages.ts` pula bloco com `role`; "Corrigir texto" ganha "Fora do Dinâmico" e "Tirar do Dinâmico" / "Ler no Dinâmico" com Desfazer; Rebus começa na p. 7; checklist manual no Redmi.
 - 2026-12-13 · **REV-T05 (sumário, índice e elogios fora do Dinâmico)** · `paratext.ts` marca `toc`, `index`, `figure_list` e `promo` pela seção aberta por título; Rebus `paratext_recall` 1,00 e `dynamic_noise` 0,0217; falso positivo 0; baseline regravado; ADR-125.
-- 2026-12-13 · **REV-T04 (créditos fora do Dinâmico)** · `credits.ts` marca créditos, copyright, licença, ISBN, afiliação e folha de rosto com `role: credits`; créditos do gabarito 17/19; falso positivo 0; baseline regravado; ADR-124.
-- Sessões anteriores: 2026-12-13 REV-T03 em `archive/STATE-log-2026-12-13-revt03.md`; 2026-12-13 REV-T02 em `archive/STATE-log-2026-12-13-revt02.md`; 2026-12-13 REV-T01 em `archive/STATE-log-2026-12-13-revt01.md`; 2026-12-13 REV-T00 em `archive/STATE-log-2026-12-13-revt00.md`; 2026-11-30 guarda de e-mail em `archive/STATE-log-2026-11-30-email-guard.md`; PUB-05 em `archive/STATE-log-2026-11-13-pub05.md`; PUB-04 em `archive/STATE-log-2026-11-13-pub04.md`; PUB-03 em `archive/STATE-log-2026-11-13-pub03.md`; PUB-02 em `archive/STATE-log-2026-11-13-pub02.md`; 2026-11-12 SEG-T05 (`archive/STATE-log-2026-11-12-segt05.md`), 2026-11-11 SEG-T04 (PR #110, ADR-107), `archive/STATE-log-2026-11-11-segt03.md`, `archive/STATE-log-2026-11-11-segt02.md`, `archive/STATE-log-2026-11-11-corpus-vendored.md`, `archive/STATE-log-2026-11-11-e10t04.md`, `archive/STATE-full-2026-10-10.md`, `archive/STATE-log-2026-10-12.md`, `archive/STATE-log-2026-10-14.md`, `archive/STATE-log-2026-10-17.md`, `archive/STATE-log-2026-10-19.md`, `archive/STATE-log-2026-10-20.md`, `archive/STATE-handoff-2026-10-22.md`, `archive/STATE-log-2026-10-27-e8t03.md`, `archive/STATE-log-2026-10-28-e8t02.md`, `archive/STATE-log-2026-10-28-e8t03-fatia3.md`, `archive/STATE-log-2026-11-02-e9t04.md`.
+- Sessões anteriores: 2026-12-13 REV-T04 em `archive/STATE-log-2026-12-13-revt04.md`; 2026-12-13 REV-T03 em `archive/STATE-log-2026-12-13-revt03.md`; 2026-12-13 REV-T02 em `archive/STATE-log-2026-12-13-revt02.md`; 2026-12-13 REV-T01 em `archive/STATE-log-2026-12-13-revt01.md`; 2026-12-13 REV-T00 em `archive/STATE-log-2026-12-13-revt00.md`; 2026-11-30 guarda de e-mail em `archive/STATE-log-2026-11-30-email-guard.md`; PUB-05 em `archive/STATE-log-2026-11-13-pub05.md`; PUB-04 em `archive/STATE-log-2026-11-13-pub04.md`; PUB-03 em `archive/STATE-log-2026-11-13-pub03.md`; PUB-02 em `archive/STATE-log-2026-11-13-pub02.md`; 2026-11-12 SEG-T05 (`archive/STATE-log-2026-11-12-segt05.md`), 2026-11-11 SEG-T04 (PR #110, ADR-107), `archive/STATE-log-2026-11-11-segt03.md`, `archive/STATE-log-2026-11-11-segt02.md`, `archive/STATE-log-2026-11-11-corpus-vendored.md`, `archive/STATE-log-2026-11-11-e10t04.md`, `archive/STATE-full-2026-10-10.md`, `archive/STATE-log-2026-10-12.md`, `archive/STATE-log-2026-10-14.md`, `archive/STATE-log-2026-10-17.md`, `archive/STATE-log-2026-10-19.md`, `archive/STATE-log-2026-10-20.md`, `archive/STATE-handoff-2026-10-22.md`, `archive/STATE-log-2026-10-27-e8t03.md`, `archive/STATE-log-2026-10-28-e8t02.md`, `archive/STATE-log-2026-10-28-e8t03-fatia3.md`, `archive/STATE-log-2026-11-02-e9t04.md`.
 
 Histórico completo: docs/extractor/archive/

@@ -159,4 +159,26 @@ describe("buildReadingPlan", () => {
     expect(texts(plan, plan.sentences)).toEqual(["Dr. Smith left.", "He was late."]);
     expect(() => buildReadingPlan(english, { pageWordBudget: 0 })).toThrow(RangeError);
   });
+
+  it("skips paratext: the reading starts at the book's first text and counts only it", () => {
+    const withParatext = book([
+      block("c1", "paragraph", "Copyright 2020. Todos os direitos reservados.", {
+        role: "credits",
+      }),
+      block("t1", "list_item", "Capítulo um ..... 5", { role: "toc" }),
+      ...sample.blocks,
+      block("i1", "list_item", "Silva, 3, 7", {
+        role: "index",
+        origin: { pageFrom: 2, pageTo: 2 },
+      }),
+    ]);
+    const plan = buildReadingPlan(withParatext);
+    const plain = buildReadingPlan(sample);
+    expect(plan.words[0]?.text).toBe("Capítulo");
+    expect(plan.words.map((w) => w.id)).toEqual(plain.words.map((w) => w.id));
+    expect(plan.pages.at(-1)?.endWord).toBe(plain.words.length);
+    const all = buildReadingPlan(withParatext, { includeParatext: true });
+    expect(all.words[0]?.blockId).toBe("c1");
+    expect(all.words.at(-1)?.blockId).toBe("i1");
+  });
 });

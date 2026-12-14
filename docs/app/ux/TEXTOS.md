@@ -271,6 +271,9 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `fix.split` | Separar | Split |
 | `fix.toHeading` | Marcar como título | Mark as heading |
 | `fix.toParagraph` | Marcar como parágrafo | Mark as paragraph |
+| `fix.outOfDynamic` | Fora do Dinâmico | Not in Dynamic |
+| `fix.toOutOfDynamic` | Tirar do Dinâmico | Leave out of Dynamic |
+| `fix.toDynamic` | Ler no Dinâmico | Read in Dynamic |
 | `fix.original` | Ver original | View original |
 | `fix.split.title` | Separar parágrafo | Split paragraph |
 | `fix.split.body` | Toque na palavra que começa o novo parágrafo. | Tap the word that starts the new paragraph. |

@@ -2595,6 +2595,24 @@ dialog.dyn-settings {
   font-weight: 600;
 }
 
+.fix-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2);
+}
+
+/* "Fora do Dinâmico": secondary ink, so the row still reads as text of the book. */
+.fix-out {
+  color: var(--ink2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.fix-text-out {
+  color: var(--ink2);
+}
+
 .fix-text {
   display: -webkit-box;
   overflow: hidden;

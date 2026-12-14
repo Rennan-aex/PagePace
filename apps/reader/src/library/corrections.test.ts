@@ -10,6 +10,7 @@ import {
   MARKED_HEADING_LEVEL,
   mergeOps,
   remapWordId,
+  roleOp,
   splitOp,
   splitPoints,
   undoLast,
@@ -147,5 +148,50 @@ describe("text corrections (M3-T05)", () => {
     expect(buildReadingPlan(after).words.find((item) => item.id === moved)?.text).toBe("seguinte.");
     expect(remapWordId(before, after, null)).toBeNull();
     expect(remapWordId(before, after, "gone:0")).toBe("gone:0");
+  });
+
+  it("takes a passage out of the dynamic reader and gives it back, with Desfazer", () => {
+    const out = roleOp(book, 2, false, stamp());
+    expect(out).toMatchObject({ op: "set_role", role: "paratext" });
+    const overlay = addCorrection(emptyOverlay(ID), out ? [out] : []);
+    // Saved as JSON in the library, replayed the same after the app is closed.
+    const stored = JSON.parse(JSON.stringify(overlay));
+    const taken = correctedBook(book, stored);
+    expect(taken.blocks[2]?.role).toBe("paratext");
+    expect(texts(taken)).toEqual(texts(book));
+    expect(buildReadingPlan(taken).words.some((word) => word.blockId === "b3")).toBe(false);
+    expect(roleOp(taken, 2, false, stamp())).toBeNull();
+
+    const back = roleOp(taken, 2, true, stamp());
+    expect(back).toMatchObject({ op: "set_role", role: null });
+    const twice = addCorrection(overlay, back ? [back] : []);
+    expect(correctedBook(book, twice).blocks[2]?.role).toBeUndefined();
+    expect(correctionCount(twice)).toBe(2);
+    expect(correctedBook(book, undoLast(twice)).blocks[2]?.role).toBe("paratext");
+    expect(correctedBook(book, undoLast(undoLast(twice)))).toEqual(book);
+  });
+
+  it("gives back a passage the extraction marked as paratext", () => {
+    const marked: Book = {
+      ...book,
+      blocks: [{ ...(book.blocks[0] as Block), role: "credits" }, ...book.blocks.slice(1)],
+    };
+    expect(buildReadingPlan(marked).words[0]?.blockId).toBe("b2");
+    const op = roleOp(marked, 0, true, stamp());
+    const back = correctedBook(marked, addCorrection(emptyOverlay(ID), op ? [op] : []));
+    expect(buildReadingPlan(back).words[0]?.blockId).toBe("b1");
+  });
+
+  it("moves the saved word to the next word still read when its passage leaves the reading", () => {
+    const op = roleOp(book, 2, false, stamp());
+    const after = correctedBook(book, addCorrection(emptyOverlay(ID), op ? [op] : []));
+    const word = buildReadingPlan(book).words.find((item) => item.text === "Outro");
+    const moved = remapWordId(book, after, word?.id ?? null);
+    expect(buildReadingPlan(after).words.find((item) => item.id === moved)?.text).toBe("Fim");
+    // The last passage leaves: the word goes back to the last one still read.
+    const last = roleOp(book, 3, false, stamp());
+    const end = correctedBook(book, addCorrection(emptyOverlay(ID), last ? [last] : []));
+    const final = buildReadingPlan(book).words.at(-1);
+    expect(remapWordId(book, end, final?.id ?? null)).toBe(buildReadingPlan(end).words.at(-1)?.id);
   });
 });

@@ -1,9 +1,10 @@
 # STATE: app
 
 - **Fase atual:** M3. M3-T06 concluída na branch `m3-t06-concurrent-extraction` (A-093); com ela, todas as tarefas do M3.
-- **Próxima tarefa:** a trilha REV do extrator (ADR-119). A REV-T00 (análise e plano) está feita e aprovada pelo PO; a REV-T06 mexe no app (o Dinâmico pula o paratexto e "Corrigir texto" tira/devolve um trecho). Depois, o M4. O checklist manual do M2 segue com o PO.
+- **Próxima tarefa:** a trilha REV do extrator (ADR-119), agora na REV-T07. A REV-T06 (app) está feita: o Dinâmico pula o paratexto e "Corrigir texto" tira/devolve um trecho. Depois, o M4. O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **REV-T06:** `reading/passages.ts` pula bloco com `role` (contagem e progresso também); `library/corrections.ts` ganha `roleOp` (`set_role`) e `remapWordId` que alinha com o paratexto; tela "Corrigir texto" com "Fora do Dinâmico" e "Tirar do Dinâmico" / "Ler no Dinâmico" (LACUNAS). Conferida no navegador com o Rebus extraído.
 - **M3-T06:** medição no Redmi em instalação separada (`.m3t06`, já removida): rolagem sem travadas com ou sem extração; simultâneo reprovou (135/1.913 ms/página, 398/555 MB) e a extração agora só roda com a biblioteca visível (`library/foreground-work.ts`, 4 testes). Números em `spikes/M3-T06-concorrencia.md`; scripts em `apps/reader/scripts/concurrency/`. O PO trocou o teto de 300 MB por limite por parte (A-094); encerrar o `:pdf` ao fechar está no BACKLOG (P1).
 - **M3-T05:** "Corrigir texto" no ⋮ do livro (`library/corrections-view.ts`): juntar, separar, marcar título/parágrafo, Desfazer e Ver original. Ops em `library/corrections.ts` (espaço na emenda, título nível 2, palavra do Dinâmico remapeada); `Overlay` na coluna `overlay` (migração 7). `reading-flow.ts` aplica as correções em todo `Book` do Dinâmico (`readDynamic` no card). Testes em `corrections.test.ts` e `storage.test.ts`; tela conferida no navegador; APK instalado no Redmi sem tocar na tela. Ajustes do PO (branch `m3-t05-fix-review`): trecho aberto mostra o texto inteiro; Ver original manda as caixas do bloco (`passage`), o leitor centraliza e desenha o sublinhado linha por linha, sem piscar (Android 15+; a última linha curta é achada por `PdfMarks.selectToLastLine`) enquanto aquela abertura durar (`PdfMarks.passageLines`); `PdfViewerTest` passa no Redmi.
 - **M3-T04:** aba Notas (`notes/notes-view.ts`), Destaques do livro (`highlights-view.ts`, pelo ⋮ do livro), diálogo da nota com Excluir e Desfazer (`annotation-dialog.ts`, `toast` em `ui.ts`), `reading-flow.ts` liga biblioteca, leitor e Dinâmico. Leitor Kotlin: balão do trecho, ⋮ (Dinâmico daqui, Destaques), excluir com Desfazer 5 s, editar nota, posição salva (`pdfPosition`, migração 6) e "Ir para o trecho" centraliza e pisca. Dinâmico do trecho: `reading/selection.ts`, contagem nos Ajustes. `PdfViewerTest` passa no Redmi. Falta o PO conferir `tests/manual/m3-t04-notes-checklist.md`.
@@ -22,8 +23,11 @@
 - Conferir notas, balão e troca de modo da M3-T04 no Redmi (`tests/manual/m3-t04-notes-checklist.md`).
 - Conferir as correções do texto da M3-T05 no Redmi (`tests/manual/m3-t05-corrections-checklist.md`).
 - Conferir a leitura logo depois de importar (`tests/manual/m3-t06-concurrent-extraction-checklist.md`).
+- Conferir o Dinâmico sem paratexto da REV-T06 (`tests/manual/rev-t06-dynamic-paratext-checklist.md`).
 
 ## Log
+
+- **2026-12-13 · REV-T06 Dinâmico sem paratexto.** O Dinâmico pula créditos, sumário, índice e elogios marcados pelo extrator; em "Corrigir texto" o usuário tira ou devolve um trecho, com Desfazer.
 
 - **2026-12-13 · M3-T06 Rolagem com extração.** Medido no Redmi: a rolagem do PDF fica lisa, mas a extração fica 4–5× mais lenta e passa de 300 MB; agora ela espera o PDF fechar (A-093).
   Testes automáticos e 24 rodadas no Redmi. Próximo passo: trilha REV (REV-T00).

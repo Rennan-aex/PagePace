@@ -1,7 +1,7 @@
 // M2-T01: map the Book text to navigable words and to the three passage kinds
 // of the dynamic reader (sentence, paragraph, PagePace page). Pure and
 // deterministic: the same Book and options always give the same plan.
-import type { Block, BlockKind, Book, Run } from "@pagepace/schema";
+import { type Block, type BlockKind, type Book, isOutOfDynamic, type Run } from "@pagepace/schema";
 import { type SegmentLang, splitSentences, splitWords } from "@pagepace/segmenter";
 
 export type PassageKind = "sentence" | "paragraph" | "page";
@@ -17,6 +17,11 @@ export interface PassageOptions {
   /** Words a PagePace page aims for. Positive integer. */
   pageWordBudget?: number;
   pageBreak?: PageBreak;
+  /**
+   * Also read the blocks marked as paratext (`role`, ADR-122). Only to line up the words of
+   * two versions of a book; the dynamic reader always skips them (REV-T06).
+   */
+  includeParatext?: boolean;
 }
 
 export const DEFAULT_PAGE_WORD_BUDGET = 250;
@@ -129,8 +134,10 @@ interface BlockWords {
   sentences: Array<[number, number]>;
 }
 
-function wordsOfBlock(block: Block, lang: SegmentLang): BlockWords | null {
+function wordsOfBlock(block: Block, lang: SegmentLang, paratext: boolean): BlockWords | null {
   if (SKIPPED_BLOCK_KINDS.has(block.kind)) return null;
+  // Credits, printed contents, index and what the user took out: not the book's text.
+  if (!paratext && isOutOfDynamic(block)) return null;
   const clean = cleanBlockText(block);
   const tokens = splitWords(clean.text);
   if (tokens.length === 0) return null;
@@ -203,7 +210,7 @@ export function buildReadingPlan(book: Book, options: PassageOptions = {}): Read
   const sentences: Passage[] = [];
   const paragraphs: Passage[] = [];
   for (const block of book.blocks) {
-    const result = wordsOfBlock(block, lang);
+    const result = wordsOfBlock(block, lang, options.includeParatext === true);
     if (result === null) continue;
     const base = words.length;
     words.push(...result.words);
