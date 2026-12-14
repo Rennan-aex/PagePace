@@ -72,6 +72,14 @@ import { documentStats } from "./stats";
  * carry `side: true` and `buildBook` marks the blocks with
  * `flags: ["sidebar"]`.
  *
+ * Seams (REV-T11): a PDF page that carries two book pages (the n1-pt-curinga
+ * text layer) prints the folio of the first one in the middle of the flow.
+ * The repeated pass removes it and reports its baseline as a seam; across a
+ * seam the blank lines and the short last line of the book page say nothing,
+ * and the page-join signals decide instead — the paragraph goes on when the
+ * line above stops mid-sentence and the line below starts flush, in the same
+ * size, without a bullet or a speech dash.
+ *
  * Known limits: paragraphs never cross a page (the layout decides where the
  * text resumes) and never cross a **column break** either (a paragraph split
  * by the gutter stays two blocks — joining them needs the E3-T04 signals

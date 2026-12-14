@@ -64,7 +64,8 @@
 - **Objetivo:** spike primeiro: dá para trocar "à" por "fi"/"fl" dentro da palavra com o léxico e a assinatura da ADR-084 sem estragar palavras com "à" de verdade? Se sim, heurística; se não, só o aviso mais claro no app.
 - **Aceite:** relatório do spike; se implementado, 0 trocas restantes no Sofia pt e nenhuma palavra correta alterada nos outros 16 PDFs.
 
-### REV-T11 · Citações e quebras de parágrafo (achados H, I, K) · `todo`
+### REV-T11 · Citações e quebras de parágrafo (achados H, I, K) · `done` (2026-12-14, ADR-130)
+- **Feito:** Rebus p25–26 com uma citação só; fólio no meio da página não parte o parágrafo (Curinga pt 178 → 47 blocos em minúscula); citação em letra menor com recuo raso. K não se reproduz (o extrator grava "Über" certo).
 - **Objetivo:** citação longa que vira a página fica um bloco só; quebra falsa no meio da página em camada de OCR; caractere perdido (U+FFFD) em nome alemão.
 - **Aceite:** Rebus p25–26 com uma citação só; contagem de blocos que começam em minúscula no romance pt cai pela metade; sem piora.
 

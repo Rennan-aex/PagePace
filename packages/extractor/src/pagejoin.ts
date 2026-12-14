@@ -43,6 +43,14 @@ import { lineText } from "./spaces";
  * the notes follow the joined paragraph in the flow (a page head in note
  * type still continues the note above it).
  *
+ * REV-T11: a quote that runs across the page break keeps its recuo on the
+ * next page, so the head's indent alone does not end it. When every line of
+ * the paragraph's foot sits inset from its page margin, the head sits at the
+ * same inset (`PAGE_JOIN_QUOTE_INSET_TOLERANCE`) and the foot reads as a
+ * quote (two or more inset lines, or one set smaller than the body,
+ * `PAGE_JOIN_QUOTE_FONT_FACTOR`), the head continues the quote (Rebus
+ * p25–26).
+ *
  * Known limits: one boundary is judged at a time (a paragraph can only
  * continue from the last page it occupies), a hyphen site across pages is
  * not scored by the eval's `hyphen_join_acc` (that metric walks the

@@ -67,6 +67,10 @@ import { normalizeForReader } from "./unicode";
  * distance and the shared baseline are the proof the one-line guard of the
  * other passes lacks.
  *
+ * A removed line with text above and below it on its page (a flow folio)
+ * leaves its baseline in `seams` (REV-T11), so the paragraph layer can read
+ * the gap it leaves like a page break instead of a paragraph break.
+ *
  * Known limits: only the first and the last line of a page are edge
  * candidates, and only isolated numbered lines are flow candidates, so a
  * repeated line that is neither is never found; the digit-at-the-foot rule

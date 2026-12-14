@@ -44,6 +44,12 @@ import type { JoinedParagraph } from "./pagejoin";
  * abstract itself) is the body of that entry, however indented the journal
  * sets it.
  *
+ * REV-T11: a block of two or more lines set smaller than the body needs only
+ * the shallow recuo `QUOTE_SMALL_FACE_MIN_INDENT_EM` (the Rebus quotes: 9.9
+ * on an 11 body, 1 em in); a body-size block keeps the full gate. And a
+ * quote that runs across a page break is never an epigraph — an epigraph
+ * is the short display of a chapter opening, not a quotation of the text.
+ *
  * Priority in `buildBook`: a footnote or a heading never becomes a quote —
  * the size gates of those passes are complementary (a note is smaller than
  * `FOOTNOTE_MAX_SIZE_FACTOR`, a heading is flush left and not

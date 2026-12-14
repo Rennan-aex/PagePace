@@ -451,7 +451,11 @@ describe("groupParagraphs: seams of a mid-page folio (REV-T11)", () => {
   // first one between them (taken out by the repeated pass), blank lines
   // around it and a short last line above it.
   const SEAM = 160;
-  const around = (lastAbove: string, firstBelow: string, belowExtra = FULL) => [
+  const around = (
+    lastAbove: string,
+    firstBelow: string,
+    belowExtra: Partial<RawTextItem> = FULL,
+  ) => [
     ...line("one", 100, FULL),
     ...line("two", 115, FULL),
     ...line(lastAbove, 130, { width: 200 }),
