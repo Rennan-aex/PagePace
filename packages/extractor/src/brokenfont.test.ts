@@ -9,6 +9,8 @@ import {
   brokenFontText,
   internalAccentSwaps,
   isSuspectCodePoint,
+  ligatureSwapPositions,
+  repairLigatureSwaps,
 } from "./brokenfont";
 
 const FFFD = String.fromCharCode(0xfffd);
@@ -179,5 +181,50 @@ describe("brokenFontText", () => {
 
   it("stays false on ordinary text", () => {
     expect(brokenFontText("O coração não sabe de nada — the heart knows. αβγ")).toBe(false);
+  });
+});
+
+describe("repairLigatureSwaps (REV-T10, ADR-129)", () => {
+  it("turns every à of a word back into fi, wherever it sits", () => {
+    expect(repairLigatureSwaps("Soàa ànal signiàca àlosoàa")).toBe(
+      "Sofia final significa filosofia",
+    );
+  });
+
+  it("keeps the crase words of Portuguese", () => {
+    expect(repairLigatureSwaps("à mesa, às vezes, àquele, àquelas e àquilo")).toBe(
+      "à mesa, às vezes, àquele, àquelas e àquilo",
+    );
+    expect(repairLigatureSwaps("Às vezes À noite")).toBe("Às vezes À noite");
+  });
+
+  it("reads a crase look-alike outside the list as the swap", () => {
+    expect(repairLigatureSwaps("àquei e àquem")).toBe("fiquei e fiquem");
+  });
+
+  it("turns á before a vowel into fl", () => {
+    expect(repairLigatureSwaps("áoresta reáexão ináuência conáito áagrar áuir")).toBe(
+      "floresta reflexão influência conflito flagrar fluir",
+    );
+  });
+
+  it("keeps á before a consonant, at the end of a word and in the real á+vowel words", () => {
+    const real = "já está lá fábrica náusea náutico áudio áureo cáustico Cláudia";
+    expect(repairLigatureSwaps(real)).toBe(real);
+  });
+
+  it("is the identity on text without à or á", () => {
+    expect(repairLigatureSwaps("A clean paragraph, à la carte.")).toBe(
+      "A clean paragraph, à la carte.",
+    );
+  });
+});
+
+describe("ligatureSwapPositions (REV-T10)", () => {
+  it("maps each swapped index to its ligature", () => {
+    expect([...ligatureSwapPositions("Soàa reáexo à")]).toEqual([
+      [2, "fi"],
+      [7, "fl"],
+    ]);
   });
 });

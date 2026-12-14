@@ -59,7 +59,8 @@
 - **Objetivo:** título de várias linhas vira um título só; corpo de texto em camada de OCR não vira título; mesma seção, mesmo tipo no livro inteiro.
 - **Aceite:** `heading_f1` das páginas reais sobe; títulos do Lost World caem de 559 para perto do número de capítulos; SciELO Livros p1–2 com um título por linha lógica.
 
-### REV-T10 · Fonte com letra trocada (achado G) · `todo`
+### REV-T10 · Fonte com letra trocada (achado G) · `done` (2026-12-14, ADR-129)
+- **Feito:** spike S10 disse que dá; no livro com a assinatura da ADR-084, "à" fora da crase vira "fi" e "á" antes de vogal vira "fl". Sofia pt com 0 trocas; outros 16 PDFs iguais.
 - **Objetivo:** spike primeiro: dá para trocar "à" por "fi"/"fl" dentro da palavra com o léxico e a assinatura da ADR-084 sem estragar palavras com "à" de verdade? Se sim, heurística; se não, só o aviso mais claro no app.
 - **Aceite:** relatório do spike; se implementado, 0 trocas restantes no Sofia pt e nenhuma palavra correta alterada nos outros 16 PDFs.
 

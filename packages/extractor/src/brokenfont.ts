@@ -126,3 +126,99 @@ export function brokenFontText(text: string): boolean {
     brokenFontSignal(text).broken || internalAccentSwaps(text) >= BROKEN_FONT_MIN_INTERNAL_ACCENTS
   );
 }
+
+/**
+ * Repair of the fi/fl ligature swap (REV-T10, ADR-129).
+ *
+ * The same Calibre map that ADR-084 detects is regular enough to undo: the
+ * "fi" ligature always comes out as "à" and the "fl" ligature as "á". In a
+ * document whose signature fired (`documentHasLigatureSwap`), every word
+ * holding "à" reads it as "fi" unless the word is a Portuguese crase
+ * (`à`, `às`, `àquele(s)`, `àquela(s)`, `àquilo`), and an "á" right before a
+ * vowel reads as "fl" — Portuguese and English put "fl" before a vowel, and
+ * the real "á" + vowel is limited to the "áud/áur/áus" family (áudio, áureo,
+ * náusea, Cláudia, cáustico) and "náut" (náutico), which stay. Outside such
+ * a document nothing changes: the gate is what keeps Italian ("università"),
+ * Catalan or a typing slip ("atràs") untouched.
+ *
+ * Known limits: an "á" + vowel name outside that family (Spanish or Italian
+ * names) would turn into "fl" inside a swapped document; "fl" before a
+ * consonant does not exist in pt/en, so it is not looked for.
+ */
+
+/** Ligature each swapped letter stands for. */
+export type Ligature = "fi" | "fl";
+
+const CRASE_WORD = /^(?:às?|àquel[ae]s?|àquilo)$/u;
+const WORD = /\p{L}+/gu;
+const VOWEL_AFTER_FL = /[aeiouáéíóúâêôãõ]/u;
+/** Real Portuguese "á" + vowel: áudio, áureo, náusea, Cláudia, cáustico. */
+const REAL_ACUTE_VOWEL = /^u[dsr]/u;
+
+/**
+ * True when some page of `pageTexts` carries the ADR-084 signature (at least
+ * `BROKEN_FONT_MIN_INTERNAL_ACCENTS` internal "à") — the gate of the repair.
+ */
+export function documentHasLigatureSwap(pageTexts: Iterable<string>): boolean {
+  for (const text of pageTexts) {
+    if (internalAccentSwaps(text) >= BROKEN_FONT_MIN_INTERNAL_ACCENTS) return true;
+  }
+  return false;
+}
+
+/**
+ * Indexes (UTF-16) of `text` whose letter is a swapped ligature, each with
+ * the ligature it stands for. The caller decides whether the document is
+ * swapped; this function only reads the word shapes.
+ */
+export function ligatureSwapPositions(text: string): Map<number, Ligature> {
+  const positions = new Map<number, Ligature>();
+  for (const match of text.matchAll(WORD)) {
+    const word = match[0];
+    const start = match.index ?? 0;
+    const lower = word.toLowerCase();
+    if (word.includes("à") && !CRASE_WORD.test(lower)) {
+      for (let i = word.indexOf("à"); i >= 0; i = word.indexOf("à", i + 1)) {
+        positions.set(start + i, "fi");
+      }
+    }
+    for (let i = word.indexOf("á"); i >= 0; i = word.indexOf("á", i + 1)) {
+      const rest = lower.slice(i + 1);
+      if (!VOWEL_AFTER_FL.test(rest.charAt(0))) continue;
+      if (REAL_ACUTE_VOWEL.test(rest)) continue;
+      if (rest.startsWith("ut") && lower.charAt(i - 1) === "n") continue;
+      positions.set(start + i, "fl");
+    }
+  }
+  return positions;
+}
+
+/** `text` with every swapped ligature written back (see `ligatureSwapPositions`). */
+export function repairLigatureSwaps(text: string): string {
+  const positions = ligatureSwapPositions(text);
+  if (positions.size === 0) return text;
+  let repaired = "";
+  for (let i = 0; i < text.length; i++) {
+    repaired += positions.get(i) ?? text.charAt(i);
+  }
+  return repaired;
+}
+
+/**
+ * `runs` with every swapped ligature written back, read over their joined
+ * text so a word split by a style change ("re" italic + "áexo") still
+ * repairs. Each run keeps its style; only its text grows.
+ */
+export function repairRunLigatureSwaps<T extends { text: string }>(runs: readonly T[]): T[] {
+  const positions = ligatureSwapPositions(runs.map((run) => run.text).join(""));
+  if (positions.size === 0) return [...runs];
+  let offset = 0;
+  return runs.map((run) => {
+    let text = "";
+    for (let i = 0; i < run.text.length; i++) {
+      text += positions.get(offset + i) ?? run.text.charAt(i);
+    }
+    offset += run.text.length;
+    return text === run.text ? run : { ...run, text };
+  });
+}
