@@ -9,6 +9,7 @@ import {
   repairRunLigatureSwaps,
 } from "./brokenfont";
 import { type CaptionDecision, detectCaptions, UNCERTAIN_CAPTION_FLAG } from "./captions";
+import { resolveBlockKind } from "./blockkind";
 import { claimsByLine, splitParagraphsAtClaims } from "./claims";
 import { BOOK_BLOCK_CONFIDENCE, blockConfidence, OCR_TEXT_LAYER_CONFIDENCE } from "./confidence";
 import { creditsBlocks } from "./credits";
@@ -873,43 +874,39 @@ export function* buildBlockChunks(analysis: BookAnalysis): Generator<BlockChunk>
     // The confidence is not reduced: the claim is structural, not doubt.
     const side = paragraph.lines.length > 0 && paragraph.lines.every((line) => line.side === true);
     if (side && !marginRef) flags.push(SIDEBAR_FLAG);
-    // E5-T06: the section title is the evidence, so a reference outranks
-    // every other kind — including the note of the page foot (a numbered
-    // entry set smaller reads as a footnote to E5-T01).
-    const reference = !marginRef && references[index]?.reference === true;
+    // REV-T12: the kind precedence (margin_ref > reference > footnote >
+    // heading > caption > marked list > quote > indent list > paragraph) is
+    // the table of `resolveBlockKind`; the flags below follow the votes that
+    // survived it.
+    const endnote = endnotes[index]?.endnote === true;
+    const quoteDecision = quotes[index];
+    const listDecision = lists[index];
+    const decision = headings[index];
+    const resolved = resolveBlockKind({
+      marginRef,
+      reference: references[index]?.reference === true,
+      // E5-T03: a paragraph of the endnote section is a note like any other.
+      note: footnotes[index]?.footnote === true || endnote,
+      heading: decision?.heading === true,
+      caption: captions[index]?.caption === true,
+      markedList: listDecision?.marked === true,
+      indentList: listDecision?.list === true,
+      quote: quoteDecision?.quote === true,
+      quoteKind: quoteDecision?.kind,
+    });
+    const { reference, heading, indentList } = resolved;
     if (footnotes[index]?.uncertain === true && !reference && !marginRef) {
       flags.push(UNCERTAIN_FOOTNOTE_FLAG);
     }
-    const endnote = endnotes[index]?.endnote === true;
-    // E5-T03: a paragraph of the endnote section is a note like any other —
-    // the section is what the layout could not say (body size, mid page).
-    const footnote = !reference && !marginRef && (footnotes[index]?.footnote === true || endnote);
-    const decision = headings[index];
-    // A note and a heading can not be the same paragraph (the size gates are
-    // complementary), but the kind of the note wins if they ever disagree.
-    const heading = !footnote && !marginRef && decision?.heading === true;
-    // E5-T04: a quote never wins over a note or a title — the gates are
-    // complementary (indented vs flush left, mid page vs foot region).
-    const quote = !footnote && !heading && !reference && !marginRef ? quotes[index] : undefined;
-    const quoteKind = quote?.quote === true ? quote.kind : undefined;
-    if (quote?.quote === true && quote.uncertain === true) {
+    if (resolved.quote && quoteDecision?.uncertain === true) {
       flags.push(UNCERTAIN_QUOTE_FLAG);
     }
-    // E5-T05: the printed label of a figure or a table outranks quotes and
-    // lists (a caption may sit indented under its figure); a marked item
-    // outranks a quote (a bullet inside an indented quote is still an
-    // item); an indent-only item never claims a quote's indent.
-    const caption = !footnote && !heading && !reference && !marginRef ? captions[index] : undefined;
-    const list = !footnote && !heading && !reference && !marginRef ? lists[index] : undefined;
-    const isCaption = caption?.caption === true;
-    const markedList = list?.marked === true;
-    const indentList = !isCaption && !markedList && list?.list === true;
-    if (isCaption && caption?.uncertain === true) {
+    if (resolved.caption && captions[index]?.uncertain === true) {
       flags.push(UNCERTAIN_CAPTION_FLAG);
     }
     // REV-T11: the doubt of an indent-only item goes with the item — a
     // quote that takes the same indent does not carry it.
-    if (indentList && quoteKind === undefined && list?.uncertain === true) {
+    if (indentList && resolved.quoteKind === undefined && listDecision?.uncertain === true) {
       flags.push(UNCERTAIN_LIST_FLAG);
     }
     // E9-T03: an OCR document keeps its runs plain unless the visual
@@ -921,20 +918,8 @@ export function* buildBlockChunks(analysis: BookAnalysis): Generator<BlockChunk>
     const runs = ligatureSwap ? repairRunLigatureSwaps(plainRuns) : plainRuns;
     chunk.blocks.push({
       id: blockId(paragraph.pageFrom, ordinal, text),
-      kind: marginRef
-        ? "margin_ref"
-        : reference
-          ? "reference"
-          : footnote
-            ? "footnote"
-            : heading
-              ? "heading"
-              : isCaption
-                ? "caption"
-                : markedList
-                  ? "list_item"
-                  : (quoteKind ?? (indentList ? "list_item" : "paragraph")),
-      ...(heading ? { level: decision.level } : {}),
+      kind: resolved.kind,
+      ...(heading && decision !== undefined ? { level: decision.level } : {}),
       // E4-T05 (ADR-058): a heading never carries its title style as run
       // bold — `kind` + `level` already say it. Word-level bold below the
       // title-style share stays, as do italic/sup/sub.
