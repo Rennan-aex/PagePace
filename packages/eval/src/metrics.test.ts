@@ -197,6 +197,25 @@ describe("paraBoundaryF1", () => {
     expect(result.f1).toBe(1);
   });
 
+  it("does not shift later boundaries when an earlier block is merged (REV-T07)", () => {
+    // The golden keeps six short entries apart; the extraction merges them
+    // into one paragraph, whose inner spaces used to push every later
+    // boundary one character per merge, out of the window.
+    const entries = [
+      "Entry one 1",
+      "Entry two 2",
+      "Entry three 3",
+      "Entry four 4",
+      "Entry five 5",
+      "Entry six 6",
+    ];
+    const tail = ["Body paragraph one.", "Body paragraph two.", "Body paragraph three."];
+    const result = paraBoundaryF1([...entries, ...tail], [entries.join(" "), ...tail]);
+    expect(result.falseMerges).toBe(5);
+    expect(result.truePositives).toBe(3);
+    expect(result.falseCuts).toBe(0);
+  });
+
   it("forgives a boundary shifted by up to PARA_BOUNDARY_WINDOW characters", () => {
     expect(paraBoundaryF1(["0123456789", "x"], ["0123456789!!", "x"]).f1).toBe(1);
     const far = paraBoundaryF1(["0123456789", "x"], ["0123456789abcdefghij", "x"]);

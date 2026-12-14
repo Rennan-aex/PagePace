@@ -4,6 +4,7 @@ import { paragraphHyphenText } from "./hyphen";
 import { groupItemLines, type TextLine } from "./lines";
 import { stripRepeatedRegions } from "./repeated";
 import { splitSideRegions } from "./sidebars";
+import { lineText } from "./spaces";
 import { documentStats } from "./stats";
 
 /**
@@ -36,6 +37,21 @@ import { documentStats } from "./stats";
  * Signals are ORed; each one alone is enough. Measurements behind the
  * numbers (indent of 1,2–3 em and paragraph gaps of 25pt against a 15pt
  * leading in the corpus) live in ADR-041.
+ *
+ * Lists and dialogue (REV-T07, ADR-126) refine the signals:
+ *
+ * - a line that opens with a **bullet glyph** (`BULLET_LINE`) always starts a
+ *   paragraph — two items set one leading apart are two items, not one
+ *   block with two bullets;
+ * - on a justified page, a line that opens with a **dash and a space**
+ *   (`DASH_LINE`) after a short line starts a paragraph — the next speech
+ *   of a dialogue, or the next hyphen item — when that line runs to the
+ *   measure or ends a sentence. A dash after a full line is the speech tag
+ *   of the sentence that wraps there, and a short dash line with no stop is
+ *   the attribution of an epigraph; both stay;
+ * - the **hanging line** of an item — the paragraph's first line opens with
+ *   a list marker and the next line sits to its right, without a marker of
+ *   its own — continues the item instead of firing signal 1.
  *
  * Columns (E6-T02 + E6-T04): a page whose items project onto more than one
  * column (`detectColumns`, E6-T01) is read column by column — items split by
@@ -74,6 +90,14 @@ export const PARAGRAPH_EXTRA_SPACE_FACTOR = 1.5;
 export const PARAGRAPH_JUSTIFIED_MIN_SHARE = 0.5;
 /** Distance from the measure (as a fraction of the text width) below which a line is short. */
 export const PARAGRAPH_MEASURE_TOLERANCE = 0.02;
+/** A line that opens with a bullet glyph: always the start of a new item (REV-T07). */
+export const BULLET_LINE = /^[•‣◦▪]\s/;
+/** A line that opens with a dash and a space: a speech or a hyphen item (REV-T07). */
+export const DASH_LINE = /^[-–—]\s/;
+/** A sentence stop at the end of a line, before any closing quote or bracket. */
+const SENTENCE_END = /[.!?…]["'”’»)\]]*$/u;
+/** Same shapes as `LIST_MARKER` in `lists.ts`: the first line of an item whose wrapped lines hang. */
+const ITEM_OPENING = /^(?:[-–—•‣◦▪*·]|\(?\w{1,2}\)|\d{1,3}[.)])\s+/;
 
 interface PageMeasure {
   /** Left edge of the leftmost line of the page. */
@@ -110,17 +134,70 @@ function measureOf(lines: readonly TextLine[]): PageMeasure {
   };
 }
 
+/**
+ * Where the text of an item starts, right after its marker: the left edge of
+ * the first item past the marker glyph, or — when marker and text share one
+ * item — the marker's share of that item's width. `null` when the line does
+ * not open with a marker.
+ */
+function itemTextStart(first: TextLine): number | null {
+  const marker = ITEM_OPENING.exec(lineText(first.items))?.[0];
+  if (marker === undefined) return null;
+  let skipped = 0;
+  for (const entry of first.items) {
+    const trimmed = entry.text.replace(/^\s+/, "");
+    if (trimmed.length === 0) continue;
+    if (skipped >= marker.trim().length) return entry.x;
+    const remaining = marker.trim().length - skipped;
+    if (trimmed.length > remaining) {
+      const share =
+        (entry.text.length - trimmed.length + marker.length - skipped) / entry.text.length;
+      return entry.x + entry.width * Math.min(1, share);
+    }
+    skipped += trimmed.length;
+  }
+  return null;
+}
+
+/**
+ * Whether `next` is a wrapped line hanging under the item `first` opens
+ * (REV-T07): it has no marker of its own and sits where the item's text
+ * starts, within half an em — the recuo of a hanging list, not the deeper
+ * first-line indent of the next paragraph.
+ */
+function hangsUnder(first: TextLine, next: TextLine, nextText: string): boolean {
+  if (ITEM_OPENING.test(nextText)) return false;
+  const textStart = itemTextStart(first);
+  if (textStart === null || !(next.x > first.x)) return false;
+  return Math.abs(next.x - textStart) <= PARAGRAPH_INDENT_FACTOR * next.fontSize;
+}
+
 function startsParagraph(
+  first: TextLine,
   previous: TextLine,
   next: TextLine,
   measure: PageMeasure,
   typicalLeading: number,
 ): boolean {
-  if (next.x - previous.x > PARAGRAPH_INDENT_FACTOR * next.fontSize) return true;
+  const nextText = lineText(next.items);
+  if (BULLET_LINE.test(nextText)) return true;
+  if (
+    next.x - previous.x > PARAGRAPH_INDENT_FACTOR * next.fontSize &&
+    !hangsUnder(first, next, nextText)
+  ) {
+    return true;
+  }
   if (next.bottom - previous.bottom > PARAGRAPH_EXTRA_SPACE_FACTOR * typicalLeading) return true;
   if (!measure.justified) return false;
   const tolerance = PARAGRAPH_MEASURE_TOLERANCE * measure.width;
   const previousIsShort = previous.x + previous.width < measure.right - tolerance;
+  if (previousIsShort && DASH_LINE.test(nextText)) {
+    // A speech either wraps (runs to the measure) or ends its sentence; a
+    // short dash line that does neither is the attribution under an
+    // epigraph or a quote ("— An Author") and stays with it.
+    const nextRunsToMeasure = next.x + next.width >= measure.right - tolerance;
+    if (nextRunsToMeasure || SENTENCE_END.test(nextText.trimEnd())) return true;
+  }
   const nextIsFlush = next.x <= measure.left + PARAGRAPH_INDENT_FACTOR * next.fontSize;
   const nextIsFull = next.x + next.width >= measure.right - tolerance;
   return previousIsShort && nextIsFlush && nextIsFull;
@@ -133,8 +210,13 @@ export function groupParagraphs(lines: readonly TextLine[], typicalLeading: numb
   const paragraphs: TextLine[][] = [];
   let current: TextLine[] = [];
   for (const line of ordered) {
+    const first = current[0];
     const previous = current[current.length - 1];
-    if (previous !== undefined && startsParagraph(previous, line, measure, typicalLeading)) {
+    if (
+      first !== undefined &&
+      previous !== undefined &&
+      startsParagraph(first, previous, line, measure, typicalLeading)
+    ) {
       paragraphs.push(current);
       current = [];
     }

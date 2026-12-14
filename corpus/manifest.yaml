@@ -261,6 +261,19 @@ documents:
     golden: syn-n3-en-quotes.golden.json
     visibility: public
 
+  - id: syn-n1-pt-dialogo
+    level: N1
+    lang: pt
+    title: "A ida à padaria (synthetic)"
+    license: "Texto original escrito para este repositório, sem conteúdo de terceiros"
+    verified_on: "2026-12-13"
+    generated: true
+    pages: 2
+    sha256: "7666603d8d8cebee438299c9d5fb101ea278249291b4af2d70e482e4fb62d762"
+    features: [synthetic, dialogue]
+    golden: syn-n1-pt-dialogo.golden.json
+    visibility: public
+
 # Necessidades de cobertura (ver docs/extractor/CORPUS.md):
 #   N1: 2 pt, 2 en   N2: 2 en, 1 pt   N3: 3 pt, 3 en   N4: 1 pt, 2 en   N5: 2 mistos
 # Metas da E0-T01b (PO, 2026-10-04) — todas cumpridas com estes 4 PDFs (10,5 MB no total):

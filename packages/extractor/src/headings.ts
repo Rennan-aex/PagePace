@@ -254,8 +254,22 @@ function isNumbered(text: string): boolean {
   return HEADING_SECTION_NUMBERING.test(text) || HEADING_NUMBERING_WORD.test(text);
 }
 
-/** A block is centered when every line sits on the measure's centre. */
+/**
+ * A block is centered when every line sits on the measure's centre. A wide
+ * line of prose — wider than the short-line share and ending a sentence or
+ * opening a speech with a colon — is a paragraph whose first-line indent
+ * landed it near the centre by chance (REV-T07: once a dialogue is split
+ * into speeches, "Sofia se ergueu bem devagar do balanço e caminhou até
+ * ela." stands alone on its line), never a centered title.
+ */
 function isCentered(features: HeadingFeatures): boolean {
+  const text = features.text.trimEnd();
+  if (
+    features.widthShare > HEADING_SHORT_WIDTH_SHARE &&
+    (endsSentence(text) || text.endsWith(":"))
+  ) {
+    return false;
+  }
   return (
     features.widthShare <= HEADING_CENTER_WIDTH_SHARE &&
     features.offCenter <= HEADING_CENTER_TOLERANCE
@@ -265,10 +279,14 @@ function isCentered(features: HeadingFeatures): boolean {
 /**
  * Short line with extra space above and below (page edges count as space).
  * A line that finishes a sentence (`endsSentence`, the rule the cross-page
- * join already uses) is a one-line paragraph of body text, never a title.
+ * join already uses) is a one-line paragraph of body text, never a title;
+ * so is a line that ends in a colon, the lead-in of the list or quote that
+ * follows (REV-T07: Rebus p10, "The books currently in production for the
+ * series are:"). A bold or larger lead-in still has its own signal.
  */
 function isShortIsolated(features: HeadingFeatures): boolean {
   if (endsSentence(features.text)) return false;
+  if (features.text.trimEnd().endsWith(":")) return false;
   const isolated =
     (features.gapAbove === null || features.gapAbove >= HEADING_ISOLATION_FACTOR) &&
     (features.gapBelow === null || features.gapBelow >= HEADING_ISOLATION_FACTOR);

@@ -1295,6 +1295,116 @@ export const SYNTHETIC_SPECS: readonly SyntheticSpec[] = [
       },
     ],
   },
+  {
+    // REV-T07: dialogue set with the hyphen, the speech mark of many
+    // Portuguese books printed without the em dash. Every speech opens flush
+    // with "- " — two with a speech tag, one that wraps flush, short replies
+    // with neither — and must stay a paragraph, never a list_item. The real
+    // bullet list on page 2 sits in a recuo and keeps reading as a list.
+    id: "syn-n1-pt-dialogo",
+    level: "N1",
+    lang: "pt",
+    title: "A ida à padaria (synthetic)",
+    features: ["synthetic", "dialogue"],
+    pages: 2,
+    blocks: [
+      {
+        kind: "heading",
+        level: 1,
+        page: 1,
+        runs: [{ text: "A ida à padaria" }],
+      },
+      {
+        kind: "paragraph",
+        page: 1,
+        runs: [
+          {
+            text:
+              "A avó costurava perto da janela, onde a luz da tarde\n" +
+              "caía sobre a mesa e sobre o cesto de linhas. Fazia\n" +
+              "calor desde cedo, e a rua estava quieta como fica nos\n" +
+              "domingos, com as cadeiras ainda dentro das casas e os\n" +
+              "cachorros dormindo à sombra dos muros. O menino\n" +
+              "esperava na porta, com a mão no trinco, olhando ora\n" +
+              "para a avó, ora para a esquina onde ficava a padaria.",
+          },
+        ],
+      },
+      {
+        kind: "paragraph",
+        page: 1,
+        runs: [{ text: "- Você vai agora? - perguntou ela, sem levantar os olhos." }],
+      },
+      {
+        kind: "paragraph",
+        page: 1,
+        runs: [{ text: "- Vou." }],
+      },
+      {
+        kind: "paragraph",
+        page: 1,
+        runs: [
+          {
+            text:
+              "- Então traga dois pães e um litro de leite. E não\n" +
+              "esqueça o troco desta vez, que da última você voltou\n" +
+              "com uma moeda a menos e uma bala a mais.",
+          },
+        ],
+      },
+      {
+        kind: "paragraph",
+        page: 1,
+        runs: [{ text: "- Não esqueço - disse ele, e saiu correndo pela rua." }],
+      },
+      {
+        kind: "paragraph",
+        page: 1,
+        runs: [{ text: "- Devagar!" }],
+      },
+      {
+        kind: "paragraph",
+        page: 2,
+        runs: [
+          {
+            text:
+              "Na padaria, o padeiro anotava os pedidos num caderno\n" +
+              "de capa dura, com a letra miúda de quem aprendeu a\n" +
+              "escrever no balcão. Cada encomenda ganhava uma linha,\n" +
+              "e cada linha um risco quando a fornada saía. O menino\n" +
+              "gostava de ler o caderno enquanto esperava a vez, e\n" +
+              "naquele dia a lista do balcão dizia:",
+          },
+        ],
+      },
+      {
+        kind: "list_item",
+        page: 2,
+        indent: 12,
+        runs: [{ text: "- pão de milho para a escola;" }],
+      },
+      {
+        kind: "list_item",
+        page: 2,
+        indent: 12,
+        runs: [{ text: "- bolo de laranja para a festa da rua." }],
+      },
+      {
+        kind: "paragraph",
+        page: 2,
+        runs: [
+          {
+            text:
+              "O menino voltou com os pães, o leite e o troco certo,\n" +
+              "contado duas vezes no caminho. A avó conferiu as\n" +
+              "moedas na palma da mão, guardou-as no pote de vidro\n" +
+              "e voltou à costura sem dizer nada, mas o menino viu\n" +
+              "que ela sorria quando enfiou a linha na agulha.",
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 /** Looks one specification up by document id. */

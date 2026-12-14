@@ -3,20 +3,20 @@
   "tolerance": 0.002,
   "documents": {
     "n1-en-rebus-philosophy-mind": {
-      "block_kind_f1": 0.3027804778929217,
-      "confidence_calibration": 0.28790953365194843,
-      "dynamic_noise": 0.021739130434782608,
+      "block_kind_f1": 0.5273446130588988,
+      "confidence_calibration": 0.08436579639331415,
+      "dynamic_noise": 0,
       "footnote_link_acc": 0,
-      "header_footer_f1": 0.8333333333333333,
-      "heading_f1": 0.6206896551724138,
+      "header_footer_f1": 0.8275862068965517,
+      "heading_f1": 0.6857142857142857,
       "heading_level_acc": 0.3333333333333333,
       "hyphen_join_acc": 0,
-      "para_boundary_f1": 0.5428571428571428,
+      "para_boundary_f1": 0.8663967611336032,
       "paratext_false_positive": 0,
       "paratext_recall": 1,
-      "reading_order": 0.46341463414634143,
-      "style_f1": 0.4446922390722569,
-      "text_cer": 0.03626296735724499
+      "reading_order": 0.6811594202898551,
+      "style_f1": 0.4523809523809524,
+      "text_cer": 0.029122892743708773
     },
     "n2-en-arxiv-phobos": {
       "block_kind_f1": 0.2569444444444444,
@@ -27,7 +27,7 @@
       "heading_f1": 0.75,
       "heading_level_acc": 0,
       "hyphen_join_acc": 0.8823529411764706,
-      "para_boundary_f1": 0.2,
+      "para_boundary_f1": 0.16,
       "paratext_false_positive": 0,
       "paratext_recall": 1,
       "reading_order": 0.12903225806451613,
@@ -111,6 +111,22 @@
       "text_cer": 0
     },
     "syn-n1-pt-cabecalhos": {
+      "block_kind_f1": 1,
+      "confidence_calibration": 1,
+      "dynamic_noise": 0,
+      "footnote_link_acc": 1,
+      "header_footer_f1": 1,
+      "heading_f1": 1,
+      "heading_level_acc": 1,
+      "hyphen_join_acc": 1,
+      "para_boundary_f1": 1,
+      "paratext_false_positive": 0,
+      "paratext_recall": 1,
+      "reading_order": 1,
+      "style_f1": 1,
+      "text_cer": 0
+    },
+    "syn-n1-pt-dialogo": {
       "block_kind_f1": 1,
       "confidence_calibration": 1,
       "dynamic_noise": 0,

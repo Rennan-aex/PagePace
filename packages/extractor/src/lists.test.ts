@@ -8,7 +8,13 @@ import type { RawDocument, RawPage, RawTextItem } from "@pagepace/schema";
 import { describe, expect, it } from "vitest";
 import { buildBook } from "./book";
 import { pageMeasureOf } from "./headings";
-import { detectLists, LIST_MARKER, LIST_UNCERTAIN_CONFIDENCE, UNCERTAIN_LIST_FLAG } from "./lists";
+import {
+  DIALOGUE_BOOK_MIN_SIGNALS,
+  detectLists,
+  LIST_MARKER,
+  LIST_UNCERTAIN_CONFIDENCE,
+  UNCERTAIN_LIST_FLAG,
+} from "./lists";
 import { joinCrossPageParagraphs } from "./pagejoin";
 import { groupDocumentParagraphs } from "./paragraphs";
 import { documentStats } from "./stats";
@@ -270,5 +276,88 @@ describe("buildBook with lists (E5-T05)", () => {
     expect(dialogue?.kind).toBe("paragraph");
     expect(book.blocks.some((block) => block.kind === "list_item")).toBe(false);
     expect(book.blocks.some((block) => block.kind === "blockquote")).toBe(false);
+  });
+});
+
+describe("detectLists: the hyphen of dialogue (REV-T07)", () => {
+  /** One block per entry, 30pt apart (a paragraph gap), from `baseline` down. */
+  function blocks(entries: readonly (readonly string[])[], baseline: number, x = MARGIN) {
+    let y = baseline;
+    const items: RawTextItem[] = [];
+    for (const entry of entries) {
+      items.push(...lines(entry, y, { x }));
+      y += entry.length * 15 + 15;
+    }
+    return { items, next: y };
+  }
+
+  it("reads a flush hyphen line with a speech tag as dialogue", () => {
+    const speech = blocks([["- Você está louco - limitei-me a dizer."]], 170);
+    const decisions = decisionsOf([page([...bodyAt(100), ...speech.items, ...bodyAt(250)])]);
+    expect(decisions.every((decision) => !decision.list)).toBe(true);
+  });
+
+  it("reads a flush hyphen speech that wraps flush as dialogue", () => {
+    const speech = blocks(
+      [["- Então traga dois pães e um litro de", "leite, e não esqueça o troco."]],
+      170,
+    );
+    const decisions = decisionsOf([page([...bodyAt(100), ...speech.items, ...bodyAt(250)])]);
+    expect(decisions.every((decision) => !decision.list)).toBe(true);
+  });
+
+  it("keeps a lone flush hyphen entry with no dialogue signal as a list item", () => {
+    const decisions = decisionsOf([pageWithItem(["- item here"])]);
+    expect(decisions.filter((decision) => decision.list)).toHaveLength(1);
+  });
+
+  /** A page of `speeches` (one line each) after body text, then body text again. */
+  function dialoguePage(speeches: readonly string[], tail: RawTextItem[] = []): RawPage {
+    const speech = blocks(
+      speeches.map((text) => [text]),
+      170,
+    );
+    return page([
+      ...bodyAt(40),
+      ...bodyAt(100),
+      ...speech.items,
+      ...bodyAt(speech.next + 15),
+      ...bodyAt(speech.next + 75),
+      ...tail,
+    ]);
+  }
+
+  it("reads every hyphen line of a dialogue book as a speech, even a short reply", () => {
+    const decisions = decisionsOf([
+      dialoguePage([
+        "- Você vai agora? - perguntou ela.",
+        "- Vou.",
+        "- Não esqueço - disse ele, e saiu.",
+        "- Devagar!",
+        "- Pode deixar - gritou ele da esquina.",
+      ]),
+    ]);
+    expect(DIALOGUE_BOOK_MIN_SIGNALS).toBeLessThanOrEqual(3);
+    expect(decisions).toHaveLength(9);
+    expect(decisions.every((decision) => !decision.list)).toBe(true);
+  });
+
+  it("keeps two short indented hyphen entries of a dialogue book as a list", () => {
+    const entries = blocks(
+      [["- pão de milho para a escola;"], ["- bolo de laranja para a festa."]],
+      600,
+      MARGIN + 12,
+    );
+    const decisions = decisionsOf([
+      dialoguePage(
+        [
+          "- Você vai agora? - perguntou ela.",
+          "- Não esqueço - disse ele.",
+          "- Volte cedo - pediu a avó.",
+        ],
+        entries.items,
+      ),
+    ]);
+    expect(decisions.filter((decision) => decision.list)).toHaveLength(2);
   });
 });
