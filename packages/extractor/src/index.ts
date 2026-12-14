@@ -96,16 +96,21 @@ export {
 } from "./footnotes";
 export type { GreekSignal } from "./greek";
 export { GREEK_LANG, GREEK_MIN_LETTERS, greekScriptSignal, tagGreekRuns } from "./greek";
-export type { HeadingContext, HeadingDecision, PageMeasure } from "./headings";
+export type { HeadingContext, HeadingDecision, MergedHeadings, PageMeasure } from "./headings";
 export {
   detectHeadings,
+  fontFamilyOf,
+  HEADING_ALIGN_TOLERANCE_FACTOR,
   HEADING_BOLD_SHARE,
   HEADING_CAPTION_MARKER,
   HEADING_CENTER_TOLERANCE,
   HEADING_CENTER_WIDTH_SHARE,
+  HEADING_CHAPTER_LABEL,
+  HEADING_CONTINUATION_GAP_FACTOR,
   HEADING_INDENT_MAX_FACTOR,
   HEADING_ISOLATION_FACTOR,
   HEADING_ITALIC_MAX_SHARE,
+  HEADING_LABEL_GAP_FACTOR,
   HEADING_LIST_MARKER,
   HEADING_MAX_LEVEL,
   HEADING_MAX_LINES,
@@ -114,9 +119,11 @@ export {
   HEADING_SECTION_NUMBERING,
   HEADING_SHORT_MAX_LINES,
   HEADING_SHORT_WIDTH_SHARE,
+  HEADING_SIGNATURE_SIZE_STEP,
   HEADING_SIZE_CLUSTER_FACTOR,
   HEADING_SIZE_FACTOR,
   headingLevels,
+  mergeHeadingContinuations,
   pageMeasureOf,
 } from "./headings";
 export type { HyphenJoinDecision, HyphenJoinResult, HyphenSite } from "./hyphen";

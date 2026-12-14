@@ -73,6 +73,48 @@ export const HEADING_ISOLATION_FACTOR = 1.5;
  * 9 pt body) stay one level apart.
  */
 export const HEADING_SIZE_CLUSTER_FACTOR = 0.06;
+/**
+ * Baseline distance (in font sizes of the lower heading) that still makes two
+ * same-face headings one title set on two lines (REV-T09). A title's own
+ * leading is 1.1–1.4 of its size (SciELO: 16,5 pt type, 20 pt apart); two
+ * separate headings stand further apart than that.
+ */
+export const HEADING_CONTINUATION_GAP_FACTOR = 1.6;
+/**
+ * Baseline distance (in font sizes of the title) between a bare chapter
+ * label (`CHAPTER 1.`) and the title under it that still makes one heading
+ * (REV-T09: Rebus sets the label 31 pt above a 12,1 pt title, 2,6 sizes).
+ */
+export const HEADING_LABEL_GAP_FACTOR = 4;
+/**
+ * Edge distance (in font sizes) that still aligns two lines of one title:
+ * the same left edge, the same right edge (SciELO sets its titles flush
+ * right) or the same centre.
+ */
+export const HEADING_ALIGN_TOLERANCE_FACTOR = 1;
+/**
+ * A chapter label alone on its line (`CHAPTER 1.`, `Capítulo III`, `Part
+ * Two` is not covered): the title of the chapter sits under it.
+ */
+export const HEADING_CHAPTER_LABEL =
+  /^(?:Cap[ií]tulo|Chapter|Parte|Part|Livro|Book|Se[çc][ãa]o|Section|Anexo|Appendix)\s+(?:[IVXLC]+|\d+)\s*[.:]?$/i;
+/**
+ * A page number glued to a line, at its start or its end (`2 THE LOST
+ * WORLD`, `QUESTION! 37`, OCR's `M9` for 17): a token of at most four
+ * characters with a digit in it.
+ */
+export const HEADING_FOLIO_START = /^(?=\S*\d)\S{1,4}\s+/;
+export const HEADING_FOLIO_END = /\s+(?=\S*\d)\S{1,4}$/;
+/**
+ * Pages a folio-carrying line must repeat on (its text without the number)
+ * before it reads as the running head the repeated-region pass missed
+ * (REV-T09: the OCR layer of the Lost World shifts every head a little, so
+ * 200 of them survived as headings).
+ */
+export const HEADING_RUNNING_HEAD_MIN_PAGES = 3;
+/** Rounding step (points) of the font size in a heading's type signature. */
+export const HEADING_SIGNATURE_SIZE_STEP = 0.5;
+
 /** Deepest heading level the schema accepts (`@pagepace/schema`). */
 export const HEADING_MAX_LEVEL = 6;
 
@@ -144,6 +186,12 @@ export interface HeadingContext {
   lineHeight: number;
   /** Text area each paragraph is judged against, in paragraph order (E6-T04): the band it starts in — a column of a two-column page or the full-width strip — or its page's text area. */
   measures: readonly PageMeasure[];
+  /**
+   * The text comes from an OCR layer (`source.ocrTextLayer`, REV-T09): every
+   * word carries its own guessed size, so the size of a block is the median
+   * of its characters instead of its largest item.
+   */
+  ocrTextLayer?: boolean;
 }
 
 /** One decision per input paragraph, in the same order. */
@@ -151,6 +199,12 @@ export interface HeadingDecision {
   heading: boolean;
   /** Only when `heading` is true (1..6, required by the schema). */
   level?: number;
+  /**
+   * The paragraph is the next line of the heading before it (REV-T09): a
+   * title set on two lines, or the title under its `CHAPTER 1.` label.
+   * {@link mergeHeadingContinuations} glues it onto that heading.
+   */
+  continuation?: true;
 }
 
 /** Text area of one page: the leftmost and rightmost edges of its lines. */
@@ -187,8 +241,10 @@ function styleShare(lines: readonly TextLine[], style: "bold" | "italic"): numbe
 
 interface HeadingFeatures {
   lines: readonly TextLine[];
-  /** Largest font size of the block, in points. */
+  /** Largest font size of the block, in points (the character median on an OCR layer). */
   fontSize: number;
+  /** Font family of most of the characters (`Lato` of `ABCDEF+Lato-Bold`). */
+  family: string;
   boldShare: number;
   italicShare: number;
   /** Whole paragraph text (hyphen join already applied). */
@@ -204,6 +260,45 @@ interface HeadingFeatures {
   gapBelow: number | null;
 }
 
+/** Font family of a PostScript name: no subset prefix, no style suffix (`-Bold`, `,Italic`). */
+export function fontFamilyOf(fontName: string): string {
+  return fontName.replace(/^[A-Z]{6}\+/, "").split(/[-,]/)[0] ?? fontName;
+}
+
+/** The family and the size most characters of the lines are set in. */
+function dominantFace(lines: readonly TextLine[]): { family: string; medianSize: number } {
+  const families = new Map<string, number>();
+  const sizes: { size: number; chars: number }[] = [];
+  let total = 0;
+  for (const line of lines) {
+    for (const item of line.items) {
+      const chars = item.text.replace(/\s+/g, "").length;
+      if (chars === 0) continue;
+      const family = fontFamilyOf(item.fontName);
+      families.set(family, (families.get(family) ?? 0) + chars);
+      sizes.push({ size: item.fontSize, chars });
+      total += chars;
+    }
+  }
+  let family = "";
+  let most = -1;
+  for (const [name, chars] of [...families.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (chars > most) {
+      family = name;
+      most = chars;
+    }
+  }
+  sizes.sort((a, b) => a.size - b.size);
+  let seen = 0;
+  let medianSize = 0;
+  for (const entry of sizes) {
+    seen += entry.chars;
+    medianSize = entry.size;
+    if (seen * 2 >= total) break;
+  }
+  return { family, medianSize };
+}
+
 function baselineOf(line: TextLine): number {
   return line.bottom;
 }
@@ -216,7 +311,14 @@ function featuresOf(
   const lines = paragraph.lines;
   const first = lines[0] as TextLine;
   const measure = context.measures[index] ?? { left: 0, right: 0, width: 0 };
-  const fontSize = Math.max(...lines.map((line) => line.fontSize));
+  const face = dominantFace(lines);
+  // REV-T09: an OCR layer guesses one size per word (4,9 to 11,4 pt on one
+  // line of the Lost World), so its largest item says nothing; the median
+  // character is the size the line was set in.
+  const fontSize =
+    context.ocrTextLayer === true && face.medianSize > 0
+      ? face.medianSize
+      : Math.max(...lines.map((line) => line.fontSize));
   const widthShare =
     measure.width > 0 ? Math.max(...lines.map((line) => line.width)) / measure.width : 1;
   const offCenter =
@@ -232,6 +334,7 @@ function featuresOf(
   return {
     lines,
     fontSize,
+    family: face.family,
     boldShare: styleShare(lines, "bold"),
     italicShare: styleShare(lines, "italic"),
     text: paragraphHyphenText(lines).text,
@@ -297,11 +400,22 @@ function isShortIsolated(features: HeadingFeatures): boolean {
   );
 }
 
-function isHeading(features: HeadingFeatures, context: HeadingContext): boolean {
+/** What the gate learned about a block that passed it. */
+interface GateResult {
+  listed: boolean;
+  centered: boolean;
+}
+
+/** The exclusions every heading passes before any display signal counts; `null` = body text. */
+function headingGate(
+  features: HeadingFeatures,
+  context: HeadingContext,
+  headingType = false,
+): GateResult | null {
   const body = context.bodyFontSize;
-  if (body <= 0) return false;
-  if (features.lines.length > HEADING_MAX_LINES) return false;
-  if (features.fontSize < body * HEADING_MIN_SIZE_FACTOR) return false;
+  if (body <= 0) return null;
+  if (features.lines.length > HEADING_MAX_LINES) return null;
+  if (features.fontSize < body * HEADING_MIN_SIZE_FACTOR) return null;
   const centered = isCentered(features);
   // A line that opens like a list item (`1.`, `•`) only becomes a heading
   // when the type itself says so — size or weight, never "short and alone"
@@ -316,17 +430,22 @@ function isHeading(features: HeadingFeatures, context: HeadingContext): boolean 
   // line reads as indented but is a heading (backlog 3A). A printed list
   // marker never outranks it.
   if (!centered && features.indentEm > HEADING_INDENT_MAX_FACTOR) {
+    // REV-T09: the type of a heading found elsewhere is a display face too —
+    // Rebus pages carry a footnote marker in the left margin, which pulls
+    // the measure 9 pt left of the text and makes every line look indented.
     const display =
-      features.fontSize >= body * HEADING_SIZE_FACTOR || features.boldShare >= HEADING_BOLD_SHARE;
-    if (!display || listed) return false;
+      headingType ||
+      features.fontSize >= body * HEADING_SIZE_FACTOR ||
+      features.boldShare >= HEADING_BOLD_SHARE;
+    if (!display || listed) return null;
   }
   if (
     features.italicShare > HEADING_ITALIC_MAX_SHARE &&
     !HEADING_SECTION_TITLE.test(features.text)
   ) {
-    return false;
+    return null;
   }
-  if (HEADING_CAPTION_MARKER.test(features.text)) return false;
+  if (HEADING_CAPTION_MARKER.test(features.text)) return null;
   // Cover furniture the size signal would otherwise claim (backlog 3A): the
   // A&A byline sits at display size, and the n4 cover prints the exercise
   // count "500" and the stamp word "aqui" at title size.
@@ -335,14 +454,134 @@ function isHeading(features: HeadingFeatures, context: HeadingContext): boolean 
     HEADING_DIGITS_ONLY.test(features.text) ||
     HEADING_STAMP_WORD.test(features.text)
   ) {
-    return false;
+    return null;
   }
+  return { listed, centered };
+}
+
+function isHeading(features: HeadingFeatures, context: HeadingContext): boolean {
+  const gate = headingGate(features, context);
+  if (gate === null) return false;
+  const body = context.bodyFontSize;
+  const { listed, centered } = gate;
   return (
     features.fontSize >= body * HEADING_SIZE_FACTOR ||
     features.boldShare >= HEADING_BOLD_SHARE ||
     (!listed && centered) ||
     (!listed && isNumbered(features.text)) ||
     (!listed && isShortIsolated(features))
+  );
+}
+
+/** Family, rounded size and weight: the type a heading is set in. */
+function typeSignature(features: HeadingFeatures): string {
+  const size =
+    Math.round(features.fontSize / HEADING_SIGNATURE_SIZE_STEP) * HEADING_SIGNATURE_SIZE_STEP;
+  return `${features.family}|${size}|${features.boldShare >= HEADING_BOLD_SHARE ? "b" : "r"}`;
+}
+
+/** Family most characters of the document are set in: the body face. */
+function bodyFamily(measured: readonly HeadingFeatures[]): string {
+  return dominantFace(measured.flatMap((feature) => feature.lines)).family;
+}
+
+/**
+ * Same type, same kind (REV-T09): a short line set in a face other than the
+ * body's, in exactly the type of a heading found elsewhere in the book, is a
+ * heading too even when it lacks the spacing that made the first one stand
+ * out (Rebus sets every section title in Lato 11 over a Crimson body; the
+ * ones with a tight gap below were read as paragraphs). A line ending in a
+ * full stop or a colon stays body text — a section title asks (`WHAT ARE
+ * QUALIA?`), it does not state.
+ */
+function sharesHeadingType(
+  features: HeadingFeatures,
+  context: HeadingContext,
+  types: ReadonlySet<string>,
+  body: string,
+): boolean {
+  if (features.family === body || !types.has(typeSignature(features))) return false;
+  const gate = headingGate(features, context, true);
+  if (gate === null || gate.listed) return false;
+  const text = features.text.trimEnd();
+  if (/[.:;,]$/.test(text)) return false;
+  return (
+    features.lines.length <= HEADING_SHORT_MAX_LINES &&
+    features.widthShare <= HEADING_SHORT_WIDTH_SHARE
+  );
+}
+
+/** Text of a line without its page number, or `null` when no number is glued to it. */
+function withoutFolio(text: string): string | null {
+  const trimmed = text.trim();
+  const stripped = trimmed.replace(HEADING_FOLIO_START, "").replace(HEADING_FOLIO_END, "");
+  if (stripped === trimmed) return null;
+  const key = stripped.toUpperCase().replace(/[^\p{L}]+/gu, "");
+  return key === "" ? null : key;
+}
+
+/**
+ * Indices of the candidates that are running heads (REV-T09): the same text
+ * with a page number glued to it, on {@link HEADING_RUNNING_HEAD_MIN_PAGES}
+ * pages or more. A section title never carries the page number, and the
+ * same title on several pages (`INTRODUCTION`) carries none.
+ */
+function runningHeads(
+  paragraphs: readonly JoinedParagraph[],
+  measured: readonly HeadingFeatures[],
+  candidates: readonly boolean[],
+): Set<number> {
+  const pagesByKey = new Map<string, Set<number>>();
+  const keys = measured.map((feature, index) =>
+    candidates[index] === true ? withoutFolio(feature.text) : null,
+  );
+  keys.forEach((key, index) => {
+    if (key === null) return;
+    const pages = pagesByKey.get(key) ?? new Set<number>();
+    pages.add((paragraphs[index] as JoinedParagraph).pageFrom);
+    pagesByKey.set(key, pages);
+  });
+  const heads = new Set<number>();
+  keys.forEach((key, index) => {
+    if (key !== null && (pagesByKey.get(key)?.size ?? 0) >= HEADING_RUNNING_HEAD_MIN_PAGES) {
+      heads.add(index);
+    }
+  });
+  return heads;
+}
+
+/** Whether two lines share the left edge, the right edge or the centre. */
+function aligned(above: TextLine, below: TextLine, tolerance: number): boolean {
+  const left = Math.abs(above.x - below.x);
+  const right = Math.abs(above.x + above.width - (below.x + below.width));
+  const centre = Math.abs(above.x + above.width / 2 - (below.x + below.width / 2));
+  return Math.min(left, right, centre) <= tolerance;
+}
+
+/**
+ * Whether heading `next` continues heading `previous` (REV-T09): same page,
+ * and either `previous` is a bare chapter label with the title right under
+ * it, or both are set in one type, aligned, one title leading apart — the
+ * second line of a title the paragraph layer split off.
+ */
+function continuesHeading(
+  previous: { paragraph: JoinedParagraph; feature: HeadingFeatures },
+  next: { paragraph: JoinedParagraph; feature: HeadingFeatures },
+): boolean {
+  if (previous.paragraph.pageTo !== next.paragraph.pageFrom) return false;
+  const above = previous.paragraph.lines[previous.paragraph.lines.length - 1] as TextLine;
+  const below = next.paragraph.lines[0] as TextLine;
+  const size = next.feature.fontSize;
+  if (size <= 0) return false;
+  const gap = (baselineOf(below) - baselineOf(above)) / size;
+  if (gap <= 0) return false;
+  if (HEADING_CHAPTER_LABEL.test(previous.feature.text.trim())) {
+    return gap <= HEADING_LABEL_GAP_FACTOR && !HEADING_CHAPTER_LABEL.test(next.feature.text.trim());
+  }
+  return (
+    gap <= HEADING_CONTINUATION_GAP_FACTOR &&
+    typeSignature(previous.feature) === typeSignature(next.feature) &&
+    aligned(above, below, size * HEADING_ALIGN_TOLERANCE_FACTOR)
   );
 }
 
@@ -402,14 +641,99 @@ export function detectHeadings(
     return feature;
   });
 
-  const candidates = measured
-    .map((feature, index) => ({ feature, index }))
-    .filter(({ feature }) => isHeading(feature, context));
+  const signalled = measured.map((feature) => isHeading(feature, context));
+  const heads = runningHeads(paragraphs, measured, signalled);
+  const first = signalled.map((heading, index) => heading && !heads.has(index));
+  // REV-T09: the type of every heading found so far, and the short lines set
+  // in that same type that the spacing signal missed.
+  const body = bodyFamily(measured);
+  const types = new Set(
+    measured
+      .filter((feature, index) => first[index] === true && feature.family !== body)
+      .map(typeSignature),
+  );
+  const accepted = measured.map(
+    (feature, index) => first[index] === true || sharesHeadingType(feature, context, types, body),
+  );
 
-  const levels = headingLevels(candidates.map(({ feature }) => feature.fontSize));
+  // Headings that continue the one before them join its group; a group reads
+  // as one heading, at the level of its largest line.
+  const groups: { indices: number[]; size: number }[] = [];
+  const continuation = new Set<number>();
+  measured.forEach((feature, index) => {
+    if (accepted[index] !== true) return;
+    const group = groups[groups.length - 1];
+    const last = group?.indices[group.indices.length - 1];
+    if (
+      group !== undefined &&
+      last === index - 1 &&
+      continuesHeading(
+        {
+          paragraph: paragraphs[last] as JoinedParagraph,
+          feature: measured[last] as HeadingFeatures,
+        },
+        { paragraph: paragraphs[index] as JoinedParagraph, feature },
+      )
+    ) {
+      group.indices.push(index);
+      group.size = Math.max(group.size, feature.fontSize);
+      continuation.add(index);
+      return;
+    }
+    groups.push({ indices: [index], size: feature.fontSize });
+  });
+
+  const levels = headingLevels(groups.map((group) => group.size));
   const decisions: HeadingDecision[] = paragraphs.map(() => ({ heading: false }));
-  candidates.forEach(({ index }, position) => {
-    decisions[index] = { heading: true, level: levels[position] };
+  groups.forEach((group, position) => {
+    for (const index of group.indices) {
+      decisions[index] = continuation.has(index)
+        ? { heading: true, level: levels[position], continuation: true }
+        : { heading: true, level: levels[position] };
+    }
   });
   return decisions;
+}
+
+/** Paragraphs after {@link mergeHeadingContinuations}, with the survivors' old indices. */
+export interface MergedHeadings {
+  paragraphs: JoinedParagraph[];
+  /** `sources[i]` is the index, in the input, of the paragraph that became `paragraphs[i]`. */
+  sources: number[];
+  /** The decisions of the surviving paragraphs (no `continuation` left). */
+  decisions: HeadingDecision[];
+}
+
+/**
+ * Glues every `continuation` heading onto the heading before it (REV-T09):
+ * the lines are appended in order, so a title set on two lines — or under
+ * its chapter label — reads as one heading block. Deterministic.
+ */
+export function mergeHeadingContinuations(
+  paragraphs: readonly JoinedParagraph[],
+  decisions: readonly HeadingDecision[],
+): MergedHeadings {
+  const merged: JoinedParagraph[] = [];
+  const sources: number[] = [];
+  const kept: HeadingDecision[] = [];
+  for (const [index, paragraph] of paragraphs.entries()) {
+    const decision = decisions[index] ?? { heading: false };
+    const previous = merged[merged.length - 1];
+    if (decision.continuation === true && previous !== undefined) {
+      merged[merged.length - 1] = {
+        lines: [...previous.lines, ...paragraph.lines],
+        pageFrom: previous.pageFrom,
+        pageTo: Math.max(previous.pageTo, paragraph.pageTo),
+      };
+      continue;
+    }
+    merged.push(paragraph);
+    sources.push(index);
+    kept.push(
+      decision.continuation === true
+        ? { heading: decision.heading, level: decision.level }
+        : decision,
+    );
+  }
+  return { paragraphs: merged, sources, decisions: kept };
 }

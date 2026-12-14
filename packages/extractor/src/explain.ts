@@ -10,7 +10,12 @@ import { detectCaptions } from "./captions";
 import { detectDocumentColumns } from "./columns";
 import { detectEndnotes } from "./endnotes";
 import { detectFootnotes } from "./footnotes";
-import { detectHeadings, type HeadingDecision, type PageMeasure } from "./headings";
+import {
+  detectHeadings,
+  type HeadingDecision,
+  mergeHeadingContinuations,
+  type PageMeasure,
+} from "./headings";
 import { paragraphHyphenText } from "./hyphen";
 import type { TextLine } from "./lines";
 import { detectLists } from "./lists";
@@ -162,23 +167,40 @@ export function explainPage(document: RawDocument, page: number): PageExplanatio
       .filter((line): line is TextLine => line !== undefined),
   );
   const joinedMeasures = paragraphMeasures(joined, pages, marginRefLines);
-  const joinedHeadings = detectHeadings(joined, {
-    bodyFontSize: stats.bodyFontSize,
-    lineHeight: stats.lineHeight,
-    measures: joinedMeasures,
-  });
+  // REV-T09: the same glue as `analyzeDocument` — a title on two lines, or
+  // under its chapter label, is one heading.
+  const headingMerge = mergeHeadingContinuations(
+    joined,
+    detectHeadings(joined, {
+      bodyFontSize: stats.bodyFontSize,
+      lineHeight: stats.lineHeight,
+      measures: joinedMeasures,
+      ocrTextLayer: document.source.ocrTextLayer === true,
+    }),
+  );
+  const headingParagraphs = headingMerge.paragraphs;
+  const joinedHeadings = headingMerge.decisions;
+  const headingMarginRefs = headingMerge.sources.map(
+    (source) => joinedMarginRefs[source] ?? { marginRef: false },
+  );
+  const headingMeasures = headingMerge.sources.map(
+    (source) => joinedMeasures[source] as PageMeasure,
+  );
   // REV-T08: the same glue as `analyzeDocument` — the hanging-indent wrap of
   // a bibliography entry is part of the entry before any other pass runs.
   const merged = mergeReferenceContinuations(
-    joined,
-    detectReferences(joined, { headings: joinedHeadings, marginRefs: joinedMarginRefs }),
+    headingParagraphs,
+    detectReferences(headingParagraphs, {
+      headings: joinedHeadings,
+      marginRefs: headingMarginRefs,
+    }),
   );
   const paragraphs = merged.paragraphs;
   const references = merged.decisions;
   const marginRefs = merged.sources.map(
-    (source) => joinedMarginRefs[source] ?? { marginRef: false },
+    (source) => headingMarginRefs[source] ?? { marginRef: false },
   );
-  const measures = merged.sources.map((source) => joinedMeasures[source] as PageMeasure);
+  const measures = merged.sources.map((source) => headingMeasures[source] as PageMeasure);
   const headings = merged.sources.map((source) => joinedHeadings[source] as HeadingDecision);
   const footnotes = detectFootnotes(
     paragraphs,
