@@ -185,7 +185,7 @@ N2             6         5           0.0000           1.0000
 N3             5         3           0.0000           0.9983
 ```
 
-- **Testes golden** são arquivos JSON de saída esperada (`corpus/golden/*.golden.json`) para documentos cuja especificação *é* a verdade — os 12 PDFs sintéticos `syn-*`, gerados por `pnpm corpus:synthetic`. Toda métrica compara a extração com eles.
+- **Testes golden** são arquivos JSON de saída esperada (`corpus/golden/*.golden.json`) para documentos cuja especificação *é* a verdade — os 13 PDFs sintéticos `syn-*`, gerados por `pnpm corpus:synthetic`. Toda métrica compara a extração com eles.
 - **Baseline e a regra de não regressão:** [packages/eval/baseline.json](packages/eval/baseline.json) registra o valor aceito de cada métrica por documento. O `pnpm eval --ci` (rodado pelo CI em todo pull request) **falha se qualquer métrica piorar mais que 0,002**.
 - Uma piora deliberada exige uma ADR em [docs/extractor/DECISIONS.md](docs/extractor/DECISIONS.md) e uma atualização explícita do baseline. Todas as outras métricas são `1,0000` nos 12 documentos medidos, exceto `style_f1` em `syn-n3-en-quotes` (`0,9950`), que define a média do N3 em `0,9983`.
 

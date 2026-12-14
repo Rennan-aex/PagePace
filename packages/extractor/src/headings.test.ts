@@ -117,6 +117,13 @@ describe("detectHeadings", () => {
     expect(decisions.map((decision) => decision.heading)).toEqual([false, false, false]);
   });
 
+  it("keeps a lead-in that ends in a colon as a paragraph (REV-T07, Rebus p10)", () => {
+    const decisions = decisionsOf([
+      page([...BODY_LONG(100), ...lines(["The books in the series are:"], 155), ...BODY_LONG(180)]),
+    ]);
+    expect(decisions.map((decision) => decision.heading)).toEqual([false, false, false]);
+  });
+
   it("keeps an author byline with affiliation markers as a paragraph (backlog 3A)", () => {
     // The A&A cover sets the byline at display size (12 pt over a 9.96 pt
     // body), so the size signal alone claimed it as a level-2 heading.

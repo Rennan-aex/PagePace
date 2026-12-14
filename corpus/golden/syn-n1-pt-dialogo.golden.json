@@ -1,0 +1,140 @@
+{
+  "id": "syn-n1-pt-dialogo",
+  "schemaVersion": "1.2.0",
+  "source": "synthetic",
+  "blocks": [
+    {
+      "kind": "heading",
+      "level": 1,
+      "runs": [
+        {
+          "text": "A ida à padaria"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "A avó costurava perto da janela, onde a luz da tarde\ncaía sobre a mesa e sobre o cesto de linhas. Fazia\ncalor desde cedo, e a rua estava quieta como fica nos\ndomingos, com as cadeiras ainda dentro das casas e os\ncachorros dormindo à sombra dos muros. O menino\nesperava na porta, com a mão no trinco, olhando ora\npara a avó, ora para a esquina onde ficava a padaria."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "- Você vai agora? - perguntou ela, sem levantar os olhos."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "- Vou."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "- Então traga dois pães e um litro de leite. E não\nesqueça o troco desta vez, que da última você voltou\ncom uma moeda a menos e uma bala a mais."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "- Não esqueço - disse ele, e saiu correndo pela rua."
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "- Devagar!"
+        }
+      ],
+      "origin": {
+        "pageFrom": 1,
+        "pageTo": 1
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "Na padaria, o padeiro anotava os pedidos num caderno\nde capa dura, com a letra miúda de quem aprendeu a\nescrever no balcão. Cada encomenda ganhava uma linha,\ne cada linha um risco quando a fornada saía. O menino\ngostava de ler o caderno enquanto esperava a vez, e\nnaquele dia a lista do balcão dizia:"
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "list_item",
+      "runs": [
+        {
+          "text": "- pão de milho para a escola;"
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "list_item",
+      "runs": [
+        {
+          "text": "- bolo de laranja para a festa da rua."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    },
+    {
+      "kind": "paragraph",
+      "runs": [
+        {
+          "text": "O menino voltou com os pães, o leite e o troco certo,\ncontado duas vezes no caminho. A avó conferiu as\nmoedas na palma da mão, guardou-as no pote de vidro\ne voltou à costura sem dizer nada, mas o menino viu\nque ela sorria quando enfiou a linha na agulha."
+        }
+      ],
+      "origin": {
+        "pageFrom": 2,
+        "pageTo": 2
+      }
+    }
+  ]
+}

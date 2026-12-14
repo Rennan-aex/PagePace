@@ -132,7 +132,7 @@ describe("resolveCorpusPrivateDir", () => {
 });
 
 describe("parseManifest", () => {
-  it("reads the real public manifest (2 downloaded + 2 vendored + 12 synthetic)", () => {
+  it("reads the real public manifest (2 downloaded + 2 vendored + 13 synthetic)", () => {
     const text = readFileSync(path.join(REPO_ROOT, "corpus", "manifest.yaml"), "utf8");
     const entries = parseManifest(text, "corpus/manifest.yaml");
 
@@ -153,6 +153,7 @@ describe("parseManifest", () => {
       "syn-n3-en-footnotes",
       "syn-n3-en-endnotes",
       "syn-n3-en-quotes",
+      "syn-n1-pt-dialogo",
     ]);
     expect(entries.every((entry) => /^[0-9a-f]{64}$/.test(entry.sha256 ?? ""))).toBe(true);
     const phobos = entries[0];
@@ -182,7 +183,7 @@ describe("parseManifest", () => {
     expect(entries[0]?.fallbackUrls).toEqual([]);
     // ADR-037: the synthetic documents are generated, never downloaded.
     const synthetic = entries.slice(4);
-    expect(synthetic).toHaveLength(12);
+    expect(synthetic).toHaveLength(13);
     expect(synthetic.every((entry) => entry.generated)).toBe(true);
     expect(synthetic.every((entry) => entry.sourceUrl === null)).toBe(true);
     expect(synthetic.every((entry) => entry.vendored === null)).toBe(true);
@@ -201,6 +202,8 @@ describe("parseManifest", () => {
     expect(synthetic[10]?.golden).toBe("syn-n3-en-endnotes.golden.json");
     expect(synthetic[11]?.features).toEqual(["synthetic", "quotes"]);
     expect(synthetic[11]?.golden).toBe("syn-n3-en-quotes.golden.json");
+    expect(synthetic[12]?.features).toEqual(["synthetic", "dialogue"]);
+    expect(synthetic[12]?.golden).toBe("syn-n1-pt-dialogo.golden.json");
   });
 
   it("reads generated: true, generated: false and rejects anything else", () => {
@@ -460,7 +463,7 @@ describe("loadCorpus", () => {
   it("loads the real repository manifest", () => {
     const corpus = loadCorpus({ repoRoot: REPO_ROOT, env: {} });
 
-    expect(corpus.publicEntries).toHaveLength(16);
+    expect(corpus.publicEntries).toHaveLength(17);
     expect(corpus.publicEntries.map((entry) => entry.id)).toContain("n1-en-rebus-philosophy-mind");
     for (const entry of corpus.publicEntries) {
       expect(entry.path.startsWith(corpus.publicDir)).toBe(true);

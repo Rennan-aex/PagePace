@@ -19,6 +19,18 @@ import { lineText } from "./spaces";
  * speech mark the typesetter prints, not a bullet — the marker list keeps
  * the hyphen `-`, which is the printed bullet, and drops `–—`.
  *
+ * The hyphen itself is the speech mark of many Portuguese books set without
+ * the em dash (REV-T07, ADR-126: 585 "items" in one novel). A paragraph that
+ * opens with `- ` is **dialogue**, not a list, when its first line starts
+ * flush with the text area (a printed list sits in a recuo) and either
+ * (a) it wraps and every line stays flush (a wrapped item hangs under its
+ * text), (b) it carries a second dash between spaces — the speech tag of
+ * `- Você está louco - limitei-me a dizer` — or (c) it touches another
+ * dialogue paragraph in a run of flush hyphen paragraphs. A lone flush
+ * `- item` with none of these keeps the list reading — unless the book
+ * itself speaks with the hyphen (`DIALOGUE_BOOK_MIN_SIGNALS`), where every
+ * `- ` paragraph is a speech.
+ *
  * A second, weaker rule reads **indent alone**: every line of the block sits
  * between `LIST_MIN_INDENT_EM` and the block-quote gate
  * (`QUOTE_MIN_INDENT_EM`) away from the page's left edge — the shallow recuo
@@ -61,6 +73,15 @@ export interface ListContext {
   measures: readonly PageMeasure[];
 }
 
+/** Fewest flush hyphen paragraphs with a dialogue signal that make the hyphen a book's speech mark. */
+export const DIALOGUE_BOOK_MIN_SIGNALS = 3;
+/** A paragraph that opens with a hyphen and a space. */
+const HYPHEN_OPENING = /^-\s/;
+/** A second dash between spaces, past the opening one: the speech tag of a line of dialogue. */
+const SPEECH_TAG = /\s[-–—],?\s/;
+/** A sentence that ends inside the text, with more text after it: prose, not a list entry. */
+const INNER_SENTENCE_END = /[.!?…]["”»]?\s+\S/u;
+
 const NOT_A_LIST: ListDecision = { list: false, marked: false, uncertain: false };
 
 /** Smallest left inset of the block's lines, in em (fraction of each line's font size). */
@@ -81,7 +102,9 @@ export function detectLists(
   paragraphs: readonly JoinedParagraph[],
   context: ListContext,
 ): ListDecision[] {
+  const dialogue = detectHyphenDialogue(paragraphs, context);
   return paragraphs.map((paragraph, index) => {
+    if (dialogue[index] === true) return NOT_A_LIST;
     const first = paragraph.lines[0] as TextLine;
     if (LIST_MARKER.test(lineText(first.items))) {
       return { list: true, marked: true, uncertain: false };
@@ -93,4 +116,58 @@ export function detectLists(
     }
     return NOT_A_LIST;
   });
+}
+
+/**
+ * Which paragraphs are hyphen dialogue (REV-T07). A flush `- ` paragraph
+ * with a signal of its own — flush wrapped lines or a speech tag — is a
+ * speech. In a **dialogue book** (at least `DIALOGUE_BOOK_MIN_SIGNALS`
+ * signals, on at least half of the flush `- ` paragraphs) the hyphen is the
+ * book's speech mark, so every flush `- ` paragraph is a speech, and so is an
+ * indented one — a story told inside the story — that carries a speech tag
+ * or more than one sentence, or stands alone; two or more short indented
+ * `- ` entries with neither are still a printed list. Finally a run of consecutive `- ` paragraphs is
+ * judged as one: one speech in it makes all of it dialogue (rule c).
+ */
+function detectHyphenDialogue(
+  paragraphs: readonly JoinedParagraph[],
+  context: ListContext,
+): boolean[] {
+  const facts = paragraphs.map((paragraph, index) => {
+    const first = paragraph.lines[0] as TextLine;
+    const hyphen = HYPHEN_OPENING.test(lineText(first.items));
+    if (!hyphen) return { hyphen, flush: false, prose: false, signal: false };
+    const measure = context.measures[index] ?? { left: 0, right: 0, width: 0 };
+    const isFlush = (line: TextLine) => minIndentEmOf([line], measure) < LIST_MIN_INDENT_EM;
+    const flush = isFlush(first);
+    const wrapsFlush = paragraph.lines.length > 1 && paragraph.lines.every(isFlush);
+    const text = paragraph.lines
+      .map((line) => lineText(line.items))
+      .join(" ")
+      .slice(2);
+    const tag = SPEECH_TAG.test(text);
+    const prose = tag || INNER_SENTENCE_END.test(text);
+    return { hyphen, flush, prose, signal: flush && (wrapsFlush || tag) };
+  });
+  const flushCount = facts.filter((fact) => fact.hyphen && fact.flush).length;
+  const signalCount = facts.filter((fact) => fact.signal).length;
+  const dialogueBook = signalCount >= DIALOGUE_BOOK_MIN_SIGNALS && 2 * signalCount >= flushCount;
+  const dialogue = facts.map(
+    (fact) => fact.signal || (dialogueBook && fact.hyphen && (fact.flush || fact.prose)),
+  );
+  let start = 0;
+  while (start < facts.length) {
+    if (!facts[start]?.hyphen) {
+      start++;
+      continue;
+    }
+    let end = start;
+    while (end + 1 < facts.length && facts[end + 1]?.hyphen) end++;
+    // A lone `- ` paragraph of a dialogue book is a speech: a printed list
+    // has at least two entries.
+    const lone = dialogueBook && end === start;
+    if (lone || dialogue.slice(start, end + 1).some(Boolean)) dialogue.fill(true, start, end + 1);
+    start = end + 1;
+  }
+  return dialogue;
 }

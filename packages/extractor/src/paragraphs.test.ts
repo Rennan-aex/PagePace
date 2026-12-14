@@ -2,6 +2,8 @@ import type { RawDocument, RawPage, RawTextItem } from "@pagepace/schema";
 import { describe, expect, it } from "vitest";
 import { groupLines, type TextLine } from "./lines";
 import {
+  BULLET_LINE,
+  DASH_LINE,
   documentParagraphs,
   groupParagraphs,
   PARAGRAPH_EXTRA_SPACE_FACTOR,
@@ -174,6 +176,81 @@ describe("groupParagraphs", () => {
     expect(PARAGRAPH_JUSTIFIED_MIN_SHARE).toBeLessThanOrEqual(1);
     expect(PARAGRAPH_MEASURE_TOLERANCE).toBeGreaterThan(0);
     expect(PARAGRAPH_MEASURE_TOLERANCE).toBeLessThan(0.1);
+  });
+});
+
+describe("groupParagraphs: lists and dialogue (REV-T07)", () => {
+  /** A bullet item line: the glyph and its text as separate items, as pdf.js gives them. */
+  const bulletItem = (text: string, baseline: number): RawTextItem[] => [
+    item("•", MARGIN + 20, baseline, BODY, { width: 5 }),
+    item(text, MARGIN + 33, baseline, BODY),
+  ];
+  const linesOf = (items: RawTextItem[]): TextLine[] => groupLines(page(items));
+
+  it("starts a new item at every bullet, even one leading apart", () => {
+    const lines = linesOf([
+      ...bulletItem("Access is often limited to a short time;", 100),
+      ...bulletItem("Students cannot buy used copies;", 115),
+    ]);
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([1, 1]);
+  });
+
+  it("keeps the hanging line of an item inside the item (not a quote)", () => {
+    const lines = linesOf([
+      ...bulletItem("Students cannot buy used copies from others, nor sell", 100),
+      item("their own copies to save money;", MARGIN + 33, 115, BODY),
+      ...bulletItem("Depending on the platform, there may be limits", 130),
+      item("to how students take notes on the books.", MARGIN + 33, 145, BODY),
+    ]);
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([2, 2]);
+  });
+
+  it("still breaks at the first-line indent of the paragraph after a flush dash line", () => {
+    const lines = [
+      ...line("- Vou.", 100),
+      ...line("Ele saiu correndo pela rua, sem olhar para trás,", 115, { x: MARGIN + 18 }),
+      ...line("e a avó voltou à costura.", 130),
+    ];
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([1, 2]);
+  });
+
+  it("starts a speech at a dash after a short line of a justified page", () => {
+    const lines = [
+      ...line("Logo escureceu, e já estava quase pegando no sono", 100, FULL),
+      ...line("quando ouvi meu pai dizer:", 115, { width: 200 }),
+      ...line("- Pausa para um cigarrinho.", 130, { width: 220 }),
+      ...line("Descemos do carro e respiramos o ar puro da noite", 145, FULL),
+      ...line("enquanto ele acendia o cigarro.", 160, FULL),
+    ];
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([2, 1, 2]);
+  });
+
+  it("keeps a dash after a full line: the speech tag of the sentence that wraps", () => {
+    const lines = [
+      ...line("- Imagine se de repente tudo isso ganhasse vida", 100, FULL),
+      ...line("- disse ele, olhando os bonecos.", 115, { width: 200 }),
+      ...line("Fiquei quieto, pensando no que ele tinha dito e", 130, FULL),
+      ...line("no sorvete que ainda não tinha chegado.", 145, FULL),
+    ];
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([2, 2]);
+  });
+
+  it("keeps the short dash attribution of an epigraph with it", () => {
+    const lines = [
+      ...line("Logo escureceu, e já estava quase pegando no sono", 100, FULL),
+      ...line("quando ouvi meu pai dizer as palavras do poeta:", 115, FULL),
+      ...line("Tudo vale a pena se a alma não é pequena", 130, { width: 260 }),
+      ...line("- Fernando Pessoa", 145, { width: 120 }),
+    ];
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([4]);
+  });
+
+  it("recognises bullet and dash openings", () => {
+    expect(BULLET_LINE.test("• item")).toBe(true);
+    expect(BULLET_LINE.test("- item")).toBe(false);
+    expect(DASH_LINE.test("- Vou.")).toBe(true);
+    expect(DASH_LINE.test("— Rom, rom!")).toBe(true);
+    expect(DASH_LINE.test("-5 graus")).toBe(false);
   });
 });
 

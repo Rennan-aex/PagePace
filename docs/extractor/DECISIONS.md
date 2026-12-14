@@ -128,6 +128,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-123 | Rodapé provado pelo fólio e junção de páginas por cima das notas | accepted |
 | ADR-124 | Créditos, copyright e folha de rosto marcados com `role: credits` | accepted |
 | ADR-125 | Sumário, índice, listas de figuras e elogios marcados com `role` | accepted |
+| ADR-126 | Hífen de diálogo, item com recuo pendente e um item por marcador | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -975,3 +976,11 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Decisão:** **B** em `paratext.ts`, depois dos créditos no `finalizeBook`: título exato ("Contents", "Sumário", "Índice remissivo", "List of figures", "Praise for…", "Also by…") nas pontas do livro (25%, até 40 páginas de cada lado) põe `toc`, `index`, `figure_list` ou `promo`. Seguem na seção as entradas (pontilhado, fólio no fim de bloco curto, fólios densos), rótulos curtos (autor, "Part I") e a 1ª metade de uma entrada cortada; o 1º parágrafo de prosa ou título sem fólio fecha. `promo` vai até o próximo título (até 3 páginas). Sem título: 3+ entradas pontilhadas seguidas = sumário. Bloco com `credits` fica.
 **Resultado:** Rebus `paratext_recall` 0,20 → 1,00 e `dynamic_noise` 0,1964 → 0,0217; falso positivo 0; nenhuma outra métrica muda; baseline regravado. Os SciELO não têm sumário (ficam em 0,75 pelo título colado, REV-T09).
 **Consequências:** corpus privado conferido à mão: 6 sumários, 1 índice (6 páginas) e 1 página de elogios marcados, sem prosa do livro. Ficam de fora o sumário de e-book sem número de página (só links) e a lista "títulos da coleção" colada a outro texto (BACKLOG).
+
+### ADR-126 · Hífen de diálogo, item com recuo pendente e um item por marcador · accepted · 2026-12-13
+**Contexto:** REV-T07 (achado D). O romance pt do corpus privado tinha 589 falas com "- " lidas como item de lista (várias coladas num bloco); no Rebus a linha pendurada de um item virava `blockquote` e 2 a 5 "•" ficavam num bloco só; "…the series are:" virava título.
+**Alternativas:** A) tirar o "-" do `LIST_MARKER` (perde a lista de hífen de verdade) · B) decidir pela página: recuo, linhas pendentes, marca de fala e o livro inteiro.
+**Decisão:** **B**. `paragraphs.ts`: "•" no começo da linha sempre abre item; linha pendurada sob o texto do item fica nele; "- "/"—" depois de linha curta abre fala se vai até a margem ou fecha frase (atribuição de epígrafe fica). `lists.ts`: "- " rente à margem com fala ("- disse ele") ou linhas rentes é diálogo; com ≥ 3 desses e metade das linhas de hífen, o livro fala com hífen e todo "- " é fala, menos 2+ entradas curtas em recuo. `headings.ts`: linha que acaba em ":" não é título por "curta e isolada"; linha larga que fecha frase não é "centralizada". Régua: `para_boundary_f1` conta posição sem espaços (juntar blocos não empurra as fronteiras seguintes).
+**Resultado:** romance pt 589 → 0 falas como lista; Rebus p7–8 e p10–12 com `block_kind_f1` 1; Rebus `para_boundary_f1` 0,54 → 0,87, `block_kind_f1` 0,30 → 0,53, `reading_order` 0,46 → 0,68, `heading_f1` 0,62 → 0,69 (gabarito ganhou p10–12); sintético novo `syn-n1-pt-dialogo` 1,00 em tudo (o código antigo dava `block_kind_f1` 0,66).
+**Piora aceita:** Rebus `confidence_calibration` 0,29 → 0,08: os blocos errados caíram de 83 para 42 e os que sumiram eram os de confiança baixa (citações "incertas"); a correlação mede quem sobrou. Phobos `para_boundary_f1` 0,20 → 0,16 só pela régua nova; Rebus `header_footer_f1` 0,833 → 0,828 só pelas páginas novas do gabarito. Baseline regravado.
+**Consequências:** Sofia pt: falas coladas separadas e 7 títulos falsos a menos. Continuam 4 itens "incertos" (só recuo) no romance pt.

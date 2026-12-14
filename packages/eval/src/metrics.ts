@@ -185,14 +185,18 @@ export interface ParaBoundaryResult {
  * normalized text: segment 0 starts at 0, segment `i` starts after the text
  * of segments 0..i-1. Both sides are measured this way, so a golden split
  * into 7 blocks and an extraction split into 7 paragraphs are compared on the
- * same character stream (inter-segment spaces are dropped on both sides).
+ * same character stream. Whitespace is not counted at all (REV-T07, ADR-126):
+ * the space a paragraph keeps between two of its lines is the space a split
+ * drops between two segments, so counting it made every merge or split shift
+ * all later boundaries by one character — a few merged lines early in a
+ * long document pushed every following boundary out of the window.
  */
 function boundaryOffsets(segments: readonly string[]): number[] {
   const offsets: number[] = [];
   let total = 0;
   segments.forEach((segment, index) => {
     if (index > 0) offsets.push(total);
-    total += normalizeText(segment).length;
+    total += normalizeText(segment).replace(/\s+/g, "").length;
   });
   return offsets;
 }
