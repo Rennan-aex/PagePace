@@ -10,7 +10,7 @@ import { detectCaptions } from "./captions";
 import { detectDocumentColumns } from "./columns";
 import { detectEndnotes } from "./endnotes";
 import { detectFootnotes } from "./footnotes";
-import { detectHeadings } from "./headings";
+import { detectHeadings, type HeadingDecision, type PageMeasure } from "./headings";
 import { paragraphHyphenText } from "./hyphen";
 import type { TextLine } from "./lines";
 import { detectLists } from "./lists";
@@ -19,7 +19,7 @@ import type { JoinedParagraph } from "./pagejoin";
 import { joinCrossPageParagraphs } from "./pagejoin";
 import { groupDocumentParagraphs } from "./paragraphs";
 import { detectQuotes } from "./quotes";
-import { detectReferences } from "./references";
+import { detectReferences, mergeReferenceContinuations } from "./references";
 import { stripRepeatedRegions } from "./repeated";
 import { lineText } from "./spaces";
 import { documentStats } from "./stats";
@@ -153,20 +153,33 @@ export function explainPage(document: RawDocument, page: number): PageExplanatio
   const stats = documentStats(stripped.document);
   const pages = groupDocumentParagraphs(stripped.document);
   const linePages = linePageMap(pages);
-  const paragraphs = joinCrossPageParagraphs(pages, stats.bodyFontSize);
-  const marginRefs = detectMarginRefs(paragraphs, { measures: bodyMeasures(pages, paragraphs) });
+  const joined = joinCrossPageParagraphs(pages, stats.bodyFontSize);
+  const joinedMarginRefs = detectMarginRefs(joined, { measures: bodyMeasures(pages, joined) });
   const marginRefLines = new Set(
-    paragraphs
-      .filter((_, paragraphIndex) => marginRefs[paragraphIndex]?.marginRef === true)
+    joined
+      .filter((_, paragraphIndex) => joinedMarginRefs[paragraphIndex]?.marginRef === true)
       .map((paragraph) => paragraph.lines[0])
       .filter((line): line is TextLine => line !== undefined),
   );
-  const measures = paragraphMeasures(paragraphs, pages, marginRefLines);
-  const headings = detectHeadings(paragraphs, {
+  const joinedMeasures = paragraphMeasures(joined, pages, marginRefLines);
+  const joinedHeadings = detectHeadings(joined, {
     bodyFontSize: stats.bodyFontSize,
     lineHeight: stats.lineHeight,
-    measures,
+    measures: joinedMeasures,
   });
+  // REV-T08: the same glue as `analyzeDocument` — the hanging-indent wrap of
+  // a bibliography entry is part of the entry before any other pass runs.
+  const merged = mergeReferenceContinuations(
+    joined,
+    detectReferences(joined, { headings: joinedHeadings, marginRefs: joinedMarginRefs }),
+  );
+  const paragraphs = merged.paragraphs;
+  const references = merged.decisions;
+  const marginRefs = merged.sources.map(
+    (source) => joinedMarginRefs[source] ?? { marginRef: false },
+  );
+  const measures = merged.sources.map((source) => joinedMeasures[source] as PageMeasure);
+  const headings = merged.sources.map((source) => joinedHeadings[source] as HeadingDecision);
   const footnotes = detectFootnotes(
     paragraphs,
     pages.map((pageLines) => pageLines.flat()),
@@ -180,7 +193,6 @@ export function explainPage(document: RawDocument, page: number): PageExplanatio
   });
   const lists = detectLists(paragraphs, { measures });
   const captions = detectCaptions(paragraphs, { bodyFontSize: stats.bodyFontSize });
-  const references = detectReferences(paragraphs, { headings });
   const columns = detectDocumentColumns(stripped.document, {
     bodyFontSize: stats.bodyFontSize,
   })[index];

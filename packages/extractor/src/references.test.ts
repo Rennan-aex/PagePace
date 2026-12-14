@@ -17,6 +17,9 @@ import { joinCrossPageParagraphs } from "./pagejoin";
 import { groupDocumentParagraphs } from "./paragraphs";
 import {
   detectReferences,
+  HANGING_INDENT_MAX_EM,
+  HANGING_INDENT_MIN_EM,
+  mergeReferenceContinuations,
   opensLikeReference,
   REFERENCE_SECTION_TITLES,
   type ReferenceDecision,
@@ -224,6 +227,91 @@ describe("detectReferences", () => {
     expect(decisions.map((decision) => decision.reference)).toEqual([false, false, true, true]);
   });
 
+  it("opens the section at a reading-list title (REV-T08)", () => {
+    for (const title of ["FURTHER READING", "Suggested readings", "Leituras recomendadas"]) {
+      const decisions = decisionsOf([sectionPage(title)]);
+      expect(
+        decisions.filter((decision) => decision.reference),
+        title,
+      ).toHaveLength(2);
+    }
+  });
+
+  it("keeps the hanging-indent wrap of an entry in the entry (REV-T08)", () => {
+    // The flush author line opens the entry; the indented wrap reads as a
+    // new paragraph to the paragraph layer, and a lower-case one would close
+    // the section. Both wraps are the entry's continuation.
+    const pages = [
+      page([
+        ...bodyAt(100),
+        ...lines(["References"], 170),
+        ...lines(["Campanella, T. 1999. The nature of rivers, eds. A. Ernst and B. Ponzio,"], 210),
+        ...entryLines(["sect. 61, 222. Harbor: River House."], 225),
+        ...lines(["Ryle, G. 1949. The bend of a river. London: Hutchinson."], 250),
+        ...lines(["Sepper, D. 2016. Maps drawn by water. In The Lexicon of Rivers, ed."], 275),
+        ...entryLines(["L. Nolan, 26-28. New York: Harbor Press."], 290),
+      ]),
+    ];
+    const { paragraphs, headings } = layoutOf(pages);
+    const decisions = detectReferences(paragraphs, { headings });
+    expect(decisions.map((decision) => decision.reference)).toEqual([
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(decisions.map((decision) => decision.continuation === true)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+    ]);
+
+    const merged = mergeReferenceContinuations(paragraphs, decisions);
+    expect(merged.sources).toEqual([0, 1, 2, 4, 5]);
+    expect(merged.paragraphs[2]?.lines).toHaveLength(2);
+    expect(merged.paragraphs[4]?.lines).toHaveLength(2);
+    expect(merged.decisions.every((decision) => decision.continuation === undefined)).toBe(true);
+
+    const book = buildBook(doc(pages));
+    const references = book.blocks.filter((block) => block.kind === "reference");
+    expect(references).toHaveLength(3);
+    const textOf = (index: number): string =>
+      (references[index]?.runs ?? []).map((run) => run.text).join("");
+    expect(textOf(0)).toContain("Ponzio, sect. 61, 222.");
+    expect(textOf(2)).toContain("ed. L. Nolan, 26-28.");
+  });
+
+  it("does not glue entries that all sit in the same recuo", () => {
+    // Every entry indented alike: no line hangs from the one before it.
+    const decisions = decisionsOf([sectionPage()]);
+    expect(decisions.some((decision) => decision.continuation === true)).toBe(false);
+  });
+
+  it("does not glue a line indented deeper than a hanging indent", () => {
+    const decisions = decisionsOf([
+      page([
+        ...bodyAt(100),
+        ...lines(["References"], 170),
+        ...lines(["Ryle, G. 1949. The bend of a river. London: Hutchinson."], 210),
+        // 100 pt to the right of the entry: past the 5 em ceiling (11 pt type).
+        item("a deep line that is not the wrap of the entry above.", MARGIN + 100, 235, BODY),
+      ]),
+    ]);
+    expect(decisions.map((decision) => decision.continuation === true)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it("keeps the named constants", () => {
     expect([...REFERENCE_SECTION_TITLES]).toEqual([
       "references",
@@ -232,7 +320,23 @@ describe("detectReferences", () => {
       "referências",
       "bibliografia",
       "obras citadas",
+      "further reading",
+      "suggested reading",
+      "suggested readings",
+      "recommended reading",
+      "recommended readings",
+      "additional reading",
+      "referências bibliográficas",
+      "leituras recomendadas",
+      "leitura recomendada",
+      "leituras complementares",
+      "leitura complementar",
+      "sugestões de leitura",
+      "bibliografia recomendada",
+      "bibliografia complementar",
     ]);
+    expect(HANGING_INDENT_MIN_EM).toBe(0.5);
+    expect(HANGING_INDENT_MAX_EM).toBe(5);
     expect(opensLikeReference("Abrams, H. A capitalized author.")).toBe(true);
     expect(opensLikeReference("[1] A bracketed label.")).toBe(true);
     expect(opensLikeReference("[12 An unclosed label.")).toBe(false);
