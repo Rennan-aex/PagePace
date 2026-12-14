@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   countRenderModeChars,
   isOcrTextLayer,
-  type OperatorListLike,
   OCR_TEXT_LAYER_MAJORITY,
+  type OperatorListLike,
   SCANNED_PDF_MESSAGE,
   ScannedPdfError,
 } from "./text-layer";

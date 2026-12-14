@@ -83,7 +83,7 @@ export interface PdfjsIngestOptions {
 /** The publisher of an immutable URL computes the hash before publishing it. */
 export type PdfjsStreamSource = Uint8Array | { url: string; sha256: string };
 
-interface PdfjsTextItem {
+export interface PdfjsTextItem {
   str: string;
   transform: number[];
   width: number;
@@ -98,7 +98,7 @@ interface PdfjsMarkedItem {
   tag?: string;
 }
 
-interface PdfjsFontStyle {
+export interface PdfjsFontStyle {
   fontFamily?: string;
 }
 
@@ -123,14 +123,18 @@ export function stripSubsetPrefix(fontName: string): string {
 }
 
 /** `getMarkInfo()` returns a `Map` at runtime although its types say otherwise (S3). */
-function readMarked(markInfo: unknown): boolean {
+export function readMarked(markInfo: unknown): boolean {
   if (markInfo instanceof Map) return markInfo.get("Marked") === true;
   if (markInfo && typeof markInfo === "object")
     return (markInfo as { Marked?: unknown }).Marked === true;
   return false;
 }
 
-function glyphBox(item: PdfjsTextItem, view: readonly [number, number, number, number]): BBox {
+/** Exported for its unit test (REV-T12); not part of the package API. */
+export function glyphBox(
+  item: PdfjsTextItem,
+  view: readonly [number, number, number, number],
+): BBox {
   const transform = item.transform;
   const height = Number.isFinite(item.height) && item.height >= 0 ? item.height : 0;
   const width = Number.isFinite(item.width) && item.width >= 0 ? item.width : 0;
@@ -145,7 +149,8 @@ function glyphBox(item: PdfjsTextItem, view: readonly [number, number, number, n
   return { x: rawX - view[0], y: baselineFromTop - height, width, height };
 }
 
-function fontSizeOf(item: PdfjsTextItem): number {
+/** Exported for its unit test (REV-T12); not part of the package API. */
+export function fontSizeOf(item: PdfjsTextItem): number {
   const transform = item.transform;
   return (
     Math.hypot(transform[0] ?? 0, transform[1] ?? 0) ||
@@ -154,7 +159,8 @@ function fontSizeOf(item: PdfjsTextItem): number {
   );
 }
 
-function resolveFontName(
+/** Exported for its unit test (REV-T12); not part of the package API. */
+export function resolveFontName(
   page: PDFPageProxy,
   internalName: string,
   styles: Record<string, PdfjsFontStyle>,
@@ -203,7 +209,8 @@ export async function releasePdfjsCaches(pdf: PDFDocumentProxy): Promise<void> {
   await pdf.cleanup();
 }
 
-function fontFlagsOf(
+/** Exported for its unit test (REV-T12); not part of the package API. */
+export function fontFlagsOf(
   styles: Record<string, PdfjsFontStyle>,
   internalName: string,
 ): RawTextItem["fontFlags"] | undefined {
@@ -220,7 +227,7 @@ function fontFlagsOf(
  * to boxes, keyed by the struct-tree content id. Every id in the marker stack
  * receives the box (a `Span` inside a `P` contributes to both).
  */
-function collectMcidBoxes(
+export function collectMcidBoxes(
   items: readonly unknown[],
   view: readonly [number, number, number, number],
 ): Map<string, BBox> {
@@ -256,7 +263,8 @@ function collectMcidBoxes(
   return boxes;
 }
 
-async function resolvePageIndex(
+/** Exported for its unit test (REV-T12); not part of the package API. */
+export async function resolvePageIndex(
   pdf: PDFDocumentProxy,
   dest: unknown,
   depth = 0,
@@ -296,7 +304,8 @@ async function toOutlineItem(
   return item;
 }
 
-async function buildOutline(pdf: PDFDocumentProxy): Promise<RawOutlineItem[] | undefined> {
+/** Exported for its unit test (REV-T12); not part of the package API. */
+export async function buildOutline(pdf: PDFDocumentProxy): Promise<RawOutlineItem[] | undefined> {
   let nodes: PdfjsOutlineNode[] | null = null;
   try {
     nodes = await pdf.getOutline();
@@ -312,7 +321,7 @@ function readProducer(metadata: { info?: unknown } | null): string | undefined {
 }
 
 /** One trimmed string from the PDF info dictionary, or undefined when absent/blank. */
-function readInfoString(
+export function readInfoString(
   metadata: { info?: unknown } | null,
   key: "Producer" | "Title" | "Author" | "Language",
 ): string | undefined {

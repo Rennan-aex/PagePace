@@ -434,7 +434,8 @@ function explainParagraph(input: ExplainParagraphInput): ExplainedParagraph {
   };
 }
 
-function noteLinkDecision(block: Block): string {
+/** The note-link layer in plain words (exported for its unit test, REV-T12). */
+export function noteLinkDecision(block: Block): string {
   const noteRefs = block.runs.filter((run) => run.noteRef !== undefined).length;
   const parts: string[] = [];
   if (noteRefs > 0) parts.push(`${noteRefs} chamada(s) ligada(s) a nota(s)`);

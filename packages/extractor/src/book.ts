@@ -1,6 +1,7 @@
 import type { Block, Book, RawDocument } from "@pagepace/schema";
 import { blockSchema, bookSchema, parseWith, SCHEMA_VERSION } from "@pagepace/schema";
 import { linePageMap, paragraphBBoxes } from "./bbox";
+import { resolveBlockKind } from "./blockkind";
 import {
   BROKEN_FONT_MAPPING,
   brokenFontText,
@@ -9,7 +10,6 @@ import {
   repairRunLigatureSwaps,
 } from "./brokenfont";
 import { type CaptionDecision, detectCaptions, UNCERTAIN_CAPTION_FLAG } from "./captions";
-import { resolveBlockKind } from "./blockkind";
 import { claimsByLine, splitParagraphsAtClaims } from "./claims";
 import { BOOK_BLOCK_CONFIDENCE, blockConfidence, OCR_TEXT_LAYER_CONFIDENCE } from "./confidence";
 import { creditsBlocks } from "./credits";
