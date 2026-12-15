@@ -5,6 +5,7 @@ import "pdfjs-dist/web/pdf_viewer.css";
 import "./style.css";
 import { sleep } from "./metrics";
 import { OCR_SCALE, OcrRunner, type OcrSummary } from "./ocr";
+import { BookRun, qualityProbe } from "./batch";
 import { Viewer, type FileKey } from "./viewer";
 
 pdfjs.GlobalWorkerOptions.workerPort = new PdfWorker();
@@ -41,6 +42,18 @@ scroller.append(pages);
 
 const viewer = new Viewer(scroller, pages);
 const ocr = new OcrRunner((pageNo, scale) => viewer.renderForOcr(pageNo, scale));
+
+const renderPage = (pageNo: number, scale: number) => viewer.renderForOcr(pageNo, scale);
+const book = new BookRun(renderPage, () => ocr.worker());
+
+function pageList(args: Args): number[] {
+  if (Array.isArray(args.pages)) return (args.pages as unknown[]).map(Number);
+  const from = Number(args.from ?? 1);
+  const to = Number(args.to ?? viewer.numPages);
+  const out: number[] = [];
+  for (let p = from; p <= to; p++) out.push(p);
+  return out;
+}
 
 const statusEl = document.createElement("pre");
 statusEl.className = "status";
@@ -185,6 +198,36 @@ async function run(action: string, args: Args = {}): Promise<unknown> {
       const scroll = await viewer.scroll(scrollPages, scrollMs);
       await waitLoopEnd(seconds * 1000 + 30000);
       result = { started, scroll, loop: loopState() };
+      break;
+    }
+    case "bookStart":
+      result = book.start({
+        pages: pageList(args),
+        scale,
+        skipBelow: args.skipBelow === undefined || args.skipBelow === null ? null : Number(args.skipBelow),
+        label: String(args.label ?? ""),
+      });
+      break;
+    case "bookState":
+      result = book.snapshot(Boolean(args.full));
+      break;
+    case "bookStop":
+      book.stop();
+      result = book.snapshot();
+      break;
+    case "bookStored":
+      result = BookRun.stored();
+      break;
+    case "quality": {
+      const scales = (args.scales as number[] | undefined) ?? [1, 2];
+      const samples = await qualityProbe(renderPage, () => ocr.worker(), pageList(args), scales);
+      const ref: Record<number, string> = {};
+      if (args.ref) {
+        for (const p of new Set(samples.map((s) => s.page))) {
+          ref[p] = (await viewer.textItems(p)).map((t) => t.str).join(" ");
+        }
+      }
+      result = { samples, ref };
       break;
     }
     default:
