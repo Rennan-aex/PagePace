@@ -134,6 +134,8 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-129 | Fonte com letra trocada: "à"→"fi" e "á"+vogal→"fl" no livro com a assinatura | accepted |
 | ADR-130 | Citação que vira a página, costura do fólio no meio da página e citação em letra menor | accepted |
 | ADR-131 | Precedência entre tipos numa tabela (`resolveBlockKind`) e ajudantes do pdf.js exportados para teste | accepted |
+| ADR-132 | Parágrafo novo no recuo da própria página depois de linha que fecha frase | accepted |
+| ADR-133 | Letras gregas parecidas com "f" dentro de palavra latina viram "f" | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -1023,3 +1025,16 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Contexto:** REV-T12. A escolha do `kind` de um bloco era um `if` encadeado no meio de `buildBlockChunks`, sem teste próprio; `pdfjs.ts`, `text-layer.ts`, `memory.ts`, `claims.ts` e `explain.ts` só tinham testes de integração.
 **Decisão:** (1) A precedência vai para `src/blockkind.ts` (`resolveBlockKind`), com a tabela no comentário: margin_ref > reference > footnote > heading > caption > item marcado > citação > item por recuo > parágrafo (tabela e equação vêm antes, ADR-100). Devolve também quais votos sobreviveram, porque as marcas de dúvida seguem só o voto que ganhou. (2) Os ajudantes puros de `pdfjs.ts` e `noteLinkDecision` passam a ser exportados do módulo para teste; o `index.ts` não os reexporta (API do pacote igual).
 **Resultado:** sem mudança de saída: `pnpm eval --ci` igual ao baseline. Achado na revisão: uma referência que também é título guarda `level` e o estilo de título (o tipo fica `reference`); mantido como estava e levado ao BACKLOG.
+
+### ADR-132 · Parágrafo novo no recuo da própria página depois de linha que fecha frase · accepted · 2026-12-15
+**Contexto:** REV-X01 (rodada extra do PO). Em página sem justificação, fala curta com travessão ("— Droga!") e frase curta seguida saíam coladas num parágrafo só (Sofia pt e en, Curinga en, Lost World, `n3-pt-filosofia`).
+**Alternativas:** A) recuo fixo (1 a 4 em) em qualquer página; B) só em página justificada; C) recuo aprendido da própria página.
+**Decisão:** **C**. `measureOf` guarda `proseLeft` (margem das linhas com 60%+ da largura) e os recuos da página: linha a 0,5–4 em dessa margem, que não fecha oração e continua rente na linha de baixo, no mesmo tamanho de letra. Abre parágrafo quando a linha de cima é a primeira do bloco, fecha frase (ou dois-pontos antes de travessão), tem 2+ palavras e as duas linhas estão num desses recuos (±0,5 em).
+**Resultado:** `pnpm eval --diff` sem mudança; Sofia pt com as falas separadas. Fora do gabarito mudam 3 rodapés e referências (`n3-en-filosofia`, `n4-pt-astrofisica`, `n4-en-fisica`).
+**Consequências:** a opção A partia referências com recuo pendente e números de margem; verso ou citação recuada depois de linha cheia segue junto (teste).
+
+### ADR-133 · Letras gregas parecidas com "f" dentro de palavra latina viram "f" · accepted · 2026-12-15
+**Contexto:** REV-X01. O `n1-pt-sofia` grava o "f" como ϐ (U+03D0) ou ϔ (U+03D4) em 1.474 palavras ("Soϐia"); a ADR-129 não cobria essas letras.
+**Alternativas:** A) só no livro com a assinatura da ADR-129; B) em qualquer livro, só dentro de palavra que já tem letra latina.
+**Decisão:** **B** (`repairRunGreekLookalikes`, depois da troca da ADR-129). Essas duas formas não aparecem dentro de palavra latina em texto real; palavra só grega fica como está.
+**Resultado:** Sofia pt 1.474 → 0; os outros 16 PDFs e o `pnpm eval --ci` iguais.
