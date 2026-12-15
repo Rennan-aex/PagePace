@@ -9,7 +9,11 @@ export const QUICK_TITLE_WAIT_MS = 100;
  * Starts reading the title and author of a just-copied PDF in a worker. Resolves with
  * whatever was found, or nothing after [limitMs]; the worker stops either way.
  */
-export function readQuickTitle(pdfPath: string, fileName: string, limitMs = 5000): Promise<TitleResponse> {
+export function readQuickTitle(
+  pdfPath: string,
+  fileName: string,
+  limitMs = 5000,
+): Promise<TitleResponse> {
   return new Promise((resolve) => {
     let worker: Worker | undefined;
     const done = (response: TitleResponse) => {
@@ -31,6 +35,12 @@ export function readQuickTitle(pdfPath: string, fileName: string, limitMs = 5000
 }
 
 /** [guess] if it arrives within [waitMs], otherwise nothing (the dialog keeps its default). */
-export function within<T extends object>(guess: Promise<T>, waitMs = QUICK_TITLE_WAIT_MS): Promise<Partial<T>> {
-  return Promise.race([guess, new Promise<Partial<T>>((resolve) => setTimeout(() => resolve({}), waitMs))]);
+export function within<T extends object>(
+  guess: Promise<T>,
+  waitMs = QUICK_TITLE_WAIT_MS,
+): Promise<Partial<T>> {
+  return Promise.race([
+    guess,
+    new Promise<Partial<T>>((resolve) => setTimeout(() => resolve({}), waitMs)),
+  ]);
 }

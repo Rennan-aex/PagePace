@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { guessTitle, looksLikeName } from "./titlepage";
 
 function item(text: string, y: number, fontSize: number, x = 72): RawTextItem {
-  return { text, x, y, width: text.length * fontSize * 0.5, height: fontSize, fontName: "Serif", fontSize };
+  return {
+    text,
+    x,
+    y,
+    width: text.length * fontSize * 0.5,
+    height: fontSize,
+    fontName: "Serif",
+    fontSize,
+  };
 }
 
 function page(index: number, items: RawTextItem[]): RawPage {
@@ -33,12 +41,19 @@ describe("guessTitle (REV-X02)", () => {
       item("JOANA DE SOUZA", 300, 14),
     ]);
     expect(
-      guessTitle({ title: "Ensino_das_coisas-3Prova.pmd", author: "xp", pages: [cover, body(1), body(2)] }),
+      guessTitle({
+        title: "Ensino_das_coisas-3Prova.pmd",
+        author: "xp",
+        pages: [cover, body(1), body(2)],
+      }),
     ).toEqual({ title: "o ensino das coisas no limiar do tempo", author: "Joana de Souza" });
   });
 
   it("does not take a later chapter opening or an arXiv stamp for the title", () => {
-    const front = page(0, [item("arXiv:2601.00001v1 [astro-ph.CO] 1 Jan 2026", 50, 20), item("A Quiet Sky", 120, 18)]);
+    const front = page(0, [
+      item("arXiv:2601.00001v1 [astro-ph.CO] 1 Jan 2026", 50, 20),
+      item("A Quiet Sky", 120, 18),
+    ]);
     const chapter = page(2, [item("Chapter One Begins", 90, 18.2), item("text", 140, 11)]);
     expect(guessTitle({ pages: [front, body(1), chapter] }).title).toBe("A Quiet Sky");
   });
@@ -48,7 +63,11 @@ describe("guessTitle (REV-X02)", () => {
   });
 
   it("does not read a line of the title as its author", () => {
-    const cover = page(0, [item("THE", 100, 12.7), item("LOST", 120, 12.8), item("WORLD", 140, 15.1)]);
+    const cover = page(0, [
+      item("THE", 100, 12.7),
+      item("LOST", 120, 12.8),
+      item("WORLD", 140, 15.1),
+    ]);
     expect(guessTitle({ title: "the lost world", pages: [cover, body(1)] }).author).toBeUndefined();
   });
 });

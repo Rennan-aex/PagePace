@@ -28,10 +28,26 @@ export const TITLE_LINES_MAX_CHARS = 160;
 
 const NOISY_TITLE =
   /(\.(pmd|indd|docx?|pdf|tex|qxd|p65|rtf|odt)\s*$)|^(microsoft (word|powerpoint)|untitled|sem t[ií]tulo|mergedfile|document\s*\d*$)/i;
-const NOISY_AUTHOR = /^(administrator|administrador|admin|user|usu[aá]rio|owner|xp|unknown|author|autor)$/i;
+const NOISY_AUTHOR =
+  /^(administrator|administrador|admin|user|usu[aá]rio|owner|xp|unknown|author|autor)$/i;
 const NOT_A_TITLE = /^(arxiv:|https?:|www\.)/i;
 /** Lowercase words a name may hold: particles of pt and en names. */
-const NAME_PARTICLES = new Set(["de", "da", "do", "das", "dos", "e", "and", "van", "von", "der", "la", "le", "du", "y"]);
+const NAME_PARTICLES = new Set([
+  "de",
+  "da",
+  "do",
+  "das",
+  "dos",
+  "e",
+  "and",
+  "van",
+  "von",
+  "der",
+  "la",
+  "le",
+  "du",
+  "y",
+]);
 const NAME_LEAD = /^(by|por|de)\s+/i;
 
 interface Line {
@@ -61,7 +77,13 @@ function linesOf(page: RawPage): Line[] {
       line.items.push(item);
       line.bottom = Math.max(line.bottom, item.y + item.height);
     } else {
-      lines.push({ text: "", size: item.fontSize, top: item.y, bottom: item.y + item.height, items: [item] });
+      lines.push({
+        text: "",
+        size: item.fontSize,
+        top: item.y,
+        bottom: item.y + item.height,
+        items: [item],
+      });
     }
   }
   return lines.map(({ items: parts, ...line }) => ({
@@ -106,13 +128,19 @@ function titleCase(text: string): string {
 
 /** A line that reads as one or more person names: capitalized words, no digits. */
 export function looksLikeName(text: string): string | undefined {
-  const name = text.replace(NAME_LEAD, "").replace(/[,;]\s*$/, "").trim();
+  const name = text
+    .replace(NAME_LEAD, "")
+    .replace(/[,;]\s*$/, "")
+    .trim();
   if (/[\d:@/()[\]"“”]/.test(name)) return undefined;
   const words = name.split(/\s+/).filter((word) => word !== "");
   if (words.length < 2 || words.length > 8) return undefined;
   const capitalized = words.filter((word) => /^\p{Lu}/u.test(word));
-  const particles = words.filter((word) => NAME_PARTICLES.has(word.toLowerCase().replace(/,$/, "")));
-  if (capitalized.length < 2 || capitalized.length + particles.length < words.length) return undefined;
+  const particles = words.filter((word) =>
+    NAME_PARTICLES.has(word.toLowerCase().replace(/,$/, "")),
+  );
+  if (capitalized.length < 2 || capitalized.length + particles.length < words.length)
+    return undefined;
   return titleCase(name);
 }
 
@@ -131,14 +159,19 @@ export function guessTitle(input: {
   let largest = 0;
   for (const page of pages) {
     const lines = linesOf(page).filter(
-      (line) => letters(line.text) >= 3 && !NOT_A_TITLE.test(line.text) && line.size >= body * TITLE_SIZE_RATIO,
+      (line) =>
+        letters(line.text) >= 3 &&
+        !NOT_A_TITLE.test(line.text) &&
+        line.size >= body * TITLE_SIZE_RATIO,
     );
     for (const line of lines) {
       // The first page with the largest size wins: a later chapter opening as large does not.
       if (line.size <= largest + 0.5) continue;
       largest = line.size;
       const all = linesOf(page);
-      const start = all.indexOf(all.find((candidate) => candidate.top === line.top && candidate.size === line.size) ?? line);
+      const start = all.indexOf(
+        all.find((candidate) => candidate.top === line.top && candidate.size === line.size) ?? line,
+      );
       const picked: Line[] = [];
       let length = 0;
       for (let index = Math.max(0, start); index < all.length; index++) {
@@ -168,14 +201,14 @@ export function guessTitle(input: {
   let author: string | undefined;
   let authorSize = 0;
   // A title set in lines of different sizes ("THE / LOST / WORLD") is not an author.
-  const titleWords = new Set((title ?? "").toLowerCase().split(/[\s:,.\-]+/u));
+  const titleWords = new Set((title ?? "").toLowerCase().split(/[\s:,.-]+/u));
   for (const line of titlePage) {
     if (titleLines.includes(line) || line.size < body * 0.95 || line.size <= authorSize) continue;
     const name = looksLikeName(line.text);
     if (name === undefined) continue;
     const words = name
       .toLowerCase()
-      .split(/[\s,.\-]+/u)
+      .split(/[\s,.-]+/u)
       .filter((word) => word !== "" && !NAME_PARTICLES.has(word));
     if (words.every((word) => titleWords.has(word))) continue;
     author = name;

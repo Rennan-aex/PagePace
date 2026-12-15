@@ -604,7 +604,8 @@ export function mountCatalog(
       const shown = { title: titleField.input.value, author: author.input.value };
       void within(suggestion).then((found) => {
         if (!dialog.open) return;
-        if (found.title && titleField.input.value === shown.title) titleField.input.value = found.title;
+        if (found.title && titleField.input.value === shown.title)
+          titleField.input.value = found.title;
         if (found.author && author.input.value === shown.author) author.input.value = found.author;
       });
     }

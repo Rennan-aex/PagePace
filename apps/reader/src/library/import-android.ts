@@ -5,8 +5,8 @@ import { mountCatalog } from "./catalog-view";
 import { fileTitle } from "./file-title";
 import { type CopiedPdf, registerCopiedPdf } from "./import";
 import { readQuickTitle } from "./quick-title";
-import type { TitleResponse } from "./title-protocol";
 import { createReadingFlow } from "./reading-flow";
+import type { TitleResponse } from "./title-protocol";
 
 interface PdfImportPlugin {
   addListener(event: "sourcesAvailable", listener: () => void): Promise<PluginListenerHandle>;
@@ -129,7 +129,10 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
               if (result === "added") {
                 added.push(source.id);
                 if (added.length === 1 && askTitle()) {
-                  quickTitle = readQuickTitle(source.pdfPath, source.fileName ?? `${source.title}.pdf`);
+                  quickTitle = readQuickTitle(
+                    source.pdfPath,
+                    source.fileName ?? `${source.title}.pdf`,
+                  );
                 }
                 catalog.addCard(
                   {
