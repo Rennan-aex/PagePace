@@ -16,11 +16,16 @@
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
 ![Biome](https://img.shields.io/badge/Biome-60A5FA?style=for-the-badge&logo=biome&logoColor=white)
 ![pdf.js](https://img.shields.io/badge/pdf.js-6.4.299-FF6B6B?style=for-the-badge)
+![Vite](https://img.shields.io/badge/Vite-8.4.1-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Capacitor](https://img.shields.io/badge/Capacitor-9.0.0-119EFF?style=for-the-badge&logo=capacitor&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![tesseract.js](https://img.shields.io/badge/tesseract.js-7.0.0-4B8BBE?style=for-the-badge)
 
 ![CI](https://github.com/Rennan-aex/PagePace/actions/workflows/ci.yml/badge.svg?branch=main)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 ![extractor: complete](https://img.shields.io/badge/extractor-complete-brightgreen?style=flat-square)
-![app: planned](https://img.shields.io/badge/app-planned-lightgrey?style=flat-square)
+![app: Android, M4 next](https://img.shields.io/badge/app-Android%20%C2%B7%20M4%20next-yellow?style=flat-square)
 
 </div>
 
@@ -35,6 +40,7 @@
 | [⚡ Quick start](#-quick-start) | [🗺️ Roadmap](#️-roadmap) |
 | [🖥️ The CLI](#️-the-cli) | [🛠️ How it is built](#️-how-it-is-built) |
 | [📚 Documentation](#-documentation) | [🙏 Acknowledgments](#-acknowledgments) |
+| [📱 The app](#-the-app) | |
 
 ---
 
@@ -44,17 +50,41 @@ PDFs are made for print, not for deep reading. On a phone they are worse: zoom, 
 
 | 🔴 The PDF as printed | ✅ What PagePace does |
 |---|---|
-| **Fixed pages** — every page is a canvas of a fixed size; on a phone the text is either tiny or cut off | Text becomes typed blocks in reading order; page geometry survives only as `origin` metadata, so the text can reflow to any screen (the reader app is still planned) |
+| **Fixed pages** — every page is a canvas of a fixed size; on a phone the text is either tiny or cut off | Text becomes typed blocks in reading order; page geometry survives only as `origin` metadata, so the text can reflow to any screen (the app's dynamic reading uses it) |
 | **Columns** — two or three columns read line by line across the gutter, in the wrong order | Up to three columns are detected per page and read in the correct reading order |
 | **Notes at the bottom** — footnotes sit at the foot of the page, far from the call that points to them | `footnote` blocks are linked to their call (`anchor` and `noteRef`) |
 | **Hyphenation** — words are broken by hyphens at line breaks, and paragraphs are cut by page turns | Cross-page joins rebuild hyphenated words and paragraphs; genuine hyphens of compound words are kept |
 | **Repeated headers** — running heads, footers and page numbers repeat inside the text flow | Repeated regions are removed from the flow, and side regions stay out of the body |
 
 > [!NOTE]
-> **Estado atual.** O PagePace já extrai o conteúdo estruturado de PDFs e segmenta frases e palavras em português e inglês. A biblioteca e a ferramenta de linha de comando estão disponíveis. O M0 concluiu os protótipos e o plano do leitor. A implementação do app começa no M1.
+> **Current state.** The extractor and the segmenter are complete. The Android reader app (`apps/reader`) covers milestones M1 to M3: library, standard reading of the original PDF, dynamic reading, highlights and notes, and text correction. Next is M4, OCR on the device. See [📱 The app](#-the-app).
 
 > [!IMPORTANT]
 > **No copyrighted PDF in this repository.** Public test PDFs are downloaded by a script, never committed; the only committed PDFs are the two CC BY 4.0 SciELO articles in `corpus/vendored/`. Copyrighted books live **outside** the repository, in the folder named by `CORPUS_PRIVATE_DIR`. Never attach a copyrighted PDF or its text to a commit, issue or pull request.
+
+---
+
+## 📱 The app
+
+The reader app lives in [`apps/reader`](apps/reader/README.md). Today it runs on **Android**, works offline and needs no account: books, notes and positions stay on the device.
+
+| Area | What already works |
+|---|---|
+| **Library** | Add a PDF with the + button, "Open with" or "Share"; the app keeps a private copy of the file. On import, a title window suggests a title read from the first pages (or the file name), with optional author and tags. Cards show a cover, the reading progress and the extraction state. Search, tag and status filters, sorting, rename, details and delete. |
+| **Standard reading** | The original PDF page, drawn by a native **Kotlin** viewer (Android `PdfRenderer`, in its own process): continuous scroll, pinch zoom up to 4×, double tap and a page field. Native text selection opens a bottom bar with Highlight, Note and Dynamic. |
+| **Dynamic reading** | Word by word with adjustable speed and rhythm, optional focus letter, passages by sentence, paragraph or page, pause with context, an interactive progress track, resume by passage or word, skipped pages, and dynamic reading of a selected passage. |
+| **Highlights and notes** | Marker, half mark, underline or note only, in several colors, saved at once and drawn on the page when it reopens. The Notes tab searches every note and jumps back to the passage; each book has its Highlights list; edit and delete with Undo. |
+| **Text correction** | "Fix text" in the book menu: merge and split paragraphs, mark a heading or a paragraph, take a block out of dynamic reading, Undo, and "View original", which opens the PDF and underlines the lines of that passage. Corrections are stored apart from the extracted `Book`. |
+| **Extractor on the device** | The extractor of this repository runs inside the app, in a Web Worker with pdf.js, only while the library is on screen. The resulting `Book` is cached locally, so reopening a book does not extract it again. |
+| **Settings** | Four palettes (Day, Afternoon, Night, Midnight), Portuguese or English, reduce effects, default speed, countdown and "Ask for the title on import". |
+
+What is still missing:
+
+- **M4 · OCR on the device.** Today a scanned PDF (no text layer) is imported, but its card says it has no selectable text. M4 starts OCR on its own at import, in Portuguese and English, lets you read the pages that are already done, shows "Processing text · page X of Y" and makes the recognized text selectable. The engine and the background service are being measured now (M4-T01). The planned flow is in [docs/app/OCR-FLOW.md](docs/app/OCR-FLOW.md).
+- **M5 · Windows.** A local program with the files and database on the computer; Tauri is the first candidate, Electron the alternative.
+- **M6 · Voice and extras.** The Android default voice with word highlighting when the voice reports timing, pacer-fade, a Bionic evaluation, Markdown export of annotations and the sync decision.
+
+How to build and install the Android app: [apps/reader/README.md](apps/reader/README.md).
 
 ---
 
@@ -201,7 +231,9 @@ PagePace/
 │   ├── segmenter/          deterministic sentences and words, pt and en
 │   ├── eval/               corpus runner, metrics and the baseline gate
 │   └── cli/                pagepace extract · inspect · explain-page · eval
-├── 📱 apps/spikes/         protótipos do leitor e das integrações do Android
+├── 📱 apps/
+│   ├── reader/             the Android reader app: TypeScript UI, Capacitor, Kotlin PDF viewer
+│   └── spikes/             M0 prototypes of the reader and the Android integrations
 ├── 📚 corpus/              manifest, goldens, sentences, vendored CC BY PDFs
 ├── 📖 docs/                planning, phases, ADRs and the workflow
 ├── 🧪 tests/manual/        visual checklists a human runs at milestone ends
@@ -214,29 +246,28 @@ PagePace/
 
 ## 🗺️ Roadmap
 
-- [x] **Extrator e segmentador.** Extração em sete etapas, texto com estrutura e estilos, frases e palavras em português e inglês.
-- [x] **M0 · Protótipos e arquitetura.** Experimentos no Android, decisões de armazenamento, PDF, Windows e voz, e planos de M1 a M6.
-- [ ] **M1 · Base do Android.** Biblioteca, temas, cópia local do PDF, extração por etapas e cache do livro.
-- [ ] **M2 · Leitura dinâmica.** Palavra por palavra com ritmo ajustável, trechos por frase, parágrafo ou página, pausa com contexto, trilha interativa e retomada.
-- [ ] **M3 · PDF original e anotações.** Visualizador nativo, zoom e seleção no Android compatível, destaques, notas e correções do texto extraído.
-- [ ] **M4 · Reconhecimento de texto em imagens (OCR).** Progresso, cancelamento e seleção em PDF escaneado. A decisão sobre OCR em lote será tomada após as medições do M4.
-- [ ] **M5 · Windows.** Programa instalado com arquivos e banco locais, atalhos e controles de leitura para computador.
-- [ ] **M6 · Voz e extras.** Voz padrão do Android com destaque quando houver informação de tempo, pacer-fade, avaliação do Bionic, exportação Markdown e definição da sincronização.
+- [x] **Extractor and segmenter.** Seven-stage extraction, structured text with styles, sentences and words in Portuguese and English.
+- [x] **M0 · Prototypes and architecture.** Android experiments, decisions on storage, PDF, Windows and voice, and the plans for M1 to M6.
+- [x] **M1 · Android base.** Library, palettes, local copy of the PDF, extraction in stages and the book cache.
+- [x] **M2 · Dynamic reading.** Word by word with adjustable pace, passages by sentence, paragraph or page, pause with context, interactive track and resume.
+- [x] **M3 · Original PDF and annotations.** Native Kotlin viewer, zoom and selection, highlights, notes and corrections of the extracted text. The owner's manual checklists on the phone are still open.
+- [ ] **M4 · OCR on the device.** Automatic OCR at import, progress, cancel and selection in scanned PDFs. The batch engine is chosen after the M4 measurements.
+- [ ] **M5 · Windows.** Installed program with local files and database, shortcuts and reading controls for the computer.
+- [ ] **M6 · Voice and extras.** Android default voice with highlighting when timing is available, pacer-fade, Bionic evaluation, Markdown export and the sync decision.
 
-Cada fase do app tem tarefas e critérios de saída no [roadmap do app](docs/app/ROADMAP.md).
+Each app milestone has tasks and exit criteria in the [app roadmap](docs/app/ROADMAP.md).
 
 ---
 
 ## 🛠️ How it is built
 
-| Situação | Tecnologias e uso |
+| Where | Technologies |
 |---|---|
-| **Em uso no extrator** | TypeScript, Node.js e pnpm. PDF.js lê o PDF para a extração. Tesseract.js oferece OCR opcional pela linha de comando. Vitest e Biome apoiam testes e verificações de código. |
-| **Em uso nos protótipos do M0** | Vite e Capacitor para executar a interface no Android. Os testes no Redmi incluíram o visualizador em Kotlin, SQLite para a biblioteca, Tesseract.js em WebAssembly e a voz padrão do Android. |
-| **Definidas para o app** | HTML, CSS e TypeScript sem biblioteca de interface, com Vite e Capacitor no Android. SQLite para metadados, notas e posições, com o conteúdo estruturado e o PDF em arquivos locais. Kotlin para o visualizador nativo e as integrações Android necessárias. |
-| **A validar na fase correspondente** | M4 compara as opções de OCR em lote. M5 avalia Tauri primeiro, com Electron como alternativa. M6 integra a voz padrão do Android por `TextToSpeech`. |
+| **Extractor and CLI** | TypeScript, Node.js and pnpm. pdf.js reads the PDF. tesseract.js gives optional OCR on the command line (`--ocr`). zod validates the data contract. Vitest and Biome for tests and code checks. |
+| **Android app** | HTML, CSS and TypeScript with no UI library, built by Vite and wrapped by **Capacitor** 9. **Kotlin** draws the original PDF with the Android `PdfRenderer` and handles zoom, selection and the drawn marks. **SQLite** (`@capacitor-community/sqlite`) keeps the library, tags, annotations, positions and corrections; the `Book` and the PDF copy are local files. The extractor runs in a Web Worker with pdf.js. |
+| **Still to be chosen** | M4: the batch OCR engine and background service. **tesseract.js** in WebAssembly was measured in the S-A6 prototype and is the current proposal; native Tesseract in Kotlin is the alternative. M5: Tauri first, Electron as the alternative. M6: the Android default voice through `TextToSpeech`. |
 
-As fronteiras entre o extrator, a interface e as integrações estão na [arquitetura do app](docs/app/ARCHITECTURE.md).
+The boundaries between the extractor, the interface and the Android integrations are in the [app architecture](docs/app/ARCHITECTURE.md); the reasons are in the [app decisions](docs/app/DECISIONS.md).
 
 | Pillar | In practice | Where |
 |---|---|---|
@@ -263,7 +294,8 @@ Everything under `docs/` is written in Portuguese. The table below points to eac
 | See how quality is measured | [docs/extractor/EVALUATION.md](docs/extractor/EVALUATION.md), [corpus/README.md](corpus/README.md) |
 | See why decisions were taken | [docs/extractor/DECISIONS.md](docs/extractor/DECISIONS.md) (ADR log) |
 | Understand the working process | [docs/WORKFLOW.md](docs/WORKFLOW.md), [AGENTS.md](AGENTS.md) |
-| Understand the app plan | [docs/app/PROJECT.md](docs/app/PROJECT.md), [docs/app/ROADMAP.md](docs/app/ROADMAP.md) |
+| Understand the app plan | [docs/app/PROJECT.md](docs/app/PROJECT.md), [docs/app/ROADMAP.md](docs/app/ROADMAP.md), [docs/app/STATE.md](docs/app/STATE.md) |
+| Build the Android app | [apps/reader/README.md](apps/reader/README.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 Start at [docs/README.md](docs/README.md).
@@ -276,7 +308,8 @@ Start at [docs/README.md](docs/README.md).
 - `figure`, `table` and `equation` blocks are detected and carried as **placeholders** (no runs) — their content is not reconstructed yet.
 - A PDF with **no text layer** fails the default path (`ScannedPdfError`); OCR is an opt-in ingestion adapter (`ingestOcrFlow`, `pagepace extract --ocr`).
 - Text coming from an **embedded OCR layer** is extracted with reduced confidence and a warning.
-- The **reader app** is not started: there is no screen to read a `Book` on yet.
+- The **reader app** runs on Android only for now (Windows is M5). Text selection in the original PDF needs Android 15 or newer.
+- The app has **no OCR yet**: a scanned PDF is imported but cannot be read as text until M4.
 
 </details>
 
@@ -286,7 +319,7 @@ Start at [docs/README.md](docs/README.md).
 | Path | What it is |
 |---|---|
 | `packages/` | `schema` (the contract), `extractor`, `segmenter`, `eval`, `cli` |
-| `apps/` | the reader app — planned, not started ([docs/app/ROADMAP.md](docs/app/ROADMAP.md)) |
+| `apps/` | `reader/`, the Android reader app ([how to build](apps/reader/README.md)), and `spikes/`, the M0 prototypes |
 | `corpus/` | test documents: manifest, goldens, vendored CC BY PDFs (public PDFs are downloaded, never committed) |
 | `docs/` | planning and process documentation, in Portuguese |
 | `scripts/` | small repository utilities (docs budget, e-mail policy, pdf.js assets) |
@@ -302,6 +335,8 @@ Start at [docs/README.md](docs/README.md).
 
 - [pdf.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) — PDF ingestion, runs in the browser and in Node.
 - [tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0) — OCR engine adapter.
+- [Capacitor](https://capacitorjs.com/) (MIT) — runs the app's web interface on Android.
+- [@capacitor-community/sqlite](https://github.com/capacitor-community/sqlite) (MIT) — the app's local database.
 - [zod](https://zod.dev/) (MIT) — runtime validation of the data contract.
 - [Source Serif 4](https://adobe-fonts.github.io/source-serif/) (SIL OFL 1.1) — test fonts used by the test suite.
 - Daniel Temp and Milene Consenso Tonetto, authors of the two CC BY 4.0 SciELO articles used as test fixtures.
