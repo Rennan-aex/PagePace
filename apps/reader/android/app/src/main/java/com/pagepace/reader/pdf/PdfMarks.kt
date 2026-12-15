@@ -279,6 +279,14 @@ internal object PdfMarks {
     /** Share of a line height above the first line found that means a line was skipped. */
     const val FIRST_LINE_GAP = 0.6f
 
+    /**
+     * The selected text as one passage (REV-X01): the selection keeps the PDF's line
+     * breaks, so the note dialog showed "com\numa\nlarga". A break after a hyphen joins
+     * without a space ("cartão-\npostal"); any other run of whitespace becomes one space.
+     */
+    fun quote(text: String): String =
+        text.replace(Regex("(?<=[-‐])[ \\t]*\\r?\\n\\s*"), "").replace(Regex("\\s+"), " ").trim()
+
     /** The smallest rectangle around every rectangle of [marks] on one page. */
     fun bounds(marks: List<PdfMark>): Share = Share(
         marks.minOf { mark -> mark.shares.minOf { it.left } },

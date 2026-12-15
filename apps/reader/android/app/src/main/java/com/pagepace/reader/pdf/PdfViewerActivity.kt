@@ -459,9 +459,10 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         val shares = PdfMarks.shares(points, selection.pageWidth, selection.pageHeight)
         if (shares.isEmpty()) return
         val now = System.currentTimeMillis()
+        val quote = PdfMarks.quote(selection.text)
         val mark = PdfMark(
             UUID.randomUUID().toString(), selection.page - 1, shares, choice.style, choice.color, note != null,
-            note, now, now, selection.text,
+            note, now, now, quote,
         )
         sessionMarks += mark
         pages.addMark(mark)
@@ -471,7 +472,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             putInt(RESULT_PAGE, selection.page)
             putInt(RESULT_PAGE_WIDTH, selection.pageWidth)
             putInt(RESULT_PAGE_HEIGHT, selection.pageHeight)
-            putString(RESULT_TEXT, selection.text)
+            putString(RESULT_TEXT, quote)
             putFloatArray(RESULT_RECTANGLES, points)
             putString(RESULT_STYLE, mark.style)
             putString(RESULT_COLOR, mark.color)
@@ -490,7 +491,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         val selection = pages.selection ?: return
         noteSelection = selection
         pages.clearSelection()
-        openNoteOverlay(noteDialog(selection.text, null))
+        openNoteOverlay(noteDialog(PdfMarks.quote(selection.text), null))
     }
 
     /** "Editar" in the balloon: the note dialog with the saved text, saved on closing. */
@@ -498,7 +499,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         hideBalloon()
         editing = mark
         editChoice = MarkingChoice(mark.style, mark.color)
-        openNoteOverlay(noteDialog(mark.quote, mark))
+        openNoteOverlay(noteDialog(PdfMarks.quote(mark.quote), mark))
     }
 
     private fun openNoteOverlay(dialog: View) {

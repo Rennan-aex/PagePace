@@ -159,6 +159,15 @@ class PdfMarksTest {
     }
 
     @Test
+    fun joinsTheLinesOfTheSelectedQuote() {
+        assertEquals(
+            "um cartão-postal — e nele a foto de uma praia com uma larga faixa",
+            PdfMarks.quote("um cartão-\r\npostal — e nele a foto de uma praia com\numa\r\nlarga faixa  "),
+        )
+        assertEquals("sem quebra", PdfMarks.quote("sem quebra"))
+    }
+
+    @Test
     fun keepsTheUnderlineOfALineWithoutDescendersLevelWithTheOthers() {
         // Sofia, p. 10 on the Redmi: "De onde vem o mundo?" (221 to 234) has no descender.
         val box = PassageBox(9, 40f, 159.98f, 555.38f, 270.97f)
