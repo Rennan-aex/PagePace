@@ -1,7 +1,7 @@
 # STATE: app
 
 - **Fase atual:** M3. M3-T06 concluída na branch `m3-t06-concurrent-extraction` (A-093); com ela, todas as tarefas do M3.
-- **Próxima tarefa:** a trilha REV do extrator (ADR-119), agora na REV-T07. A REV-T06 (app) está feita: o Dinâmico pula o paratexto e "Corrigir texto" tira/devolve um trecho. Depois, o M4. O checklist manual do M2 segue com o PO.
+- **Próxima tarefa:** o M4. A trilha REV do extrator fechou em 2026-12-15 (REV-T13, ADR-135 do extrator). O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
 - **REV-X01 (2026-12-15):** Ver original usa os blocos de origem do trecho corrigido (`sourceBlocks` em `library/corrections.ts`), pega a primeira linha recuada (`PdfMarks.selectFromFirstLine`) e nivela linhas sem descendente; citação salva sem quebras (`PdfMarks.quote`); linha da nota cinza e fina abaixo da marca; falha da leitura padrão vira aviso (`card.standardFailed`). A-095. Conferido no Redmi em instalação separada (`.revx01`).
@@ -27,6 +27,7 @@
 - Conferir a leitura logo depois de importar (`tests/manual/m3-t06-concurrent-extraction-checklist.md`).
 - Conferir o Dinâmico sem paratexto da REV-T06 (`tests/manual/rev-t06-dynamic-paratext-checklist.md`).
 - Conferir a rodada REV-X01 (`tests/manual/rev-x01-debug-round-checklist.md`).
+- Conferir o fechamento da REV nos 3 livros (`tests/manual/rev-t13-closing-checklist.md`).
 
 ## Log
 
