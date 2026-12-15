@@ -692,7 +692,8 @@ export async function readTitlePages(
       ? { data: source.slice() }
       : {
           url: new URL(source.url),
-          rangeChunkSize: 65_536,
+          // Fewer, larger requests: the first pages of a book sit in its first few hundred KB.
+          rangeChunkSize: 262_144,
           disableAutoFetch: true,
           disableStream: true,
         }),
