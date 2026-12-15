@@ -49,6 +49,12 @@ import { documentStats } from "./stats";
  *   measure or ends a sentence. A dash after a full line is the speech tag
  *   of the sentence that wraps there, and a short dash line with no stop is
  *   the attribution of an epigraph; both stay;
+ * - on a justified page, a line at the **paragraph indent** after a short
+ *   line that ends a sentence starts a paragraph even when the line above
+ *   sits at the same indent (REV-X01): a short speech followed by short
+ *   indented paragraphs. The lines of an inset quote rarely end a sentence
+ *   at each line, so they stay together; a one-word line ("Aims.") is a
+ *   run-in label and does not count as a sentence;
  * - the **hanging line** of an item — the paragraph's first line opens with
  *   a list marker and the next line sits to its right, without a marker of
  *   its own — continues the item instead of firing signal 1.
@@ -92,6 +98,8 @@ import { documentStats } from "./stats";
 
 /** First-line indent (as a fraction of the next line's font size) that starts a paragraph. */
 export const PARAGRAPH_INDENT_FACTOR = 0.5;
+/** Deepest first-line indent (in em of the line) read as a paragraph indent, not an inset (REV-X01). */
+export const PARAGRAPH_INDENT_MAX_FACTOR = 4;
 /** Extra space (as a fraction of the typical line spacing) that starts a paragraph. */
 export const PARAGRAPH_EXTRA_SPACE_FACTOR = 1.5;
 /** Share of lines ending at the measure that makes a page count as justified. */
@@ -182,6 +190,20 @@ function hangsUnder(first: TextLine, next: TextLine, nextText: string): boolean 
   return Math.abs(next.x - textStart) <= PARAGRAPH_INDENT_FACTOR * next.fontSize;
 }
 
+/**
+ * Whether `next` sits at the first-line indent of the page, at or left of
+ * `previous` (REV-X01): after a short line it opens the next paragraph even
+ * when the line above is indented too — a short speech, or a run of short
+ * indented paragraphs (Sofia, p. 10). Deeper insets stay out of it.
+ */
+function sitsAtParagraphIndent(previous: TextLine, next: TextLine, measure: PageMeasure): boolean {
+  const indent = next.x - measure.left;
+  return (
+    indent <= PARAGRAPH_INDENT_MAX_FACTOR * next.fontSize &&
+    next.x <= previous.x + PARAGRAPH_INDENT_FACTOR * next.fontSize
+  );
+}
+
 function startsParagraph(
   first: TextLine,
   previous: TextLine,
@@ -210,6 +232,17 @@ function startsParagraph(
   }
   const nextIsFlush = next.x <= measure.left + PARAGRAPH_INDENT_FACTOR * next.fontSize;
   const nextIsFull = next.x + next.width >= measure.right - tolerance;
+  const previousText = lineText(previous.items).trim();
+  // One word and a stop ("Aims.") is the run-in label of an abstract, not a sentence.
+  const previousEnds = SENTENCE_END.test(previousText) && /\s/u.test(previousText);
+  if (
+    previousIsShort &&
+    previousEnds &&
+    !nextIsFlush &&
+    sitsAtParagraphIndent(previous, next, measure)
+  ) {
+    return true;
+  }
   return previousIsShort && nextIsFlush && nextIsFull;
 }
 

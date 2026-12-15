@@ -225,6 +225,38 @@ describe("groupParagraphs: lists and dialogue (REV-T07)", () => {
     expect(lengths(groupParagraphs(lines, LEADING))).toEqual([2, 1, 2]);
   });
 
+  it("starts a paragraph at an indented line after a short line (REV-X01)", () => {
+    // Sofia, p. 10: a short speech and the short lines after it all sit at the
+    // paragraph indent, so the indent against the line above never fires.
+    const indent = { x: MARGIN + 18 };
+    const lines = [
+      ...line("Na escola ensinavam que Deus havia criado o mundo, e", 100, FULL),
+      ...line("agora ela procurava acalmar sua mente achando que", 115, FULL),
+      ...line("aquela era a melhor explicação para o problema todo.", 130, FULL),
+      ...line("Tudo que existia tinha que ter tido um começo.", 145, { width: 250 }),
+      ...line("- Droga!", 160, { ...indent, width: 40 }),
+      ...line("Ela abriu os dois envelopes novamente.", 175, { ...indent, width: 230 }),
+      ...line("Quem é você?", 190, { ...indent, width: 70 }),
+      ...line("Que perguntas mais espinhosas! E quem enviara", 205, { ...indent, width: 450 }),
+      ...line("aquelas cartas? Isso era quase tão misterioso quanto", 220, FULL),
+      ...line("elas próprias.", 235, { width: 90 }),
+    ];
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([4, 1, 1, 1, 3]);
+  });
+
+  it("keeps the indented lines of a verse or quote after a full line", () => {
+    const indent = { x: MARGIN + 18 };
+    const lines = [
+      ...line("Na escola ensinavam que Deus havia criado o mundo, e", 100, FULL),
+      ...line("agora ela procurava acalmar sua mente achando que", 115, FULL),
+      ...line("aquela era a melhor explicação para o problema todo,", 130, FULL),
+      ...line("mas a dúvida voltava sempre que ela pensava nisso.", 145, FULL),
+      ...line("Que perguntas mais espinhosas! E quem enviara", 160, { ...indent, width: 450 }),
+      ...line("aquelas cartas? Isso era quase tão misterioso.", 175, { width: 250 }),
+    ];
+    expect(lengths(groupParagraphs(lines, LEADING))).toEqual([4, 2]);
+  });
+
   it("keeps a dash after a full line: the speech tag of the sentence that wraps", () => {
     const lines = [
       ...line("- Imagine se de repente tudo isso ganhasse vida", 100, FULL),
