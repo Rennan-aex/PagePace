@@ -199,9 +199,11 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
         }
         notify();
       },
-      original(block) {
-        const start = { page: block.origin.pageFrom, offset: 0 };
-        const passage = blockPassage(block.origin);
+      original(sources) {
+        const first = sources[0];
+        if (!first) return;
+        const start = { page: first.origin.pageFrom, offset: 0 };
+        const passage = sources.flatMap((source) => blockPassage(source.origin));
         void openStandard(target, { start, passage }).catch(() => undefined);
       },
     });
