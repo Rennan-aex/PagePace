@@ -2,7 +2,10 @@ import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
 import { button, icon, node, type Text } from "../ui";
 import { openAndroidLibrary } from "./android";
 import { mountCatalog } from "./catalog-view";
+import { fileTitle } from "./file-title";
 import { type CopiedPdf, registerCopiedPdf } from "./import";
+import { readQuickTitle } from "./quick-title";
+import type { TitleResponse } from "./title-protocol";
 import { createReadingFlow } from "./reading-flow";
 
 interface PdfImportPlugin {
@@ -89,6 +92,8 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
     duplicateId = undefined;
     const added: string[] = [];
     let received = 0;
+    // REV-X02: the first pages are read while the copy ends, for the title dialog.
+    let quickTitle: Promise<TitleResponse> | undefined;
     const issues = new Set<ImportText>();
 
     try {
@@ -123,10 +128,13 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
               );
               if (result === "added") {
                 added.push(source.id);
+                if (added.length === 1 && askTitle()) {
+                  quickTitle = readQuickTitle(source.pdfPath, source.fileName ?? `${source.title}.pdf`);
+                }
                 catalog.addCard(
                   {
                     ...source,
-                    title: source.title || text("import.untitled"),
+                    title: fileTitle(source.fileName) || source.title || text("import.untitled"),
                     author: null,
                     pageCount: 0,
                   },
@@ -144,7 +152,7 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
       await catalog.refresh();
       const [first] = added;
       if (first && received === 1 && askTitle()) {
-        await catalog.editImported(first);
+        await catalog.editImported(first, quickTitle);
       } else if (added.length) {
         feedback.textContent =
           added.length === 1
