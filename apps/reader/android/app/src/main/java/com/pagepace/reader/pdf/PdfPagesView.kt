@@ -155,9 +155,12 @@ internal class PdfPagesView(
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         if (Build.VERSION.SDK_INT >= 29) blendMode = BlendMode.MULTIPLY
     }
+    // The note line: the page ink faded to grey, thin, with round dashes (REV-X01, PO).
     private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = paperInk
+        alpha = NOTE_ALPHA
         style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
     }
     private val markBounds = RectF()
 
@@ -896,7 +899,7 @@ internal class PdfPagesView(
     /**
      * TELAS-leitor-pdf §2: underline, lower half or full marker in the `--hl-*` colour, as
      * in the prototype (60% marker, 80% half), multiplied over the page so the text stays
-     * readable (LACUNAS 2026-12-12). A note adds a dotted line in the page ink.
+     * readable (LACUNAS 2026-12-12). A note adds a thin grey dashed line just below the mark.
      */
     private fun drawMark(
         canvas: Canvas,
@@ -931,10 +934,13 @@ internal class PdfPagesView(
                 else -> canvas.drawRect(markBounds.left, markBounds.bottom - line, markBounds.right, markBounds.bottom, markPaint)
             }
             if (note) {
-                notePaint.strokeWidth = line
-                notePaint.pathEffect = DashPathEffect(floatArrayOf(line, line), 0f)
-                val y = markBounds.bottom + if (style == "underline") line * 1.5f else -line / 2f
-                canvas.drawLine(markBounds.left, y, markBounds.right, y, notePaint)
+                // Under the mark, never over its colour: a small gap below the line's bottom.
+                val unit = density * current.zoom
+                val stroke = NOTE_STROKE_DP * unit
+                notePaint.strokeWidth = stroke
+                notePaint.pathEffect = DashPathEffect(floatArrayOf(NOTE_DASH_DP * unit, NOTE_GAP_DP * unit), 0f)
+                val y = markBounds.bottom + NOTE_OFFSET_DP * unit + stroke / 2f
+                canvas.drawLine(markBounds.left + stroke / 2f, y, markBounds.right - stroke / 2f, y, notePaint)
             }
         }
     }
@@ -1023,6 +1029,12 @@ internal class PdfPagesView(
         const val UNDERLINE_LINE_MS = 180L
         const val UNDERLINE_MAX_MS = 1500L
         const val HALF_ALPHA = 204
+        /** The note line (REV-X01): 55% of the page ink, 1.2 dp thick, 4 dp dashes 3 dp apart, 1.5 dp below. */
+        const val NOTE_ALPHA = 140
+        const val NOTE_STROKE_DP = 1.2f
+        const val NOTE_DASH_DP = 4f
+        const val NOTE_GAP_DP = 3f
+        const val NOTE_OFFSET_DP = 1.5f
         const val HANDLE_TARGET_DP = 24
     }
 }

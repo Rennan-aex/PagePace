@@ -53,6 +53,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `card.password` | Protegido por senha | Password protected |
 | `card.enterPassword` | Inserir senha | Enter password |
 | `card.corrupt` | Não foi possível ler este PDF | This PDF could not be read |
+| `card.standardFailed` | Não foi possível abrir a leitura padrão | Could not open the standard reading |
 | `card.more` | Mais opções | More options |
 | `toast.wait` | Aguarde um momento | Please wait a moment |
 | `toast.duplicate` | Este livro já está na biblioteca | This book is already in your library |

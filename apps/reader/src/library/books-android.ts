@@ -1,5 +1,5 @@
 import type { Book } from "@pagepace/schema";
-import { button, node, type Text } from "../ui";
+import { button, node, type Text, toast } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
@@ -52,7 +52,8 @@ export function mountBooks(
         void flow
           .openStandard(record)
           .catch(() => {
-            status.textContent = text("card.corrupt");
+            // The extracted text is still fine: a failed opening is not an import error.
+            toast(text("card.standardFailed"));
           })
           .finally(() => {
             standard.disabled = false;
