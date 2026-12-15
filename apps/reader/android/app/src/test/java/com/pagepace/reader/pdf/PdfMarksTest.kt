@@ -159,6 +159,21 @@ class PdfMarksTest {
     }
 
     @Test
+    fun keepsTheUnderlineOfALineWithoutDescendersLevelWithTheOthers() {
+        // Sofia, p. 10 on the Redmi: "De onde vem o mundo?" (221 to 234) has no descender.
+        val box = PassageBox(9, 40f, 159.98f, 555.38f, 270.97f)
+        val rows = floatArrayOf(
+            74f, 164f, 142f, 181f, 74f, 183f, 358f, 200f, 74f, 202f, 175f, 217f,
+            74f, 221f, 245f, 234f, 74f, 240f, 555f, 257f, 40f, 259f, 400f, 276f,
+        )
+        val lines = PdfMarks.passageLines(box, rows)
+        assertEquals(6, lines.size / 4)
+        assertEquals(238f, lines[15])
+        assertEquals(219f, lines[11])
+        assertEquals(181f, lines[3])
+    }
+
+    @Test
     fun startsAtTheFirstLineWhenTheBoxCornerIsAboveIt() {
         // What the Redmi returned for "— Acho que vou subir…" (Sofia, p. 6): the box starts
         // at 750.9, the first line's letters at about 756, and a start at the corner

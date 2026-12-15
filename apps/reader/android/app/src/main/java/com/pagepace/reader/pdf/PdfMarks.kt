@@ -151,6 +151,14 @@ internal object PdfMarks {
                 row[3] = maxOf(row[3], bottom)
             }
         }
+        // A line without descenders ("De onde vem o mundo?") has a shorter rectangle, so its
+        // underline sat higher than the others (REV-X01): every line is at least as tall as
+        // the usual line of the passage.
+        if (rows.size > 1) {
+            val heights = rows.map { it[3] - it[1] }.sorted()
+            val usual = heights[heights.size / 2]
+            for (row in rows) if (row[3] - row[1] < usual) row[3] = row[1] + usual
+        }
         // The rectangles hug the letters, so a short last line without descenders ("courses.")
         // ends higher or lower than its neighbours. Its bottom follows the line spacing of the
         // rows above instead, so every underline sits at the same place under its line.
