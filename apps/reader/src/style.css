@@ -1715,6 +1715,8 @@ input.settings-switch:checked {
   overflow: hidden;
   background: var(--bg);
   color: var(--ink);
+  /* REV-X02: sideways drags reach the page as pointer events (drag through the passage). */
+  touch-action: pan-y;
 }
 
 .dyn-passage {

@@ -77,6 +77,23 @@ export function trackPosition(passage: Passage, ratio: number): number {
   return passage.startWord + Math.min(length - 1, Math.floor(clamped * length));
 }
 
+/**
+ * The word a horizontal drag on the paused screen reaches (REV-X02, PO): the same as
+ * dragging the track by [dx] pixels from the word where the finger came down, so a drag
+ * across the whole track width runs through the whole passage, right to go forward.
+ */
+export function dragPosition(
+  passage: Passage,
+  from: number,
+  dx: number,
+  trackWidth: number,
+): number {
+  const length = passage.endWord - passage.startWord;
+  if (length <= 0 || !(trackWidth > 0)) return from;
+  const start = (from - passage.startWord + 0.5) / length;
+  return trackPosition(passage, start + dx / trackWidth);
+}
+
 /** Filled part of the track for a word: the last word fills it. */
 export function trackFill(passage: Passage, position: number): number {
   const length = passage.endWord - passage.startWord;

@@ -35,6 +35,7 @@ import {
   contextPage,
   contextParagraphs,
   contextTone,
+  dragPosition,
   neighborIndex,
   PAUSE_MODE_KEY,
   type PauseMode,
@@ -113,6 +114,9 @@ export interface ReadingRun {
 
 let lastRun: ReadingRun = { positions: [], times: [], plannedMs: [] };
 let reopen: ((options: DynamicReaderOptions) => void) | undefined;
+/** Sideways movement, in CSS pixels, before a touch on the paused screen becomes a drag. */
+const DRAG_SLOP_PX = 10;
+
 let seekWord: ((part: string) => number) | undefined;
 // Rehearsal hook (S-A7 protocol): read the last run, reopen the current book
 // with another speed or passage, or pause on the first word that contains a
@@ -441,6 +445,50 @@ export function openDynamicReader(
   track.addEventListener("pointermove", (event) => {
     if (track.hasPointerCapture(event.pointerId)) pickOnTrack(event);
   });
+  // REV-X02 (PO): on the paused screen a sideways drag anywhere moves through the passage
+  // as dragging the track does. Buttons, the track and the bars keep their own touch.
+  let drag: { id: number; x: number; y: number; from: number; moving: boolean } | null = null;
+  screen.addEventListener("pointerdown", (event) => {
+    if (playback.active || !event.isPrimary) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest("button, .dyn-track, .dyn-bar, dialog")
+    )
+      return;
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      from: playback.snapshot.position,
+      moving: false,
+    };
+  });
+  screen.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id || playback.active) return;
+    const dx = event.clientX - drag.x;
+    if (!drag.moving) {
+      // A sideways move past the slop starts the drag; a vertical one lets it go.
+      if (
+        Math.abs(event.clientY - drag.y) > DRAG_SLOP_PX &&
+        Math.abs(event.clientY - drag.y) > Math.abs(dx)
+      ) {
+        drag = null;
+        return;
+      }
+      if (Math.abs(dx) < DRAG_SLOP_PX) return;
+      drag.moving = true;
+      screen.setPointerCapture(event.pointerId);
+    }
+    const current = passages[playback.snapshot.passage];
+    if (!current) return;
+    const position = dragPosition(current, drag.from, dx, track.getBoundingClientRect().width);
+    if (position !== playback.snapshot.position) playback.seek(position);
+  });
+  const endDrag = (event: PointerEvent) => {
+    if (drag && event.pointerId === drag.id) drag = null;
+  };
+  screen.addEventListener("pointerup", endDrag);
+  screen.addEventListener("pointercancel", endDrag);
   track.addEventListener("keydown", (event) => {
     const current = passages[playback.snapshot.passage];
     if (!current) return;

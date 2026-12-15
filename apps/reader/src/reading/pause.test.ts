@@ -6,6 +6,7 @@ import {
   contextParagraphs,
   contextTone,
   DEFAULT_PAUSE_MODE,
+  dragPosition,
   neighborIndex,
   pauseModeFrom,
   trackFill,
@@ -149,5 +150,22 @@ describe("track", () => {
       const middle = trackFill(current, position) - 0.5 / 5;
       expect(trackPosition(current, middle)).toBe(position);
     }
+  });
+});
+
+describe("drag on the paused screen (REV-X02)", () => {
+  const current = passage(20, 25);
+
+  it("moves like the track: a fifth of its width is one word of five", () => {
+    expect(dragPosition(current, 22, 0, 300)).toBe(22);
+    expect(dragPosition(current, 22, 60, 300)).toBe(23);
+    expect(dragPosition(current, 22, -60, 300)).toBe(21);
+    expect(dragPosition(current, 22, 29, 300)).toBe(22);
+  });
+
+  it("stops at the ends of the passage and ignores a track without width", () => {
+    expect(dragPosition(current, 22, 900, 300)).toBe(24);
+    expect(dragPosition(current, 22, -900, 300)).toBe(20);
+    expect(dragPosition(current, 22, 60, 0)).toBe(22);
   });
 });
