@@ -699,14 +699,16 @@ export async function readTitlePages(
   });
   try {
     const pdf = await task.promise;
-    const metadata = await pdf.getMetadata().catch(() => null);
-    const title = readInfoString(metadata, "Title");
-    const author = readInfoString(metadata, "Author");
+    // The Info dictionary is read while the first page is parsed.
+    const reading = pdf.getMetadata().catch(() => null);
     const pages: RawPage[] = [];
     for (let pageNumber = 1; pageNumber <= Math.min(options.pages, pdf.numPages); pageNumber++) {
       const { page } = await readPage(pdf, pageNumber);
       pages.push(stripOrnamentItems(composeAccentItems(page)));
     }
+    const metadata = await reading;
+    const title = readInfoString(metadata, "Title");
+    const author = readInfoString(metadata, "Author");
     return { ...(title ? { title } : {}), ...(author ? { author } : {}), pages };
   } finally {
     await task.destroy().catch(() => undefined);

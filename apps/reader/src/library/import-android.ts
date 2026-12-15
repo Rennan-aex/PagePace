@@ -4,7 +4,7 @@ import { openAndroidLibrary } from "./android";
 import { mountCatalog } from "./catalog-view";
 import { fileTitle } from "./file-title";
 import { type CopiedPdf, registerCopiedPdf } from "./import";
-import { readQuickTitle } from "./quick-title";
+import { readQuickTitle, warmQuickTitle } from "./quick-title";
 import { createReadingFlow } from "./reading-flow";
 import type { TitleResponse } from "./title-protocol";
 
@@ -142,6 +142,7 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
                     pageCount: 0,
                   },
                   true,
+                  added.length === 1 ? quickTitle : undefined,
                 );
               } else duplicateId = source.id;
             } catch {
@@ -186,6 +187,7 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
   pick.addEventListener("click", async () => {
     picking = true;
     pick.disabled = true;
+    if (askTitle()) warmQuickTitle();
     try {
       await importer.pick();
     } catch {

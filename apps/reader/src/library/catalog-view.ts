@@ -218,9 +218,9 @@ export function mountCatalog(
     if (restoreFocus) searchButton.focus({ preventScroll: true });
   }
 
-  function addCard(record: BookRecord, extract = false) {
+  function addCard(record: BookRecord, extract = false, after?: Promise<unknown>) {
     if (cards.has(record.id)) return;
-    const view = makeBook(record, extract);
+    const view = makeBook(record, extract, after);
     const card = node("article", undefined, "book-card");
     const cover = node("div", undefined, "book-cover");
     const tag = node("span", undefined, "cover-tag");

@@ -25,7 +25,7 @@ export function mountBooks(
 ) {
   let queue: Promise<void> = Promise.resolve();
 
-  function add(initial: BookRecord, extractNow = false) {
+  function add(initial: BookRecord, extractNow = false, after?: Promise<unknown>) {
     let record = initial;
     let busy = false;
     let work: Promise<void> | undefined;
@@ -184,7 +184,14 @@ export function mountBooks(
     retry.addEventListener("click", () => {
       if (!busy) work = load();
     });
-    if (extractNow) work = load();
+    if (extractNow && after) {
+      // REV-X02: the quick title reads the first pages alone, then the extraction starts.
+      busy = true;
+      work = after.then(() => {
+        busy = false;
+        return load();
+      });
+    } else if (extractNow) work = load();
 
     const title = node("span", record.title, "book-title");
     const metadata = node("span", undefined, "book-meta");

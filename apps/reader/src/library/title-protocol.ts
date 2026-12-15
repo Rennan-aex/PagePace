@@ -7,4 +7,6 @@ export interface TitleRequest {
 export interface TitleResponse {
   title?: string;
   author?: string;
+  /** Time the worker spent reading the first pages, for the measure. */
+  readMs?: number;
 }
