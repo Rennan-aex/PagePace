@@ -222,3 +222,46 @@ export function repairRunLigatureSwaps<T extends { text: string }>(runs: readonl
     return text === run.text ? run : { ...run, text };
   });
 }
+
+/**
+ * Greek look-alikes inside Latin words (REV-X01).
+ *
+ * The same Calibre-produced `n1-pt-sofia` maps the "f" of its Cambria
+ * chapters onto Greek symbol letters — "ϐ" (U+03D0) and, more rarely, "ϔ"
+ * (U+03D4) — so 1,474 words of the book read "Soϐia", "ϐilosoϐia". No pt/en
+ * word mixes Latin letters with these two symbols, so inside a word that
+ * holds a Latin letter they read "f"; a word without Latin letters (Greek
+ * text, a formula symbol) stays as written. No document gate is needed: the
+ * shape itself is the signature.
+ */
+const GREEK_F_LOOKALIKE = /[\u03d0\u03d4]/u;
+const LATIN_LETTER = /\p{Script=Latin}/u;
+
+/** Indexes (UTF-16) of `text` whose letter is a Greek look-alike of "f". */
+export function greekLookalikePositions(text: string): Set<number> {
+  const positions = new Set<number>();
+  for (const match of text.matchAll(WORD)) {
+    const word = match[0];
+    if (!GREEK_F_LOOKALIKE.test(word) || !LATIN_LETTER.test(word)) continue;
+    const start = match.index ?? 0;
+    for (let i = 0; i < word.length; i++) {
+      if (GREEK_F_LOOKALIKE.test(word.charAt(i))) positions.add(start + i);
+    }
+  }
+  return positions;
+}
+
+/** `runs` with every Greek look-alike of "f" written back, read over their joined text. */
+export function repairRunGreekLookalikes<T extends { text: string }>(runs: readonly T[]): T[] {
+  const positions = greekLookalikePositions(runs.map((run) => run.text).join(""));
+  if (positions.size === 0) return [...runs];
+  let offset = 0;
+  return runs.map((run) => {
+    let text = "";
+    for (let i = 0; i < run.text.length; i++) {
+      text += positions.has(offset + i) ? "f" : run.text.charAt(i);
+    }
+    offset += run.text.length;
+    return text === run.text ? run : { ...run, text };
+  });
+}

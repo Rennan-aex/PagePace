@@ -209,3 +209,34 @@ export function remapWordId(before: Book, after: Book, wordId: string | null): s
   }
   return null;
 }
+
+/** Letters and marks of a text, without whitespace: corrections never change them. */
+function inked(text: string): number {
+  return text.replace(/\s/gu, "").length;
+}
+
+/**
+ * The extracted blocks behind block `index` of the corrected book, for "Ver original". The
+ * corrections only move the seams between blocks and add spaces, so the text without
+ * whitespace is the same in both books: the corrected block covers a range of it, and the
+ * extracted blocks that share that range are its source. A joined and split again passage
+ * maps back to its own extracted block, never to the one it was joined with.
+ */
+export function sourceBlocks(extracted: Book, corrected: Book, index: number): Block[] {
+  const target = corrected.blocks[index];
+  if (!target) return [];
+  let start = 0;
+  for (let i = 0; i < index; i += 1) start += inked(blockText(corrected.blocks[i] as Block));
+  const end = start + inked(blockText(target));
+  const found: Block[] = [];
+  let at = 0;
+  for (const block of extracted.blocks) {
+    const size = inked(blockText(block));
+    const from = at;
+    at += size;
+    if (from >= end) break;
+    // A block without letters (a figure) counts only strictly inside the range.
+    if (size > 0 ? at > start : from > start) found.push(block);
+  }
+  return found.length > 0 ? found : [target];
+}

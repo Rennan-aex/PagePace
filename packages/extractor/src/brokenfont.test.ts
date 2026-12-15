@@ -7,10 +7,12 @@ import {
   BROKEN_FONT_MIN_SUSPECT_SHARE,
   brokenFontSignal,
   brokenFontText,
+  greekLookalikePositions,
   internalAccentSwaps,
   isSuspectCodePoint,
   ligatureSwapPositions,
   repairLigatureSwaps,
+  repairRunGreekLookalikes,
 } from "./brokenfont";
 
 const FFFD = String.fromCharCode(0xfffd);
@@ -226,5 +228,22 @@ describe("ligatureSwapPositions (REV-T10)", () => {
       [2, "fi"],
       [7, "fl"],
     ]);
+  });
+});
+
+describe("Greek look-alikes of f inside Latin words (REV-X01)", () => {
+  it("reads the Greek symbols of the Sofia PDF as f inside Latin words", () => {
+    const runs = repairRunGreekLookalikes([
+      { text: "Soϐia leu a ϐilosoϐia " },
+      { text: "da ϔloresta", italic: true },
+    ]);
+    expect(runs.map((run) => run.text).join("")).toBe("Sofia leu a filosofia da floresta");
+    expect(runs[1]).toMatchObject({ italic: true });
+  });
+
+  it("keeps the symbols of Greek words and lone formula symbols", () => {
+    expect([...greekLookalikePositions("λόγος ϐαθύς e ϐ = 2")]).toEqual([]);
+    const runs = [{ text: "nada a mudar" }];
+    expect(repairRunGreekLookalikes(runs)[0]).toBe(runs[0]);
   });
 });

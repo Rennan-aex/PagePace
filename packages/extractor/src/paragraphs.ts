@@ -49,6 +49,13 @@ import { documentStats } from "./stats";
  *   measure or ends a sentence. A dash after a full line is the speech tag
  *   of the sentence that wraps there, and a short dash line with no stop is
  *   the attribution of an epigraph; both stay;
+ * - a line at the **paragraph indent** right under a line at the same
+ *   indent that ends a sentence starts a paragraph, justified page or not
+ *   (REV-X01): a short speech followed by short indented paragraphs. The
+ *   lines of an inset quote rarely end a sentence at each line, so they stay
+ *   together; a one-word line ("Aims.") is a run-in label, not a sentence;
+ *   only the first line of a paragraph counts (the hanging lines of a
+ *   reference sit at the indent too);
  * - the **hanging line** of an item — the paragraph's first line opens with
  *   a list marker and the next line sits to its right, without a marker of
  *   its own — continues the item instead of firing signal 1.
@@ -92,6 +99,10 @@ import { documentStats } from "./stats";
 
 /** First-line indent (as a fraction of the next line's font size) that starts a paragraph. */
 export const PARAGRAPH_INDENT_FACTOR = 0.5;
+/** Deepest first-line indent (in em of the line) read as a paragraph indent, not an inset (REV-X01). */
+export const PARAGRAPH_INDENT_MAX_FACTOR = 4;
+/** Share of the text width a line must fill to count as a prose line of the margin (REV-X01). */
+export const PROSE_LINE_SHARE = 0.6;
 /** Extra space (as a fraction of the typical line spacing) that starts a paragraph. */
 export const PARAGRAPH_EXTRA_SPACE_FACTOR = 1.5;
 /** Share of lines ending at the measure that makes a page count as justified. */
@@ -104,6 +115,8 @@ export const BULLET_LINE = /^[•‣◦▪]\s/;
 export const DASH_LINE = /^[-–—]\s/;
 /** A sentence stop at the end of a line, before any closing quote or bracket. */
 const SENTENCE_END = /[.!?…]["'”’»)\]]*$/u;
+/** A sentence stop or a colon (the "disse:" before a speech) at the end of a line (REV-X01). */
+const CLAUSE_END = /[.!?…:]["'”’»)\]]*$/u;
 /** Largest relative size difference of the two lines around a seam that still continue. */
 export const SEAM_FONT_TOLERANCE = 0.05;
 /** Same shapes as `LIST_MARKER` in `lists.ts`: the first line of an item whose wrapped lines hang. */
@@ -118,6 +131,19 @@ interface PageMeasure {
   width: number;
   /** Whether most lines run to the measure (justified text). */
   justified: boolean;
+  /**
+   * Left edge of the long prose lines (at least `PROSE_LINE_SHARE` of the
+   * width): the margin a paragraph indent is measured from, which a number
+   * printed in the margin does not pull left (REV-X01).
+   */
+  proseLeft: number;
+  /**
+   * First-line indents the page shows (REV-X01): left edge and font size of
+   * each line at an indent that wraps mid-sentence onto a line back at
+   * `proseLeft` — the first line of a paragraph, not the last line of a
+   * hanging entry (which ends its entry and is followed by the next marker).
+   */
+  indents: { x: number; size: number }[];
 }
 
 function measureOf(lines: readonly TextLine[]): PageMeasure {
@@ -129,18 +155,41 @@ function measureOf(lines: readonly TextLine[]): PageMeasure {
   }
   const width = right - left;
   if (lines.length === 0 || !(width > 0)) {
-    return { left, right, width: 0, justified: false };
+    return { left, right, width: 0, justified: false, proseLeft: left, indents: [] };
   }
   const tolerance = PARAGRAPH_MEASURE_TOLERANCE * width;
   let atMeasure = 0;
+  let proseLeft = Number.POSITIVE_INFINITY;
   for (const line of lines) {
     if (line.x + line.width >= right - tolerance) atMeasure++;
+    if (line.width >= PROSE_LINE_SHARE * width) proseLeft = Math.min(proseLeft, line.x);
+  }
+  const margin = Number.isFinite(proseLeft) ? proseLeft : left;
+  const indents: { x: number; size: number }[] = [];
+  for (let i = 0; i + 1 < lines.length; i++) {
+    const line = lines[i] as TextLine;
+    const next = lines[i + 1] as TextLine;
+    const em = next.fontSize;
+    const indent = line.x - margin;
+    const wraps = next.bottom > line.bottom && next.bottom - line.bottom <= 2 * em;
+    if (
+      wraps &&
+      Math.abs(next.fontSize - line.fontSize) <= SEAM_FONT_TOLERANCE * line.fontSize &&
+      indent > PARAGRAPH_INDENT_FACTOR * em &&
+      indent <= PARAGRAPH_INDENT_MAX_FACTOR * em &&
+      Math.abs(next.x - margin) <= PARAGRAPH_INDENT_FACTOR * em &&
+      !CLAUSE_END.test(lineText(line.items).trim())
+    ) {
+      indents.push({ x: line.x, size: line.fontSize });
+    }
   }
   return {
     left,
     right,
     width,
     justified: atMeasure / lines.length >= PARAGRAPH_JUSTIFIED_MIN_SHARE,
+    proseLeft: margin,
+    indents,
   };
 }
 
@@ -182,6 +231,51 @@ function hangsUnder(first: TextLine, next: TextLine, nextText: string): boolean 
   return Math.abs(next.x - textStart) <= PARAGRAPH_INDENT_FACTOR * next.fontSize;
 }
 
+/**
+ * Whether `line` sits at a first-line indent the page itself shows: a line
+ * there wraps back to the margin somewhere on the page. A block inset on
+ * every line (a list of entries, a quote) shows no such indent.
+ */
+function atParagraphIndent(line: TextLine, measure: PageMeasure): boolean {
+  const tolerance = PARAGRAPH_INDENT_FACTOR * line.fontSize;
+  return measure.indents.some(
+    ({ x, size }) =>
+      Math.abs(line.x - x) <= tolerance &&
+      Math.abs(line.fontSize - size) <= SEAM_FONT_TOLERANCE * size,
+  );
+}
+
+/**
+ * Whether `next` opens a paragraph at the same indent as `previous`, the
+ * first line of its paragraph, which ends a sentence, or a colon before a
+ * speech (REV-X01). The wrapped
+ * lines of a paragraph come back to the margin, so a second line at the
+ * first-line indent is the next paragraph: a short speech and the short narration after it (Sofia, p. 10
+ * and 13), where signal 1 never fires and a page full of dialogue is not
+ * justified. The lines of an inset quote rarely end a sentence at each line,
+ * so they stay together; a one-word line ("Aims.") is a run-in label, not a
+ * sentence. The caller only asks after the first line of a paragraph: under
+ * a flush first line, indented lines are the hanging lines of an entry.
+ */
+function followsAtParagraphIndent(
+  previous: TextLine,
+  next: TextLine,
+  measure: PageMeasure,
+): boolean {
+  const previousText = lineText(previous.items).trim();
+  // A colon counts only before a speech ("Jorunn disse:" / "— Vamos…"): in a
+  // reference list it is the middle of a title.
+  const ends =
+    SENTENCE_END.test(previousText) ||
+    (CLAUSE_END.test(previousText) && DASH_LINE.test(lineText(next.items)));
+  if (!ends || !/\s/u.test(previousText)) return false;
+  return (
+    atParagraphIndent(previous, measure) &&
+    atParagraphIndent(next, measure) &&
+    Math.abs(next.x - previous.x) <= PARAGRAPH_INDENT_FACTOR * next.fontSize
+  );
+}
+
 function startsParagraph(
   first: TextLine,
   previous: TextLine,
@@ -198,6 +292,7 @@ function startsParagraph(
     return true;
   }
   if (next.bottom - previous.bottom > PARAGRAPH_EXTRA_SPACE_FACTOR * typicalLeading) return true;
+  if (previous === first && followsAtParagraphIndent(previous, next, measure)) return true;
   if (!measure.justified) return false;
   const tolerance = PARAGRAPH_MEASURE_TOLERANCE * measure.width;
   const previousIsShort = previous.x + previous.width < measure.right - tolerance;

@@ -11,6 +11,7 @@ import {
   mergeOps,
   remapWordId,
   roleOp,
+  sourceBlocks,
   splitOp,
   splitPoints,
   undoLast,
@@ -193,5 +194,29 @@ describe("text corrections (M3-T05)", () => {
     const end = correctedBook(book, addCorrection(emptyOverlay(ID), last ? [last] : []));
     const final = buildReadingPlan(book).words.at(-1);
     expect(remapWordId(book, end, final?.id ?? null)).toBe(buildReadingPlan(end).words.at(-1)?.id);
+  });
+
+  it("shows the original of a passage joined and split again at its own place (REV-X01)", () => {
+    const merge = mergeOps(book, 1, stamp()) ?? [];
+    const joined = correctedBook(book, addCorrection(emptyOverlay(ID), merge));
+    expect(sourceBlocks(book, joined, 1).map(({ id }) => id)).toEqual(["b2", "b3"]);
+    // Split back where the pages met: the second half is b3 again, not the joined passage.
+    const offset = blockText(joined.blocks[1] as Block).indexOf("na página");
+    const split = splitOp(joined, 1, offset, stamp());
+    const overlay = addCorrection(addCorrection(emptyOverlay(ID), merge), split ? [split] : []);
+    const back = correctedBook(book, overlay);
+    expect(texts(back).map((item) => item.trim())).toEqual(texts(book));
+    expect(sourceBlocks(book, back, 1).map(({ id }) => id)).toEqual(["b2"]);
+    expect(sourceBlocks(book, back, 2).map(({ id }) => id)).toEqual(["b3"]);
+    expect(sourceBlocks(book, back, 3).map(({ id }) => id)).toEqual(["b4"]);
+  });
+
+  it("maps both halves of a split passage to the passage it came from", () => {
+    const offset = blockText(book.blocks[2] as Block).indexOf("Outro");
+    const split = splitOp(book, 2, offset, stamp());
+    const after = correctedBook(book, addCorrection(emptyOverlay(ID), split ? [split] : []));
+    expect(sourceBlocks(book, after, 2).map(({ id }) => id)).toEqual(["b3"]);
+    expect(sourceBlocks(book, after, 3).map(({ id }) => id)).toEqual(["b3"]);
+    expect(sourceBlocks(book, after, 4).map(({ id }) => id)).toEqual(["b4"]);
   });
 });

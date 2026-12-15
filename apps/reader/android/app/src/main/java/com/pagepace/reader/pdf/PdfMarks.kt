@@ -151,6 +151,14 @@ internal object PdfMarks {
                 row[3] = maxOf(row[3], bottom)
             }
         }
+        // A line without descenders ("De onde vem o mundo?") has a shorter rectangle, so its
+        // underline sat higher than the others (REV-X01): every line is at least as tall as
+        // the usual line of the passage.
+        if (rows.size > 1) {
+            val heights = rows.map { it[3] - it[1] }.sorted()
+            val usual = heights[heights.size / 2]
+            for (row in rows) if (row[3] - row[1] < usual) row[3] = row[1] + usual
+        }
         // The rectangles hug the letters, so a short last line without descenders ("courses.")
         // ends higher or lower than its neighbours. Its bottom follows the line spacing of the
         // rows above instead, so every underline sits at the same place under its line.
@@ -233,6 +241,51 @@ internal object PdfMarks {
         }
         return best
     }
+
+    /**
+     * Selects the passage from its first line (REV-X01). The box of a paragraph can start a
+     * few points above the letters of its first line, and a selection from that corner
+     * skips the line when it is indented (Sofia, p. 6: Pdfium takes a point left of the
+     * line's first letter as the start of the next line, so the underline began on the
+     * second line). When the lines found start a line or more below the top of the box,
+     * the start moves down to the middle of the gap and right along it until the selection
+     * reaches the first line, then back left in halves to keep its first letter.
+     * [select] takes the start x and y and the end x, and returns rectangles in points.
+     */
+    fun selectFromFirstLine(box: PassageBox, select: (Float, Float, Float) -> FloatArray): FloatArray {
+        fun topRow(rectangles: FloatArray): FloatArray? =
+            passageLines(box, rectangles, fallback = false).takeIf { it.size >= 4 }?.copyOfRange(0, 4)
+        val left = box.left + 1f
+        val right = box.right - 1f
+        val first = selectToLastLine(box) { x -> select(left, box.top + 1f, x) }
+        val row = topRow(first) ?: return first
+        val height = row[3] - row[1]
+        if (height <= 0f || row[1] - box.top < height * FIRST_LINE_GAP) return first
+        val y = (box.top + row[1]) / 2f
+        fun reachesUp(x: Float) = topRow(select(x, y, right))?.let { it[1] < row[1] - 1f } == true
+        val step = (box.right - box.left) / 20f
+        var hit = (0..6).map { left + it * step }.firstOrNull(::reachesUp) ?: return first
+        var miss = maxOf(left, hit - step)
+        if (hit > left) {
+            repeat(6) {
+                val middle = (hit + miss) / 2f
+                if (reachesUp(middle)) hit = middle else miss = middle
+            }
+        }
+        val start = hit
+        return selectToLastLine(box) { x -> select(start, y, x) }
+    }
+
+    /** Share of a line height above the first line found that means a line was skipped. */
+    const val FIRST_LINE_GAP = 0.6f
+
+    /**
+     * The selected text as one passage (REV-X01): the selection keeps the PDF's line
+     * breaks, so the note dialog showed "com\numa\nlarga". A break after a hyphen joins
+     * without a space ("cartão-\npostal"); any other run of whitespace becomes one space.
+     */
+    fun quote(text: String): String =
+        text.replace(Regex("(?<=[-‐])[ \\t]*\\r?\\n\\s*"), "").replace(Regex("\\s+"), " ").trim()
 
     /** The smallest rectangle around every rectangle of [marks] on one page. */
     fun bounds(marks: List<PdfMark>): Share = Share(
