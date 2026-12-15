@@ -659,8 +659,11 @@ class PdfViewerTest : Instrumentation() {
             PdfRenderer(descriptor).use { pdf ->
                 pdf.openPage(box.page).use { page ->
                     val lines = passageTextLines(page, box)
-                    val chosen = PdfMarks.passageLines(box, lines)
-                    return "PASS lines=${chosen.size / 4} chosen=${chosen.toList()}"
+                    val chosen = passageUnderlines(page, box)
+                    val rows = PdfMarks.passageRows(box, lines)
+                    val baselines = if (Build.VERSION.SDK_INT >= 35) page.rowBaselines(rows).toList() else emptyList()
+                    return "PASS lines=${chosen.size / 4} chosen=${chosen.toList()} rows=${rows.toList()} " +
+                        "baselines=$baselines"
                 }
             }
         }

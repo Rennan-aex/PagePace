@@ -234,4 +234,56 @@ class PdfMarksTest {
         val two = floatArrayOf(57f, 100f, 555f, 110f, 57f, 113f, 200f, 120f)
         assertEquals(122f, PdfMarks.passageLines(PassageBox(0, 50f, 95f, 560f, 125f), two)[7], 0.01f)
     }
+
+    // REV-X02: the Rebus page 22 rows the Redmi gives (whole points) and their baselines.
+    private val rebusRows = floatArrayOf(
+        57f, 442f, 556f, 457f, 57f, 460f, 556f, 473f, 57f, 476f, 556f, 488f, 57f, 491f, 556f, 504f,
+        57f, 507f, 556f, 519f, 57f, 522f, 556f, 534f,
+    )
+    private val rebusBaselines = floatArrayOf(454f, 469f, 485f, 500f, 516f, 531f)
+
+    @Test
+    fun underlinesEveryRowAtTheSameDistanceBelowItsBaseline() {
+        val box = PassageBox(21, 56.69f, 440.36f, 555.3f, 623.46f)
+        val lines = PdfMarks.passageLines(box, rebusRows, baselines = rebusBaselines)
+        val bottoms = (0 until 6).map { lines[it * 4 + 3] }
+        // The real baselines are 15.4 points apart: so are the underlines, rounding undone.
+        (1 until 6).forEach { assertEquals(15.4f, bottoms[it] - bottoms[it - 1], 0.15f) }
+        // The usual row height is 13: the underline sits a quarter of it below the baseline.
+        assertEquals(454.06f + 13f * PdfMarks.UNDERLINE_DROP, bottoms[0], 0.5f)
+    }
+
+    @Test
+    fun aShortSecondRowGetsTheSameDistanceAsTheFirst() {
+        // Curinga page 6: "fugiu para Atenas..." has no line spacing to copy; the old guess
+        // put its underline through the letters.
+        val box = PassageBox(5, 85.1f, 152.78f, 526.52f, 185.54f)
+        val rows = floatArrayOf(85f, 156f, 527f, 168f, 85f, 176f, 189f, 189f)
+        val lines = PdfMarks.passageLines(box, rows, baselines = floatArrayOf(165f, 186f))
+        assertEquals(lines[3] - 165f, lines[7] - 186f, 0.01f)
+        assertTrue(lines[7] > 186f)
+    }
+
+    @Test
+    fun aRowReallyOffTheLineKeepsItsOwnBaseline() {
+        val baselines = rebusBaselines.copyOf().also { it[3] += 6f }
+        val fitted = PdfMarks.fitBaselines((0 until 6).toList(), baselines.toList(), 6)
+        assertEquals(506f, fitted[3], 0.01f)
+        assertEquals(469.4f, fitted[1], 0.5f)
+    }
+
+    @Test
+    fun withoutEnoughBaselinesTheRowsAreGuessedAsBefore() {
+        val box = PassageBox(21, 56.69f, 440.36f, 555.3f, 623.46f)
+        val unknown = FloatArray(6) { Float.NaN }.also { it[0] = 454f }
+        assertNull(PdfMarks.onBaselines(PdfMarks.passageRows(box, rebusRows), unknown))
+        assertEquals(
+            PdfMarks.passageLines(box, rebusRows).toList(),
+            PdfMarks.passageLines(box, rebusRows, baselines = unknown).toList(),
+        )
+        // A baseline outside its row (a selection end on another line) does not count.
+        val stray = rebusBaselines.copyOf().also { it[2] = 700f }
+        val lines = PdfMarks.passageLines(box, rebusRows, baselines = stray)
+        assertEquals(15.4f * 2, lines[11] - lines[3], 0.3f)
+    }
 }

@@ -309,7 +309,7 @@ internal class PdfPagesView(
                 val lines = passageBoxes.filter { it.page < pdf.pageCount }.mapNotNull { box ->
                     pdf.openPage(box.page).use { page ->
                         val shares = PdfMarks.shares(
-                            PdfMarks.passageLines(box, passageTextLines(page, box)), page.width, page.height,
+                            passageUnderlines(page, box), page.width, page.height,
                         )
                         shares.takeIf { it.isNotEmpty() }?.let { box.page to it }
                     }

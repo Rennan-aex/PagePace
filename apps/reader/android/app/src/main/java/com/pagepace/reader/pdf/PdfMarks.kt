@@ -129,7 +129,23 @@ internal object PdfMarks {
      * so the underline follows every line of the passage. A line counts when its middle is
      * inside the box. Without such lines the box itself is the only line.
      */
-    fun passageLines(box: PassageBox, lines: FloatArray, fallback: Boolean = true): FloatArray {
+    fun passageLines(
+        box: PassageBox,
+        lines: FloatArray,
+        fallback: Boolean = true,
+        baselines: FloatArray? = null,
+    ): FloatArray {
+        val rows = passageRows(box, lines)
+        if (rows.isEmpty()) return if (fallback) floatArrayOf(box.left, box.top, box.right, box.bottom) else FloatArray(0)
+        if (baselines != null && baselines.size == rows.size / 4) onBaselines(rows, baselines)?.let { return it }
+        return guessedBottoms(rows)
+    }
+
+    /**
+     * The text rows inside [box]: rectangles whose middle is inside the box, pieces of one
+     * line (words, runs) joined, top to bottom, cut to the box. Empty without any.
+     */
+    fun passageRows(box: PassageBox, lines: FloatArray): FloatArray {
         val inside = (0 until lines.size / 4).filter { index ->
             val left = lines[index * 4]
             val top = lines[index * 4 + 1]
@@ -139,7 +155,7 @@ internal object PdfMarks {
             right > left && bottom > top && middle >= box.top && middle <= box.bottom &&
                 right > box.left && left < box.right
         }
-        if (inside.isEmpty()) return if (fallback) floatArrayOf(box.left, box.top, box.right, box.bottom) else FloatArray(0)
+        if (inside.isEmpty()) return FloatArray(0)
         // Pieces of one line (words, runs) become one rectangle, top to bottom; a rectangle
         // wider than the box (a line across two columns) is cut to the box.
         val rows = mutableListOf<FloatArray>()
@@ -158,6 +174,82 @@ internal object PdfMarks {
                 row[3] = maxOf(row[3], bottom)
             }
         }
+        return FloatArray(rows.size * 4) { rows[it / 4][it % 4] }
+    }
+
+    /**
+     * The underline of every row at the same distance below its baseline (REV-X02). Android
+     * gives the rows only as boxes that hug the letters, rounded out to whole points, so "g",
+     * "y", commas and the rounding move their bottoms by up to 2 points; the ends of a
+     * selection, though, sit on the baseline of their character. [baselines] holds that y for
+     * each row (NaN when unknown). A straight line through them (least squares, leaving out
+     * rows more than [BASELINE_SLACK] off) undoes the rounding; a row really off the line
+     * keeps its own baseline. The underline is [UNDERLINE_DROP] of the usual row height below.
+     * Null when fewer than half of the rows have a baseline.
+     */
+    fun onBaselines(rows: FloatArray, baselines: FloatArray): FloatArray? {
+        val count = rows.size / 4
+        val known = (0 until count).filter { index ->
+            val y = baselines[index]
+            !y.isNaN() && y >= rows[index * 4 + 1] - 1f && y <= rows[index * 4 + 3] + 1f
+        }
+        if (known.isEmpty() || known.size * 2 < count) return null
+        val fitted = fitBaselines(known, known.map { baselines[it] }, count)
+        val heights = (0 until count).map { rows[it * 4 + 3] - rows[it * 4 + 1] }.sorted()
+        val drop = heights[heights.size / 2] * UNDERLINE_DROP
+        return FloatArray(count * 4) { index ->
+            val row = index / 4
+            val bottom = if (fitted[row].isNaN()) rows[row * 4 + 3] else fitted[row] + drop
+            when (index % 4) {
+                1 -> minOf(rows[row * 4 + 1], bottom - heights[heights.size / 2])
+                3 -> bottom
+                else -> rows[index]
+            }
+        }
+    }
+
+    /**
+     * Baselines for rows 0 until [count] from the [values] measured at rows [at]: a least
+     * squares line, refitted without the rows more than [BASELINE_SLACK] away from it. A
+     * measured row that stays off the line keeps its value; a row without one takes the line.
+     */
+    fun fitBaselines(at: List<Int>, values: List<Float>, count: Int): FloatArray {
+        if (at.size < 2) {
+            // One measured row gives no line spacing: the others stay unknown (NaN).
+            return FloatArray(count) { if (at.firstOrNull() == it) values[0] else Float.NaN }
+        }
+        var keep = at.indices.toList()
+        var slope = 0.0
+        var offset = 0.0
+        repeat(3) {
+            val mx = keep.sumOf { at[it].toDouble() } / keep.size
+            val my = keep.sumOf { values[it].toDouble() } / keep.size
+            val spread = keep.sumOf { (at[it] - mx) * (at[it] - mx) }
+            slope = if (spread > 0.0) keep.sumOf { (at[it] - mx) * (values[it] - my) } / spread else 0.0
+            offset = my - slope * mx
+            val next = at.indices.filter { kotlin.math.abs(offset + slope * at[it] - values[it]) <= BASELINE_SLACK }
+            if (next == keep || next.size < 2) return@repeat
+            keep = next
+        }
+        val line = FloatArray(count) { (offset + slope * it).toFloat() }
+        at.forEachIndexed { index, row ->
+            if (kotlin.math.abs(line[row] - values[index]) > BASELINE_SLACK) line[row] = values[index]
+        }
+        return line
+    }
+
+    /** Distance a baseline may be from the line through the others and still be rounding. */
+    const val BASELINE_SLACK = 1f
+
+    /** The underline's bottom below the baseline, as a share of the usual row height. */
+    const val UNDERLINE_DROP = 0.25f
+
+    /**
+     * Bottoms without baselines (Android 15 with a selection that gives no ends): the rows
+     * as Android gives them, with the M3-T05 and REV-X01 corrections.
+     */
+    private fun guessedBottoms(found: FloatArray): FloatArray {
+        val rows = (0 until found.size / 4).map { found.copyOfRange(it * 4, it * 4 + 4) }
         // A line without descenders ("De onde vem o mundo?") has a shorter rectangle, so its
         // underline sat higher than the others (REV-X01): every line is at least as tall as
         // the usual line of the passage.
