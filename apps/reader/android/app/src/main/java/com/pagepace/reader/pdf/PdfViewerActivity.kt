@@ -389,6 +389,13 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         showBalloon(marks, bounds)
     }
 
+    // REV-X02: one note opens its balloon; several on the row open a list to pick one.
+    override fun onNoteDotTapped(dot: NoteDot, x: Float, y: Float) {
+        if (pickerShown || noteOverlay.visibility == View.VISIBLE) return
+        if (dot.marks.size == 1) showBalloon(dot.marks, pages.screenBounds(dot.marks))
+        else showNoteChoices(dot, x, y)
+    }
+
     override fun onSelectionChanged(selection: PdfSelection?) {
         endSelection.isEnabled = selection != null
         if (selection == null) showPicker(false)
@@ -840,6 +847,64 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         }
         menu = popup
         popup.showAsDropDown(moreButton, 0, dp(4), Gravity.END)
+    }
+
+    /**
+     * The notes that share a margin dot (REV-X02, PO): one row each, with its colour bar and
+     * the start of the note; a row opens that note's balloon. Opens beside the dot.
+     */
+    internal fun showNoteChoices(dot: NoteDot, x: Float, y: Float) {
+        if (menu != null) return
+        val items = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        for (mark in dot.marks) {
+            items.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), 0, dp(16), 0)
+                isClickable = true
+                isFocusable = true
+                background = touchFeedback()
+                contentDescription = mark.noteText ?: mark.quote
+                addView(View(context).apply {
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    background = GradientDrawable().apply {
+                        cornerRadius = 2 * density
+                        setColor(marking.marks[mark.color] ?: palette.line)
+                    }
+                }, LinearLayout.LayoutParams(dp(4), dp(24)).apply { marginEnd = dp(12) })
+                addView(TextView(context).apply {
+                    text = mark.noteText ?: mark.quote
+                    setTextColor(palette.ink)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setSingleLine()
+                    ellipsize = TextUtils.TruncateAt.END
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                setOnClickListener {
+                    menu?.dismiss()
+                    showBalloon(listOf(mark), pages.screenBounds(listOf(mark)))
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+        }
+        val width = minOf(dp(262), root.width - dp(32))
+        val popup = PopupWindow(items, width, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+            setBackgroundDrawable(GradientDrawable().apply {
+                cornerRadius = 16 * density
+                setColor(palette.card)
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+            })
+            elevation = 8 * density
+            setOnDismissListener { menu = null }
+        }
+        menu = popup
+        // Left of the dot, on its row; kept on the screen.
+        val location = IntArray(2).also { pages.getLocationInWindow(it) }
+        val left = (location[0] + x - width - dp(12)).toInt().coerceIn(dp(16), maxOf(dp(16), root.width - width - dp(16)))
+        val top = (location[1] + y - dp(32)).toInt().coerceAtLeast(topInset + dp(16))
+        popup.showAtLocation(root, Gravity.NO_GRAVITY, left, top)
     }
 
     /** Ends the standard reading and asks the app for the chosen screen, from this page. */

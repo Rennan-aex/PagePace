@@ -7,7 +7,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BlendMode
 import android.graphics.Canvas
-import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Point
@@ -62,6 +61,8 @@ internal class PdfPagesView(
         fun onSelectionChanged(selection: PdfSelection?)
         /** A tap on saved marks (M3-T04): the marks under it and their bounds on screen. */
         fun onMarksTapped(marks: List<PdfMark>, bounds: RectF) = Unit
+        /** A note dot in the margin (REV-X02), with its centre on the screen. */
+        fun onNoteDotTapped(dot: NoteDot, x: Float, y: Float) = Unit
     }
 
     private data class HandleDrag(val moveStart: Boolean, val fixed: PdfSelection.Edge, val dx: Float, val dy: Float)
@@ -155,13 +156,8 @@ internal class PdfPagesView(
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         if (Build.VERSION.SDK_INT >= 29) blendMode = BlendMode.MULTIPLY
     }
-    // The note line: the page ink faded to grey, thin, with round dashes (REV-X01, PO).
-    private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = paperInk
-        alpha = NOTE_ALPHA
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
+    // The note dot in the margin: the highlight colour as it is (REV-X02, PO).
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val markBounds = RectF()
 
     private val handles = context.obtainStyledAttributes(
@@ -220,9 +216,11 @@ internal class PdfPagesView(
                 return performClick()
             }
             val retry = retryButtons.entries.firstOrNull { it.value.contains(event.x, event.y) }?.key
-            val tapped = if (retry == null) marksUnder(event.x, event.y) else emptyList()
+            val dot = if (retry == null) dotUnder(event.x, event.y) else null
+            val tapped = if (retry == null && dot == null) marksUnder(event.x, event.y) else emptyList()
             when {
                 retry != null -> retryPage(retry)
+                dot != null -> dotCentre(dot)?.let { (x, y) -> listener.onNoteDotTapped(dot, x, y) }
                 tapped.isNotEmpty() -> listener.onMarksTapped(tapped, screenBounds(tapped))
                 else -> listener.onTap()
             }
@@ -488,6 +486,29 @@ internal class PdfPagesView(
     fun removeMark(id: String) {
         marks.removeAll { it.id == id }
         invalidate()
+    }
+
+    /** Screen centre of a note dot, or null before the document is laid out. */
+    internal fun dotCentre(dot: NoteDot): Pair<Float, Float>? {
+        val current = camera ?: return null
+        if (!current.ready) return null
+        val top = current.tops[dot.page] - current.offsetY
+        return (PdfMarks.NOTE_DOT_X - current.offsetX) * current.scale to
+            (top + dot.middle * current.heights[dot.page]) * current.scale
+    }
+
+    /** The note dots of the visible pages, worked out again when the marks change. */
+    internal val noteDots: List<NoteDot> get() = PdfMarks.noteDots(marks)
+
+    private fun dotUnder(x: Float, y: Float): NoteDot? {
+        val current = camera ?: return null
+        if (!current.ready || marks.none { it.note }) return null
+        val visible = current.visiblePages()
+        // The dot is small: the finger may land a little beside it.
+        val reach = (NOTE_DOT_DP * current.zoom + TAP_SLOP_DP * 2f) * density
+        return noteDots.filter { it.page in visible }.mapNotNull { dot ->
+            dotCentre(dot)?.let { (cx, cy) -> dot to (cx - x) * (cx - x) + (cy - y) * (cy - y) }
+        }.filter { (_, distance) -> distance <= reach * reach }.minByOrNull { it.second }?.first
     }
 
     private fun marksUnder(x: Float, y: Float): List<PdfMark> {
@@ -890,6 +911,12 @@ internal class PdfPagesView(
             drawMark(canvas, current, mark.page, mark.shares, mark.style, mark.color, mark.note)
             if (mark.id == flashing) drawMark(canvas, current, mark.page, mark.shares, "marker", mark.color, false)
         }
+        for (dot in noteDots) {
+            if (dot.page !in visible) continue
+            val (x, y) = dotCentre(dot) ?: continue
+            dotPaint.color = markColors[dot.color] ?: continue
+            canvas.drawCircle(x, y, NOTE_DOT_DP * density * current.zoom, dotPaint)
+        }
         for ((page, shares) in PdfMarks.drawnUnderline(passage, passageUnderline)) {
             if (page in visible) drawMark(canvas, current, page, shares, "underline", PASSAGE_COLOR, false)
         }
@@ -899,7 +926,9 @@ internal class PdfPagesView(
     /**
      * TELAS-leitor-pdf §2: underline, lower half or full marker in the `--hl-*` colour, as
      * in the prototype (60% marker, 80% half), multiplied over the page so the text stays
-     * readable (LACUNAS 2026-12-12). A note adds a thin grey dashed line just below the mark.
+     * readable (LACUNAS 2026-12-12). A note keeps its style with a darker edge of the same
+     * colour at the bottom, inside the mark (REV-X02, PO): the underline itself, or a thin
+     * band; "Só a nota" is only that band.
      */
     private fun drawMark(
         canvas: Canvas,
@@ -922,6 +951,7 @@ internal class PdfPagesView(
             )
             markPaint.color = color
             markPaint.style = Paint.Style.FILL
+            val edge = NOTE_EDGE_DP * density * current.zoom
             when (style) {
                 "marker" -> {
                     markPaint.alpha = MARKER_ALPHA
@@ -933,16 +963,15 @@ internal class PdfPagesView(
                 }
                 // Only the note line below marks the text.
                 PdfMarks.NOTE_ONLY -> Unit
-                else -> canvas.drawRect(markBounds.left, markBounds.bottom - line, markBounds.right, markBounds.bottom, markPaint)
+                else -> {
+                    if (note) markPaint.color = PdfMarks.noteEdge(color)
+                    canvas.drawRect(markBounds.left, markBounds.bottom - line, markBounds.right, markBounds.bottom, markPaint)
+                }
             }
-            if (note) {
-                // Under the mark, never over its colour: a small gap below the line's bottom.
-                val unit = density * current.zoom
-                val stroke = NOTE_STROKE_DP * unit
-                notePaint.strokeWidth = stroke
-                notePaint.pathEffect = DashPathEffect(floatArrayOf(NOTE_DASH_DP * unit, NOTE_GAP_DP * unit), 0f)
-                val y = markBounds.bottom + NOTE_OFFSET_DP * unit + stroke / 2f
-                canvas.drawLine(markBounds.left + stroke / 2f, y, markBounds.right - stroke / 2f, y, notePaint)
+            if (note && style != "underline") {
+                markPaint.color = PdfMarks.noteEdge(color)
+                markPaint.alpha = 255
+                canvas.drawRect(markBounds.left, markBounds.bottom - edge, markBounds.right, markBounds.bottom, markPaint)
             }
         }
     }
@@ -1032,11 +1061,9 @@ internal class PdfPagesView(
         const val UNDERLINE_MAX_MS = 1500L
         const val HALF_ALPHA = 204
         /** The note line (REV-X01): 55% of the page ink, 1.2 dp thick, 4 dp dashes 3 dp apart, 1.5 dp below. */
-        const val NOTE_ALPHA = PdfMarks.NOTE_LINE_ALPHA
-        const val NOTE_STROKE_DP = 1.2f
-        const val NOTE_DASH_DP = 4f
-        const val NOTE_GAP_DP = 3f
-        const val NOTE_OFFSET_DP = 1.5f
+        /** A note's darker edge, and the radius of its dot in the margin (REV-X02). */
+        const val NOTE_EDGE_DP = 1.5f
+        const val NOTE_DOT_DP = 3.5f
         const val HANDLE_TARGET_DP = 24
     }
 }

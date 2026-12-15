@@ -2,7 +2,6 @@ package com.pagepace.reader.pdf
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -186,10 +185,6 @@ internal class StyleSample(context: Context, private val theme: MarkingTheme, pr
         textAlign = Paint.Align.CENTER
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -208,13 +203,9 @@ internal class StyleSample(context: Context, private val theme: MarkingTheme, pr
             "marker" -> canvas.drawRect(left, top, right, bottom, fill)
             "half" -> canvas.drawRect(left, (top + bottom) / 2f, right, bottom, fill)
             PdfMarks.NOTE_ONLY -> {
-                // The note line of the page, in small: faded ink, round dashes.
-                line.color = theme.ink
-                line.alpha = PdfMarks.NOTE_LINE_ALPHA
-                line.strokeWidth = context.dp(1.2f).coerceAtLeast(1).toFloat()
-                line.pathEffect = DashPathEffect(floatArrayOf(context.dp(4f).toFloat(), context.dp(3f).toFloat()), 0f)
-                val y = bottom + context.dp(1.5f)
-                canvas.drawLine(left, y, right, y, line)
+                // The note edge of the page, in small: the darker band of the colour (REV-X02).
+                fill.color = PdfMarks.noteEdge(color)
+                canvas.drawRect(left, bottom - context.dp(1.5f).coerceAtLeast(1), right, bottom, fill)
             }
             else -> canvas.drawRect(left, bottom - context.dp(2f), right, bottom, fill)
         }

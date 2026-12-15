@@ -286,4 +286,28 @@ class PdfMarksTest {
         val lines = PdfMarks.passageLines(box, rebusRows, baselines = stray)
         assertEquals(15.4f * 2, lines[11] - lines[3], 0.3f)
     }
+
+    @Test
+    fun notesOnOneRowShareOneDotInTheColourOfTheFirst() {
+        val a = PdfMark("a", 0, listOf(Share(0.6f, 0.30f, 0.8f, 0.32f)), "half", "pink", true, "later")
+        val b = PdfMark("b", 0, listOf(Share(0.2f, 0.301f, 0.4f, 0.321f), Share(0.1f, 0.33f, 0.5f, 0.35f)), "marker", "green", true, "first")
+        val plain = PdfMark("c", 0, listOf(Share(0.1f, 0.30f, 0.2f, 0.32f)), "half", "yellow", false)
+        val below = PdfMark("d", 0, listOf(Share(0.1f, 0.50f, 0.3f, 0.52f)), "underline", "blue", true, "lower")
+        val other = PdfMark("e", 1, listOf(Share(0.6f, 0.30f, 0.8f, 0.32f)), "none", "orange", true, "next page")
+        val dots = PdfMarks.noteDots(listOf(a, plain, below, other, b))
+        assertEquals(listOf(listOf("b", "a"), listOf("d"), listOf("e")), dots.map { dot -> dot.marks.map { it.id } })
+        // The leftmost note of the row gives the colour; a plain highlight has no dot.
+        assertEquals(listOf("green", "blue", "orange"), dots.map { it.color })
+        assertEquals(0.311f, dots[0].middle, 0.001f)
+    }
+
+    @Test
+    fun theNoteEdgeIsTheSameColourDarker() {
+        // --hl-yellow #ffd84d keeps its hue at 68%.
+        val edge = PdfMarks.noteEdge(0xFFFFD84D.toInt())
+        assertEquals(0xFF.toInt(), edge ushr 24)
+        assertEquals((0xFF * PdfMarks.NOTE_EDGE_SHADE).toInt(), (edge shr 16) and 0xFF)
+        assertEquals((0xD8 * PdfMarks.NOTE_EDGE_SHADE).toInt(), (edge shr 8) and 0xFF)
+        assertEquals((0x4D * PdfMarks.NOTE_EDGE_SHADE).toInt(), edge and 0xFF)
+    }
 }

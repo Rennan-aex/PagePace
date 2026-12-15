@@ -34,6 +34,14 @@ data class PdfMark(
  */
 data class PassageBox(val page: Int, val left: Float, val top: Float, val right: Float, val bottom: Float)
 
+/**
+ * The margin dot of the notes whose first line shares one row of a page (REV-X02): [top]
+ * and [bottom] as shares of the page height, [color] of the first note, top to bottom.
+ */
+data class NoteDot(val page: Int, val top: Float, val bottom: Float, val color: String, val marks: List<PdfMark>) {
+    val middle: Float get() = (top + bottom) / 2f
+}
+
 internal object PdfMarks {
     /** Line spacing over line height when only one full line gives the spacing. */
     const val LINE_SPACING = 1.2f
@@ -44,8 +52,10 @@ internal object PdfMarks {
     const val NOTE_ONLY = "none"
     /** The note dialog's order: the picker's three, then "Só a nota". */
     val NOTE_STYLES = STYLES + NOTE_ONLY
-    /** The note line: 55% of the page ink (REV-X01). */
-    const val NOTE_LINE_ALPHA = 140
+    /** Share of the page width where the note dots sit: the middle of the right margin. */
+    const val NOTE_DOT_X = 0.965f
+    /** What a note's edge keeps of its colour: the same hue, darker (REV-X02, PO). */
+    const val NOTE_EDGE_SHADE = 0.68f
     /** The five `--hl-*` colours, in the picker's order. */
     val COLORS = listOf("yellow", "orange", "green", "blue", "pink")
     const val DEFAULT_STYLE = "half"
@@ -102,6 +112,36 @@ internal object PdfMarks {
      * height, each rectangle grown by [slopX] and [slopY]; in page order, then top to bottom
      * (TELAS-leitor-pdf §3: one balloon row per mark).
      */
+    /**
+     * One dot per row of a page that starts a note (REV-X02): notes whose first line overlaps
+     * share the dot, which opens a list of them. The first line is the top rectangle.
+     */
+    fun noteDots(marks: List<PdfMark>): List<NoteDot> {
+        val dots = mutableListOf<NoteDot>()
+        val notes = marks.filter { it.note && it.shares.isNotEmpty() }
+            .map { mark -> mark to mark.shares.minWith(compareBy({ it.top }, { it.left })) }
+            .sortedWith(compareBy({ it.first.page }, { it.second.top }, { it.second.left }))
+        for ((mark, first) in notes) {
+            val middle = (first.top + first.bottom) / 2f
+            val index = dots.indexOfFirst { dot ->
+                dot.page == mark.page && (middle in dot.top..dot.bottom || dot.middle in first.top..first.bottom)
+            }
+            if (index < 0) dots += NoteDot(mark.page, first.top, first.bottom, mark.color, listOf(mark))
+            else dots[index] = dots[index].copy(marks = dots[index].marks + mark)
+        }
+        // On a row the notes read left to right; the first one gives the colour.
+        return dots.map { dot ->
+            val ordered = dot.marks.sortedBy { mark -> mark.shares.minWith(compareBy({ it.top }, { it.left })).left }
+            dot.copy(color = ordered.first().color, marks = ordered)
+        }
+    }
+
+    /** The darker edge of a note in [color] (ARGB): each channel scaled by [NOTE_EDGE_SHADE]. */
+    fun noteEdge(color: Int): Int {
+        fun channel(shift: Int) = (((color shr shift) and 0xFF) * NOTE_EDGE_SHADE).toInt().coerceIn(0, 255) shl shift
+        return (color and 0xFF000000.toInt()) or channel(16) or channel(8) or channel(0)
+    }
+
     fun marksAt(marks: List<PdfMark>, page: Int, x: Float, y: Float, slopX: Float, slopY: Float): List<PdfMark> =
         marks.filter { mark ->
             mark.page == page && mark.shares.any {
