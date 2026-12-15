@@ -73,7 +73,8 @@
 - **Objetivo:** testes de unidade para `ingest/pdfjs.ts`, `ingest/text-layer.ts`, `ingest/memory.ts`, `claims.ts` e `explain.ts`; revisar a precedência entre tipos em `book.ts` (um `if` encadeado) e documentá-la numa tabela.
 - **Aceite:** cada arquivo com teste próprio; `pnpm verify` verde; sem mudança de saída (`pnpm eval --ci` igual).
 
-### REV-T13 · Fechamento · `todo`
+### REV-T13 · Fechamento · `done` (2026-12-15, ADR-135; trilha fechada)
+- **Feito:** baseline já igual ao estado atual (`--update-baseline` sem mudança); ADR-135 com o antes e o depois de cada métrica nas 4 páginas reais; BACKLOG com o achado J e a chamada de nota sem link; checklist em `tests/manual/rev-t13-closing-checklist.md`. `pnpm eval --ci` e `pnpm bench --ci` verdes (o bench só avisa, ADR-091).
 - **Objetivo:** baseline novo, ADR com o antes e o depois de cada métrica, BACKLOG com o que ficou (matemática e figuras, achado J) e checklist no Redmi com os 3 livros do PO.
 - **Aceite:** `pnpm eval --ci` e `pnpm bench --ci` verdes; checklist em `tests/manual/`.
 

@@ -133,10 +133,11 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-128 | Título de várias linhas vira um; mesmo tipo, mesmo título; OCR mede pela mediana | accepted |
 | ADR-129 | Fonte com letra trocada: "à"→"fi" e "á"+vogal→"fl" no livro com a assinatura | accepted |
 | ADR-130 | Citação que vira a página, costura do fólio no meio da página e citação em letra menor | accepted |
-| ADR-131 | Precedência entre tipos numa tabela (`resolveBlockKind`) e ajudantes do pdf.js exportados para teste | accepted |
+| ADR-131 | Precedência entre tipos numa tabela e ajudantes do pdf.js exportados para teste | accepted |
 | ADR-132 | Parágrafo novo no recuo da própria página depois de linha que fecha frase | accepted |
 | ADR-133 | Letras gregas parecidas com "f" dentro de palavra latina viram "f" | accepted |
 | ADR-134 | Esquema 1.5.0: nota só com a linha pontilhada (`style: "none"`) | accepted |
+| ADR-135 | Fechamento da trilha REV: antes e depois nas páginas reais | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -1045,3 +1046,10 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) campo novo opcional (`mark: false`); B) quarto valor em `HIGHLIGHT_STYLES`; C) reaproveitar `underline` em nota (muda o sentido de dados já gravados).
 **Decisão:** **B**, MINOR: `style: "none"`, válido só com `note`. O diálogo da nota oferece "Só a nota"; o seletor de Destacar segue com três estilos. A cor fica gravada (o chip da lista usa).
 **Consequências:** um campo a menos para combinar; app antigo rejeitaria a anotação, mas app e esquema saem juntos. Tag `schema-v1.5.0` depois do merge.
+
+### ADR-135 · Fechamento da trilha REV: antes e depois nas páginas reais · accepted · 2026-12-15
+**Contexto:** REV-T13. A trilha (ADR-120) começou medindo 4 documentos reais (REV-T01, baseline de `fc0242d`); os 13 sintéticos estavam todos em 1.
+**Decisão:** fechar a trilha com o baseline atual (o `--update-baseline` não muda nada: a REV-T11 já o deixou igual). O `bench-baseline.json` fica como está: é calibrado no CI (ADR-091) e o `--ci` só avisa (tempo abaixo do piso).
+**Antes → depois (Rebus · Phobos · SciELO en · SciELO pt):** `dynamic_noise` 0,25→0 · 0,31→0,08 · 0,23→0,06 · 0,25→0,07; `paratext_recall` 0→1 · 0→1 · 0→0,75 · 0→0,75; `header_footer_f1` 0,35→0,83 · 0→0,67 · 0,80 · 0,80; `para_boundary_f1` 0,24→0,87 · 0,20→0,16 · 0,13→0,16 · 0,23→0,27; `heading_f1` 0,62→0,94 · 0,75 · 0,57→1 · 0,67→1; `heading_level_acc` 0,33→0,88 · 0 · 1 · 1; `block_kind_f1` 0,29→0,89 · 0,27→0,26 · 0,34→0,41 · 0,44→0,64; `reading_order` 0,41→0,83 · 0,16→0,13 · 0,45→0,46 · 0,46→0,52; `style_f1` 0,09→0,46 · 0 · 0,33→0,35 · 0,13→0,14; `text_cer` 0,042→0,029 · 0,028→0,024 · 0,109 · 0,092; `footnote_link_acc` 0 · 1 · 0 · 0,75→1; `confidence_calibration` 0,21→−0,03 · 0,11 · −0,32→−0,28 · 0,21→0; `hyphen_join_acc` e `paratext_false_positive` iguais. Sintéticos: nada mudou.
+**Pioras:** todas já aceitas na sua tarefa (ADR-123, 126, 127, 130): efeito da borda do gabarito no Phobos e calibração que cai porque os blocos errados de baixa confiança viraram certos.
+**Fica para depois (BACKLOG):** matemática e figuras (achado J, limites da E10); título e autor vindos do nome do arquivo; número de nota colado à palavra; citação da nota com a fonte quebrada no Sofia pt; chamada de nota que não se liga à nota no Rebus e no SciELO en (`footnote_link_acc` 0).
