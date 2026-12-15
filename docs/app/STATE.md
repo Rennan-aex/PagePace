@@ -4,7 +4,7 @@
 - **Próxima tarefa:** o M4. A trilha REV do extrator fechou em 2026-12-15 (REV-T13, ADR-135 do extrator). O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **REV-X02 (2026-12-15):** sublinhado do Ver original pela linha de base sondada (`PdfMarks.onBaselines`, `PdfSelection.passageUnderlines`); nota com borda escura e bolinha na margem que abre a nota ou o menu das notas da linha (`PdfMarks.noteDots`, `showNoteChoices`); janela de título na hora com `fileTitle` e título/autor das primeiras páginas (`titlepage.ts` do extrator, `title.worker.ts`, ~0,5 s no Redmi); arrasto de lado no Dinâmico pausado (`dragPosition`). A-096. Conferido no Redmi (`.revx02`, removida). Modo `show` no `PdfViewerTest`.
+- **REV-X02 (2026-12-15):** sublinhado do Ver original pela linha de base sondada (`PdfMarks.onBaselines`, `PdfSelection.passageUnderlines`); nota com borda escura e bolinha na margem que abre a nota ou o menu das notas da linha (`PdfMarks.noteDots`, `showNoteChoices`); janela de título na hora com `fileTitle` e título/autor das primeiras páginas (`titlepage.ts` do extrator, `title.worker.ts`, ~0,35 s no Redmi, só texto via `readTitlePages`); arrasto de lado no Dinâmico pausado (`dragPosition`). A-096. Conferido no Redmi (`.revx02`, removida). Modo `show` no `PdfViewerTest`.
 - **REV-X01 (2026-12-15):** Ver original usa os blocos de origem do trecho corrigido (`sourceBlocks` em `library/corrections.ts`), pega a primeira linha recuada (`PdfMarks.selectFromFirstLine`) e nivela linhas sem descendente; citação salva sem quebras (`PdfMarks.quote`); linha da nota cinza e fina abaixo da marca; falha da leitura padrão vira aviso (`card.standardFailed`). A-095. Conferido no Redmi em instalação separada (`.revx01`).
 - **REV-X01, nota só com a linha:** esquema 1.5.0 com `style: "none"` (ADR-134); o diálogo da nota ganha "Só a nota" (`PdfMarks.NOTE_STYLES`), o PDF desenha só a linha pontilhada e o seletor de Destacar segue com três estilos. Conferido no Redmi (`.revx01`). Tag `schema-v1.5.0` após o merge.
 - **REV-T06:** `reading/passages.ts` pula bloco com `role` (contagem e progresso também); `library/corrections.ts` ganha `roleOp` (`set_role`) e `remapWordId` que alinha com o paratexto; tela "Corrigir texto" com "Fora do Dinâmico" e "Tirar do Dinâmico" / "Ler no Dinâmico" (LACUNAS). Conferida no navegador com o Rebus extraído.
@@ -26,7 +26,7 @@
 - Conferir a leitura logo depois de importar (`tests/manual/m3-t06-concurrent-extraction-checklist.md`).
 - Conferir o Dinâmico sem paratexto da REV-T06 (`tests/manual/rev-t06-dynamic-paratext-checklist.md`).
 - Conferir a rodada REV-X01 (`tests/manual/rev-x01-debug-round-checklist.md`).
-- Conferir a rodada REV-X02 (`tests/manual/rev-x02-debug-round-checklist.md`).
+- Conferir a rodada REV-X02 (checklist entregue ao PO fora do repositório, a pedido dele).
 - Conferir o fechamento da REV nos 3 livros (`tests/manual/rev-t13-closing-checklist.md`).
 
 ## Log

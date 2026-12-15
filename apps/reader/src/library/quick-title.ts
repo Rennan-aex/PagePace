@@ -4,17 +4,27 @@ import type { TitleRequest, TitleResponse } from "./title-protocol";
 
 /**
  * How long the import dialog waits for the title of the first pages (REV-X02). The PO
- * asked for 100 ms; on the Redmi, PDF.js takes about 0.4 s to open a book and read its
- * first pages, so the dialog waits longer and only fields the user has not touched change
+ * asked for 100 ms and accepts up to 1 s: on the Redmi, PDF.js opens the book and reads
+ * the text of its first pages in about 0.35 s. Only fields the user has not touched change
  * (LACUNAS L-REV-X02-4).
  */
-export const QUICK_TITLE_WAIT_MS = 1500;
+export const QUICK_TITLE_WAIT_MS = 1000;
 
 let warm: Worker | undefined;
+let dataUri: Promise<string> | undefined;
+
+/** The app's data folder as a URI, asked once: each bridge call costs tens of ms. */
+function dataFolder(): Promise<string> {
+  dataUri ??= Filesystem.getUri({ directory: Directory.Data, path: "" }).then(({ uri }) =>
+    uri.replace(/\/+$/, ""),
+  );
+  return dataUri;
+}
 
 /** Starts the title worker before the file arrives (when the picker opens). */
 export function warmQuickTitle() {
   warm ??= new Worker(new URL("./title.worker.ts", import.meta.url), { type: "module" });
+  void dataFolder().catch(() => (dataUri = undefined));
 }
 
 /**
@@ -32,7 +42,7 @@ export function readQuickTitle(
     const done = (response: TitleResponse) => {
       clearTimeout(timer);
       worker?.terminate();
-      // How long the first pages took, for the 100 ms of the dialog (read over DevTools).
+      // How long the first pages took, for the wait of the dialog (read over DevTools).
       performance.clearMeasures("pagepace-quick-title");
       performance.measure("pagepace-quick-title", {
         start: started,
@@ -42,8 +52,9 @@ export function readQuickTitle(
       resolve(response);
     };
     const timer = setTimeout(() => done({}), limitMs);
-    Filesystem.getUri({ directory: Directory.Data, path: pdfPath })
-      .then(({ uri }) => {
+    dataFolder()
+      .then((folder) => {
+        const uri = `${folder}/${pdfPath.replace(/^\/+/, "")}`;
         worker =
           warm ?? new Worker(new URL("./title.worker.ts", import.meta.url), { type: "module" });
         warm = undefined;

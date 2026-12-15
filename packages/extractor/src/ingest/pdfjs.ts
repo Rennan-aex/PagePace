@@ -687,8 +687,16 @@ export async function readTitlePages(
 ): Promise<TitlePages> {
   const isBytes = source instanceof Uint8Array;
   const task = getDocument({
-    ...(isBytes ? { data: source.slice() } : { url: new URL(source.url), rangeChunkSize: 65_536 }),
-    fontExtraProperties: true,
+    // Only the first pages are wanted: no background download of the rest of the file.
+    ...(isBytes
+      ? { data: source.slice() }
+      : {
+          url: new URL(source.url),
+          // Fewer, larger requests: the first pages of a book sit in its first few hundred KB.
+          rangeChunkSize: 262_144,
+          disableAutoFetch: true,
+          disableStream: true,
+        }),
     verbosity: 0,
     ...(options.assets?.standardFontDataUrl
       ? { standardFontDataUrl: options.assets.standardFontDataUrl }
@@ -699,19 +707,64 @@ export async function readTitlePages(
   });
   try {
     const pdf = await task.promise;
-    // The Info dictionary is read while the first page is parsed.
+    // Info and the pages are asked at once; PDF.js answers them as its worker reads.
     const reading = pdf.getMetadata().catch(() => null);
-    const pages: RawPage[] = [];
-    for (let pageNumber = 1; pageNumber <= Math.min(options.pages, pdf.numPages); pageNumber++) {
-      const { page } = await readPage(pdf, pageNumber);
-      pages.push(stripOrnamentItems(composeAccentItems(page)));
-    }
+    const count = Math.min(options.pages, pdf.numPages);
+    const pages = await Promise.all(
+      Array.from({ length: count }, (_, index) =>
+        readTextOnly(pdf, index + 1).then((page) => stripOrnamentItems(composeAccentItems(page))),
+      ),
+    );
     const metadata = await reading;
     const title = readInfoString(metadata, "Title");
     const author = readInfoString(metadata, "Author");
     return { ...(title ? { title } : {}), ...(author ? { author } : {}), pages };
   } finally {
     await task.destroy().catch(() => undefined);
+  }
+}
+
+/**
+ * A page's text runs and sizes only, for the quick title: no operator list, structure
+ * tree or real font names, which cost most of a page's read (REV-X02).
+ */
+async function readTextOnly(pdf: PDFDocumentProxy, pageNumber: number): Promise<RawPage> {
+  const page = await pdf.getPage(pageNumber);
+  try {
+    const viewport = page.getViewport({ scale: 1 });
+    const view: [number, number, number, number] = [
+      viewport.viewBox[0] ?? 0,
+      viewport.viewBox[1] ?? 0,
+      viewport.viewBox[2] ?? 0,
+      viewport.viewBox[3] ?? 0,
+    ];
+    const textContent = await page.getTextContent();
+    const items: RawTextItem[] = [];
+    for (const raw of textContent.items) {
+      const item = raw as Partial<PdfjsTextItem>;
+      if (typeof item.str !== "string") continue;
+      const textItem = item as PdfjsTextItem;
+      const box = glyphBox(textItem, view);
+      items.push({
+        text: textItem.str,
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+        fontName: textItem.fontName,
+        fontSize: fontSizeOf(textItem),
+        ...(textItem.hasEOL === true ? { hasEOL: true } : {}),
+      });
+    }
+    return {
+      index: pageNumber - 1,
+      width: viewport.width,
+      height: viewport.height,
+      rotation: viewport.rotation as 0 | 90 | 180 | 270,
+      items,
+    };
+  } finally {
+    page.cleanup();
   }
 }
 
