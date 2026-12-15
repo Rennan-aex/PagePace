@@ -265,6 +265,29 @@ class PdfMarksTest {
     }
 
     @Test
+    fun aSavedMarkGetsItsBottomsTheSameDistanceBelowItsBaselines() {
+        // Three lines rounded unevenly by Android; the middle one holds two rectangles.
+        val rows = floatArrayOf(
+            100f, 200f, 400f, 214f,
+            100f, 215f, 250f, 228f,
+            250f, 216f, 400f, 229f,
+            100f, 230f, 300f, 245f,
+        )
+        val levels = PdfMarks.leveled(rows, floatArrayOf(211f, 225.6f, 225.6f, 240.2f))!!
+        val gaps = listOf(levels[3] - 211f, levels[7] - 225.6f, levels[11] - 225.6f, levels[15] - 240.2f)
+        gaps.forEach { assertEquals(gaps[0], it, 0.01f) }
+        assertEquals(levels[7], levels[11], 0.001f)
+        assertEquals(100f, levels[0], 0f)
+        assertEquals(250f, levels[8], 0f)
+    }
+
+    @Test
+    fun aMarkWithoutBaselinesIsLeftAsSaved() {
+        val rows = floatArrayOf(100f, 200f, 400f, 214f, 100f, 215f, 250f, 228f)
+        assertEquals(null, PdfMarks.leveled(rows, floatArrayOf(Float.NaN, Float.NaN)))
+    }
+
+    @Test
     fun aRowReallyOffTheLineKeepsItsOwnBaseline() {
         val baselines = rebusBaselines.copyOf().also { it[3] += 6f }
         val fitted = PdfMarks.fitBaselines((0 until 6).toList(), baselines.toList(), 6)

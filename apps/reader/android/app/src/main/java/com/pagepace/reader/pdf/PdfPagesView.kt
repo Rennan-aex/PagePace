@@ -140,6 +140,9 @@ internal class PdfPagesView(
 
     // Saved highlights and notes, and the style the picker previews on the selection (M3-T03).
     private val marks = ArrayList<PdfMark>()
+
+    /** Saved shares and the same shares with their bottoms on the baselines, by mark id. */
+    private val leveled = HashMap<String, Pair<List<Share>, List<Share>>>()
     /** The `--hl-*` colours by name; a mark of an unknown colour is not drawn. */
     internal var markColors: Map<String, Int> = emptyMap()
         set(value) {
@@ -322,6 +325,7 @@ internal class PdfPagesView(
                     layoutCamera()
                     listener.onDocumentLoaded(heights.size)
                     viewportChanged()
+                    level(marks.toList())
                 }
             } catch (error: Exception) {
                 // Damaged, protected or unsupported files end here (A-088).
@@ -540,6 +544,7 @@ internal class PdfPagesView(
     fun setMarks(saved: List<PdfMark>) {
         marks.clear()
         marks.addAll(saved)
+        level(saved)
         invalidate()
     }
 
@@ -547,7 +552,33 @@ internal class PdfPagesView(
     fun addMark(mark: PdfMark) {
         marks.removeAll { it.id == mark.id }
         marks.add(mark)
+        level(listOf(mark))
         invalidate()
+    }
+
+    /**
+     * Puts the bottoms of [targets] on their text baselines, as the "Ver original" underline
+     * (REV-X02): the rectangles Android saved are rounded to whole points, so the note edge
+     * and the underline style sat at uneven heights. Android 8 to 14 draw them as saved.
+     */
+    private fun level(targets: List<PdfMark>) {
+        if (Build.VERSION.SDK_INT < 35 || targets.isEmpty()) return
+        val request = generation
+        worker.execute {
+            val pdf = renderer ?: return@execute
+            val done = targets.filter { it.page < pdf.pageCount }.mapNotNull { mark ->
+                try {
+                    pdf.openPage(mark.page).use { page -> mark.id to (mark.shares to page.leveledShares(mark.shares)) }
+                } catch (error: RuntimeException) {
+                    null
+                }
+            }
+            post {
+                if (request != generation || closed) return@post
+                done.forEach { (id, pair) -> leveled[id] = pair }
+                invalidate()
+            }
+        }
     }
 
     /** Ends the selection; the bar and the Copy action go away with it. */
@@ -908,8 +939,9 @@ internal class PdfPagesView(
         val visible = current.visiblePages()
         for (mark in marks) {
             if (mark.page !in visible) continue
-            drawMark(canvas, current, mark.page, mark.shares, mark.style, mark.color, mark.note)
-            if (mark.id == flashing) drawMark(canvas, current, mark.page, mark.shares, "marker", mark.color, false)
+            val shares = leveled[mark.id]?.takeIf { it.first == mark.shares }?.second ?: mark.shares
+            drawMark(canvas, current, mark.page, shares, mark.style, mark.color, mark.note)
+            if (mark.id == flashing) drawMark(canvas, current, mark.page, shares, "marker", mark.color, false)
         }
         for (dot in noteDots) {
             if (dot.page !in visible) continue
