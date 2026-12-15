@@ -124,6 +124,27 @@ internal fun PdfRenderer.Page.rowBaselines(rows: FloatArray): FloatArray {
 }
 
 /**
+ * A saved mark's shares with the bottoms on its baselines (REV-X02, `PdfMarks.leveled`), or
+ * the shares as saved when the page gives too few baselines.
+ */
+@RequiresApi(35)
+internal fun PdfRenderer.Page.leveledShares(shares: List<Share>): List<Share> {
+    val w = width.toFloat()
+    val h = height.toFloat()
+    val rows = FloatArray(shares.size * 4) { index ->
+        val share = shares[index / 4]
+        when (index % 4) {
+            0 -> share.left * w
+            1 -> share.top * h
+            2 -> share.right * w
+            else -> share.bottom * h
+        }
+    }
+    val levels = PdfMarks.leveled(rows, rowBaselines(rows)) ?: return shares
+    return PdfMarks.shares(levels, width, height).takeIf { it.size == shares.size } ?: shares
+}
+
+/**
  * The lines "Ver original" underlines for [box], in points, four numbers each: the rows of
  * the text, each with its bottom a fixed distance below its baseline (REV-X02). Android 8
  * to 14 have no text: the box itself (A-043).

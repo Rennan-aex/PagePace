@@ -278,6 +278,48 @@ internal object PdfMarks {
         return line
     }
 
+    /**
+     * The rectangles of a saved mark (points, four numbers each) with their bottoms the
+     * same distance below their baselines, as the "Ver original" underline (REV-X02): a
+     * text line may hold several rectangles, which share its bottom. Null when too few
+     * baselines are known; then the mark is drawn as saved.
+     */
+    fun leveled(rows: FloatArray, baselines: FloatArray): FloatArray? {
+        val count = rows.size / 4
+        if (count == 0 || baselines.size != count) return null
+        val order = (0 until count).sortedBy { rows[it * 4 + 1] + rows[it * 4 + 3] }
+        val lineOf = IntArray(count)
+        val spans = ArrayList<FloatArray>() // left, top, right, bottom of each text line
+        for (index in order) {
+            val top = rows[index * 4 + 1]
+            val bottom = rows[index * 4 + 3]
+            val middle = (top + bottom) / 2f
+            val last = spans.lastOrNull()
+            if (last != null && middle >= last[1] && middle <= last[3]) {
+                last[0] = minOf(last[0], rows[index * 4])
+                last[2] = maxOf(last[2], rows[index * 4 + 2])
+                last[1] = minOf(last[1], top)
+                last[3] = maxOf(last[3], bottom)
+            } else spans.add(floatArrayOf(rows[index * 4], top, rows[index * 4 + 2], bottom))
+            lineOf[index] = spans.size - 1
+        }
+        val lineBaselines = FloatArray(spans.size) { line ->
+            val known = (0 until count).filter { lineOf[it] == line && !baselines[it].isNaN() }
+                .map { baselines[it] }.sorted()
+            if (known.isEmpty()) Float.NaN else known[known.size / 2]
+        }
+        val lines = FloatArray(spans.size * 4) { spans[it / 4][it % 4] }
+        val levels = onBaselines(lines, lineBaselines) ?: return null
+        return FloatArray(count * 4) { index ->
+            val line = lineOf[index / 4]
+            when (index % 4) {
+                1 -> minOf(rows[index], levels[line * 4 + 1])
+                3 -> levels[line * 4 + 3]
+                else -> rows[index]
+            }
+        }
+    }
+
     /** Distance a baseline may be from the line through the others and still be rounding. */
     const val BASELINE_SLACK = 1f
 
