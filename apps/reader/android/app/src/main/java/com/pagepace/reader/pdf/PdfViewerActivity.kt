@@ -207,7 +207,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         fun label(key: String) = extraLabels.getString(key).orEmpty()
         markingLabels = MarkingLabels(
             labels.highlight, label("close"), label("cancel"), label("underline"), label("half"),
-            label("marker"), label("color"), label("apply"), label("marking"), label("newNote"),
+            label("marker"), label("none"), label("color"), label("apply"), label("marking"), label("newNote"),
             label("saveNote"), labels.note,
         )
         extra = ExtraLabels(
@@ -432,6 +432,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     private fun showPicker(show: Boolean) {
         if (show == pickerShown) return
         pickerShown = show
+        // "Só a nota" belongs to the note dialog: a highlight needs a colour on the text.
+        if (choice.style !in PdfMarks.STYLES) choice.style = PdfMarks.DEFAULT_STYLE
         pages.preview = if (show) choice.style to choice.color else null
         if (show) {
             pickerControls.refresh()
@@ -613,7 +615,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
 
     private fun noteDialog(quote: String, edit: PdfMark?): View {
         val stroke = (1.5f * density).toInt().coerceAtLeast(1)
-        val controls = MarkingControls(this, marking, markingLabels, editChoice ?: choice, dp(34)) {}
+        val controls = MarkingControls(this, marking, markingLabels, editChoice ?: choice, dp(34), PdfMarks.NOTE_STYLES) {}
         lateinit var save: TextView
         val field = EditText(this).apply {
             contentDescription = markingLabels.note
@@ -985,11 +987,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         }
     }
 
-    private fun styleName(style: String) = when (style) {
-        "underline" -> markingLabels.underline
-        "marker" -> markingLabels.marker
-        else -> markingLabels.half
-    }
+    private fun styleName(style: String) = markingLabels.styleName(style)
 
     private fun smallText(value: String) = TextView(this).apply {
         text = value

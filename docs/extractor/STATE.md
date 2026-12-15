@@ -15,6 +15,7 @@
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
 - **REV-X01 (2026-12-15):** parágrafo novo no recuo aprendido da própria página depois de linha que fecha frase (`paragraphs.ts`, ADR-132): falas com travessão do Sofia pt saem separadas. ϐ/ϔ dentro de palavra latina viram "f" (`brokenfont.ts`, ADR-133). `pnpm eval --diff` sem mudança.
 - App da mesma rodada: Ver original, linha da nota e aviso da leitura padrão (A-095 em `docs/app`). Achados sem conserto no BACKLOG (título do nome de arquivo, número de nota colado, `explain-page`).
+- Esquema 1.5.0 na mesma rodada (`style: "none"`, nota só com a linha; ADR-134); tag `schema-v1.5.0` após o merge.
 - **REV-T12 (2026-12-14):** testes de unidade de pdfjs, text-layer, memory, claims e explain; precedência em `src/blockkind.ts` (ADR-131).
 - **Próximo passo:** REV-T13 (fechamento), branch `rev-t13-closing`.
 

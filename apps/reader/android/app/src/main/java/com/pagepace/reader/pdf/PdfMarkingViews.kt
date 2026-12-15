@@ -2,6 +2,7 @@ package com.pagepace.reader.pdf
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -37,13 +38,21 @@ internal data class MarkingLabels(
     val underline: String,
     val half: String,
     val marker: String,
+    val none: String,
     val color: String,
     val apply: String,
     val marking: String,
     val newNote: String,
     val saveNote: String,
     val note: String,
-)
+) {
+    fun styleName(style: String) = when (style) {
+        "underline" -> underline
+        "marker" -> marker
+        PdfMarks.NOTE_ONLY -> none
+        else -> half
+    }
+}
 
 /** The style and colour chosen last; the picker and the dialog start from it. */
 internal class MarkingChoice(var style: String = PdfMarks.DEFAULT_STYLE, var color: String = PdfMarks.DEFAULT_COLOR)
@@ -60,6 +69,8 @@ internal class MarkingControls(
     labels: MarkingLabels,
     private val choice: MarkingChoice,
     colorSize: Int,
+    // The note dialog adds "none" (only the note line); the highlight picker keeps three.
+    private val styleList: List<String> = PdfMarks.STYLES,
     private val changed: () -> Unit,
 ) {
     private val samples = ArrayList<StyleSample>()
@@ -69,8 +80,8 @@ internal class MarkingControls(
 
     val styles = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
-        val names = listOf(labels.underline, labels.half, labels.marker)
-        PdfMarks.STYLES.forEachIndexed { index, style ->
+        val names = styleList.map { labels.styleName(it) }
+        styleList.forEachIndexed { index, style ->
             val sample = StyleSample(context, theme, style)
             samples += sample
             val button = LinearLayout(context).apply {
@@ -133,7 +144,7 @@ internal class MarkingControls(
     fun refresh() {
         // 2 dp ring, 2 dp gap, then the dot (the prototype's outline-offset).
         val inset = styles.context.dp(4f)
-        PdfMarks.STYLES.forEachIndexed { index, style ->
+        styleList.forEachIndexed { index, style ->
             val selected = style == choice.style
             styleButtons[index].isSelected = selected
             styleButtons[index].background = GradientDrawable().apply {
@@ -175,6 +186,10 @@ internal class StyleSample(context: Context, private val theme: MarkingTheme, pr
         textAlign = Paint.Align.CENTER
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -192,6 +207,15 @@ internal class StyleSample(context: Context, private val theme: MarkingTheme, pr
         when (style) {
             "marker" -> canvas.drawRect(left, top, right, bottom, fill)
             "half" -> canvas.drawRect(left, (top + bottom) / 2f, right, bottom, fill)
+            PdfMarks.NOTE_ONLY -> {
+                // The note line of the page, in small: faded ink, round dashes.
+                line.color = theme.ink
+                line.alpha = PdfMarks.NOTE_LINE_ALPHA
+                line.strokeWidth = context.dp(1.2f).coerceAtLeast(1).toFloat()
+                line.pathEffect = DashPathEffect(floatArrayOf(context.dp(4f).toFloat(), context.dp(3f).toFloat()), 0f)
+                val y = bottom + context.dp(1.5f)
+                canvas.drawLine(left, y, right, y, line)
+            }
             else -> canvas.drawRect(left, bottom - context.dp(2f), right, bottom, fill)
         }
         text.color = if (style == "marker") theme.onAmber else theme.ink

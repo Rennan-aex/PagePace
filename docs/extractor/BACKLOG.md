@@ -64,3 +64,4 @@ Notas (2026-10-04):
 | 2026-12-15 | **`explain-page` mostra o texto antes do conserto da fonte** — no Sofia pt aparece "Soàa"/"Soϐia" onde o livro já sai "Sofia" (ADR-129, ADR-133); confunde a depuração | REV-X01 | P3 |
 | 2026-12-15 | **Número de nota colado à palavra** — "São-João,40", "século3" (chamada sobrescrita sem espaço) chegam ao Dinâmico como parte da palavra | REV-X01 | P2 |
 | 2026-12-15 | **App: barra de status por cima do texto ao rolar** — na biblioteca e em "Corrigir texto" o conteúdo passa por baixo da barra do Android sem fundo (visto no Redmi) | REV-X01 | P3 |
+| 2026-12-15 | **Citação de destaque e nota sai com a fonte quebrada do PDF** — no `n1-pt-sofia` a seleção do leitor padrão traz "áuía" no lugar de "fluía": a citação vem do texto do PDF, sem os consertos das ADR-129 e ADR-133. Avaliar aplicar o mesmo conserto na citação (Kotlin) ou reaproveitar o texto extraído pela âncora | REV-X01 | P2 |

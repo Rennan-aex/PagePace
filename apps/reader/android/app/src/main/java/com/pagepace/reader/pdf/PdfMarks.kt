@@ -40,6 +40,12 @@ internal object PdfMarks {
 
     /** The picker's order: Sublinhado, Meia marca, Marca-texto (TELAS-leitor-pdf §2). */
     val STYLES = listOf("underline", "half", "marker")
+    /** A note with no colour on the text, only its dotted line (schema 1.5.0, ADR-134). */
+    const val NOTE_ONLY = "none"
+    /** The note dialog's order: the picker's three, then "Só a nota". */
+    val NOTE_STYLES = STYLES + NOTE_ONLY
+    /** The note line: 55% of the page ink (REV-X01). */
+    const val NOTE_LINE_ALPHA = 140
     /** The five `--hl-*` colours, in the picker's order. */
     val COLORS = listOf("yellow", "orange", "green", "blue", "pink")
     const val DEFAULT_STYLE = "half"
@@ -80,7 +86,8 @@ internal object PdfMarks {
         quote: String = "",
     ): PdfMark? {
         if (id.isNullOrEmpty() || page < 0 || values.isEmpty() || values.size % 4 != 0) return null
-        if (style !in STYLES || color !in COLORS) return null
+        if (style !in STYLES && !(style == NOTE_ONLY && note)) return null
+        if (color !in COLORS) return null
         if (values.any { it.isNaN() || it < 0f || it > 1f }) return null
         val shares = (0 until values.size / 4).map { index ->
             Share(values[index * 4], values[index * 4 + 1], values[index * 4 + 2], values[index * 4 + 3])

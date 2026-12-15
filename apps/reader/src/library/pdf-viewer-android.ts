@@ -27,6 +27,7 @@ export interface PdfViewerOptions {
     underline: string;
     half: string;
     marker: string;
+    none: string;
     color: string;
     apply: string;
     marking: string;
@@ -263,6 +264,7 @@ export function viewerOptions(
       underline: text("hl.style.underline"),
       half: text("hl.style.half"),
       marker: text("hl.style.marker"),
+      none: text("hl.style.none"),
       color: text("hl.color"),
       apply: text("hl.apply"),
       marking: text("hl.marking"),
@@ -406,6 +408,8 @@ export function parseViewerAnnotation(data: unknown): ViewerAnnotation | undefin
   if (!(HIGHLIGHT_COLORS as readonly unknown[]).includes(color)) return undefined;
   if (note !== undefined && note !== null && (typeof note !== "string" || note.trim() === ""))
     return undefined;
+  // "none" draws only the note line: without a note nothing would show.
+  if (style === "none" && typeof note !== "string") return undefined;
   const { action: _, bookId: __, ...rest } = selection;
   return {
     ...rest,
@@ -488,6 +492,8 @@ export function parseViewerEdit(data: unknown): ViewerEdit | undefined {
   if (!(HIGHLIGHT_COLORS as readonly unknown[]).includes(color)) return undefined;
   if (note !== undefined && note !== null && (typeof note !== "string" || note.trim() === ""))
     return undefined;
+  // "none" draws only the note line: without a note nothing would show.
+  if (style === "none" && typeof note !== "string") return undefined;
   return {
     id,
     bookId,

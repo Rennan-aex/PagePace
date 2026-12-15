@@ -283,6 +283,13 @@ export const validNote: Annotation = {
   updatedAt: "2026-12-12T10:05:00-03:00",
 };
 
+/** A note shown only by its dotted line, with no colour on the text (1.5.0). */
+export const validLineNote: Annotation = {
+  ...validNote,
+  id: "note-2",
+  style: "none",
+};
+
 export type InvalidTarget = "RawDocument" | "Book" | "Overlay" | "Anchor" | "Annotation";
 
 export interface InvalidFixture {
@@ -532,6 +539,12 @@ export const invalidFixtures: InvalidFixture[] = [
     target: "Annotation",
     reason: "a rectangle must have width and height",
     data: { ...validAnnotation, rects: [{ left: 0.5, top: 0.2, right: 0.5, bottom: 0.3 }] },
+  },
+  {
+    name: "annotation-none-without-note",
+    target: "Annotation",
+    reason: "style none draws only the note line, so it needs a note",
+    data: { ...validAnnotation, style: "none" },
   },
   {
     name: "annotation-without-rects",

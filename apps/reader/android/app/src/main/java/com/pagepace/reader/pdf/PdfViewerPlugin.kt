@@ -96,7 +96,7 @@ class PdfViewerPlugin : Plugin() {
         }
         val markingLabels = Bundle()
         for (key in listOf(
-            "close", "cancel", "underline", "half", "marker", "color", "apply", "marking", "newNote", "saveNote",
+            "close", "cancel", "underline", "half", "marker", "none", "color", "apply", "marking", "newNote", "saveNote",
             "more", "menuDynamic", "highlights", "edit", "delete", "undo", "done", "noteDeleted",
             "highlightDeleted", "created", "edited", "highlighted", "autosaved",
         )) markingLabels.putString(key, labels.getString(key))

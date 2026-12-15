@@ -136,6 +136,7 @@ Formato: `ADR-NNN · título · status (accepted/provisional/superseded) · data
 | ADR-131 | Precedência entre tipos numa tabela (`resolveBlockKind`) e ajudantes do pdf.js exportados para teste | accepted |
 | ADR-132 | Parágrafo novo no recuo da própria página depois de linha que fecha frase | accepted |
 | ADR-133 | Letras gregas parecidas com "f" dentro de palavra latina viram "f" | accepted |
+| ADR-134 | Esquema 1.5.0: nota só com a linha pontilhada (`style: "none"`) | accepted |
 <!-- INDEX:END -->
 
 ---
@@ -1038,3 +1039,9 @@ Critério de detecção: se a **maior parte dos caracteres** das páginas estive
 **Alternativas:** A) só no livro com a assinatura da ADR-129; B) em qualquer livro, só dentro de palavra que já tem letra latina.
 **Decisão:** **B** (`repairRunGreekLookalikes`, depois da troca da ADR-129). Essas duas formas não aparecem dentro de palavra latina em texto real; palavra só grega fica como está.
 **Resultado:** Sofia pt 1.474 → 0; os outros 16 PDFs e o `pnpm eval --ci` iguais.
+
+### ADR-134 · Esquema 1.5.0: nota só com a linha pontilhada (`style: "none"`) · accepted · 2026-12-15
+**Contexto:** REV-X01. O PO pediu nota sem marca-texto, só com o sublinhado da nota. Toda nota hoje carrega um dos três estilos de destaque.
+**Alternativas:** A) campo novo opcional (`mark: false`); B) quarto valor em `HIGHLIGHT_STYLES`; C) reaproveitar `underline` em nota (muda o sentido de dados já gravados).
+**Decisão:** **B**, MINOR: `style: "none"`, válido só com `note`. O diálogo da nota oferece "Só a nota"; o seletor de Destacar segue com três estilos. A cor fica gravada (o chip da lista usa).
+**Consequências:** um campo a menos para combinar; app antigo rejeitaria a anotação, mas app e esquema saem juntos. Tag `schema-v1.5.0` depois do merge.
