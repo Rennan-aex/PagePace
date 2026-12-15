@@ -57,14 +57,15 @@ internal fun PdfRenderer.Page.selectText(
 
 /**
  * Line rectangles of the text from the top left to the bottom right corner of [box], in
- * points, four numbers each ("Ver original", M3-T05). Empty on a page without text.
+ * points, four numbers each ("Ver original", M3-T05). Empty on a page without text. The
+ * start moves into the first line when the corner sits above it (REV-X01).
  */
 @RequiresApi(35)
 internal fun PdfRenderer.Page.passageText(box: PassageBox): FloatArray {
     fun point(x: Float, y: Float) =
         Point(x.roundToInt().coerceIn(0, width - 1), y.roundToInt().coerceIn(0, height - 1))
-    val start = SelectionBoundary(point(box.left + 1f, box.top + 1f))
-    return PdfMarks.selectToLastLine(box) { x ->
+    return PdfMarks.selectFromFirstLine(box) { startX, startY, x ->
+        val start = SelectionBoundary(point(startX, startY))
         val result = selectContent(start, SelectionBoundary(point(x, box.bottom - 1f)))
         val rectangles = result?.selectedTextContents.orEmpty().flatMap { content -> content.bounds }
             .filterNot { it.isEmpty }

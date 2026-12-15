@@ -159,6 +159,30 @@ class PdfMarksTest {
     }
 
     @Test
+    fun startsAtTheFirstLineWhenTheBoxCornerIsAboveIt() {
+        // What the Redmi returned for "— Acho que vou subir…" (Sofia, p. 6): the box starts
+        // at 750.9, the first line's letters at about 756, and a start at the corner
+        // selected from the second line on (REV-X01).
+        val box = PassageBox(5, 40f, 750.9f, 555.28f, 785.9f)
+        // Like Pdfium: a start left of the indented first line (letters from x 58) or above
+        // its letters (from y 755) is taken as the start of the second line.
+        val select = { startX: Float, startY: Float, x: Float ->
+            val end = floatArrayOf(40f, 773f, x, 790f)
+            if (startY < 755f || startX < 58f) end else floatArrayOf(maxOf(58f, startX), 756f, 555f, 772f) + end
+        }
+        val skipped = PdfMarks.selectToLastLine(box) { x -> select(box.left + 1f, box.top + 1f, x) }
+        assertEquals(773f, PdfMarks.passageLines(box, skipped)[1])
+        val lines = PdfMarks.passageLines(box, PdfMarks.selectFromFirstLine(box, select))
+        assertEquals(2, lines.size / 4)
+        assertEquals(756f, lines[1])
+        assertTrue("first line starts at ${lines[0]}", lines[0] in 58f..59f)
+        // A box that starts at its letters keeps the corner selection.
+        val tight = PassageBox(5, 40f, 755f, 555.28f, 785.9f)
+        val whole = floatArrayOf(58f, 756f, 555f, 772f, 40f, 773f, 555f, 790f)
+        assertEquals(whole.toList(), PdfMarks.selectFromFirstLine(tight) { _, _, _ -> whole }.toList())
+    }
+
+    @Test
     fun putsTheLastLineBottomOnTheLineSpacing() {
         // What the Redmi returned for page 8 of the philosophy book: the last line,
         // "courses.", has no ascender nor descender, so its rectangle is lower and shorter.
