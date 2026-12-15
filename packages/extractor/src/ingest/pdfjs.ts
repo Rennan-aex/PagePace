@@ -669,6 +669,52 @@ export async function* ingestPages(
  * it drains the stream of pages and returns the document the generator
  * assembled — byte-identical to what the batch loop always produced.
  */
+/** What {@link readTitlePages} hands to `guessTitle`: the PDF's claims and its first pages. */
+export interface TitlePages {
+  title?: string;
+  author?: string;
+  pages: RawPage[];
+}
+
+/**
+ * The first pages of a PDF and its `Info` title and author, for the quick title of the
+ * import dialog (REV-X02). No scan detection, outline or tag hints: only what the title
+ * needs, so it answers within the dialog's wait.
+ */
+export async function readTitlePages(
+  source: PdfjsStreamSource,
+  options: { pages: number; assets?: PdfjsAssets },
+): Promise<TitlePages> {
+  const isBytes = source instanceof Uint8Array;
+  const task = getDocument({
+    ...(isBytes ? { data: source.slice() } : { url: new URL(source.url), rangeChunkSize: 65_536 }),
+    fontExtraProperties: true,
+    verbosity: 0,
+    ...(options.assets?.standardFontDataUrl
+      ? { standardFontDataUrl: options.assets.standardFontDataUrl }
+      : {}),
+    ...(options.assets?.cMapUrl ? { cMapUrl: options.assets.cMapUrl } : {}),
+    ...(options.assets?.wasmUrl ? { wasmUrl: options.assets.wasmUrl } : {}),
+    ...(options.assets?.cMapPacked !== undefined ? { cMapPacked: options.assets.cMapPacked } : {}),
+  });
+  try {
+    const pdf = await task.promise;
+    // The Info dictionary is read while the first page is parsed.
+    const reading = pdf.getMetadata().catch(() => null);
+    const pages: RawPage[] = [];
+    for (let pageNumber = 1; pageNumber <= Math.min(options.pages, pdf.numPages); pageNumber++) {
+      const { page } = await readPage(pdf, pageNumber);
+      pages.push(stripOrnamentItems(composeAccentItems(page)));
+    }
+    const metadata = await reading;
+    const title = readInfoString(metadata, "Title");
+    const author = readInfoString(metadata, "Author");
+    return { ...(title ? { title } : {}), ...(author ? { author } : {}), pages };
+  } finally {
+    await task.destroy().catch(() => undefined);
+  }
+}
+
 export async function ingestPdfjs(
   bytes: Uint8Array,
   options: PdfjsIngestOptions,

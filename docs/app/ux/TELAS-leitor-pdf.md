@@ -21,11 +21,11 @@ Aceite: 300 páginas de imagem rolam sem estourar memória no Redmi; a alça nã
 ## 2. Seleção e barra de baixo
 Seleção de texto nativa (alças e Copiar do sistema). Com seleção, a barra de baixo (88 dp) sobe com 3 botões de ícone e legenda: **Destacar**, **Nota**, **Dinâmico**. Some quando a seleção termina ou a ação conclui. Seleção dentro de uma página (atravessar página fica para depois).
 - **Destacar**: a barra expande para ~268 dp (a seleção continua visível acima): cabeçalho "Destacar" com ×; 3 estilos (Sublinhado, Meia marca, Marca-texto); 5 cores (`--hl-*`); botão "Aplicar destaque". Sempre pede estilo e cor; prévia do estilo no texto selecionado.
-- **Nota**: diálogo central com o trecho citado (barra âmbar à esquerda), campo de texto da nota, Marcação (3 estilos e 5 cores), Cancelar e "Salvar nota". Toda nota tem destaque mais sublinhado pontilhado.
+- **Nota**: diálogo central com o trecho citado (barra âmbar à esquerda), campo de texto da nota, Marcação (3 estilos e 5 cores), Cancelar e "Salvar nota". Toda nota tem a borda de baixo mais escura na cor da marca e uma bolinha da cor da marca na margem direita, na linha da nota (REV-X02, LACUNAS L-REV-X02-1 e 2).
 - **Ver nota**: tocar no trecho abre o balão abaixo dele (seta para cima) com o texto, "Criada em… · hh:mm", "Editada em…", Editar e Excluir. Editar reabre o diálogo; salva sozinho.
 - **Dinâmico**: abre o leitor dinâmico só com o trecho (ver leitor dinâmico §5).
 - Excluir nota ou destaque: aviso "… excluída" com "Desfazer" (5 s), sem diálogo.
-Aceite: a barra não cobre a seleção; o seletor mostra cor e estilo juntos; o ponteiro pontilhado distingue nota de destaque simples.
+Aceite: a barra não cobre a seleção; o seletor mostra cor e estilo juntos; a borda escura e a bolinha distinguem nota de destaque simples.
 
 **Aceite do protótipo Kotlin (S-A3-K02)**
 - [x] Pressão longa sobre palavra, duas alças ajustáveis e ação Copiar do Android.

@@ -101,6 +101,46 @@ internal fun PdfRenderer.Page.pageTextRectangles(): FloatArray {
 }
 
 /**
+ * The baseline of each row (left, top, right, bottom in points, four numbers each), or NaN
+ * (REV-X02). Android puts the ends of a selection on the baseline of their character
+ * (pdfClient `GetBoundaryAtIndex`), so a selection across the middle of a row tells where
+ * its letters sit, whatever their shapes.
+ */
+@RequiresApi(35)
+internal fun PdfRenderer.Page.rowBaselines(rows: FloatArray): FloatArray {
+    fun point(x: Float, y: Float) =
+        Point(x.roundToInt().coerceIn(0, width - 1), y.roundToInt().coerceIn(0, height - 1))
+    return FloatArray(rows.size / 4) { index ->
+        val left = rows[index * 4]
+        val right = rows[index * 4 + 2]
+        val middle = (rows[index * 4 + 1] + rows[index * 4 + 3]) / 2f
+        val result = try {
+            selectContent(SelectionBoundary(point(left + 1f, middle)), SelectionBoundary(point(right - 1f, middle)))
+        } catch (error: RuntimeException) {
+            null
+        }
+        result?.start?.point?.y?.toFloat() ?: Float.NaN
+    }
+}
+
+/**
+ * The lines "Ver original" underlines for [box], in points, four numbers each: the rows of
+ * the text, each with its bottom a fixed distance below its baseline (REV-X02). Android 8
+ * to 14 have no text: the box itself (A-043).
+ */
+internal fun passageUnderlines(page: PdfRenderer.Page, box: PassageBox): FloatArray {
+    val lines = passageTextLines(page, box)
+    if (Build.VERSION.SDK_INT < 35 || lines.isEmpty()) return PdfMarks.passageLines(box, lines)
+    val rows = PdfMarks.passageRows(box, lines)
+    val baselines = try {
+        page.rowBaselines(rows)
+    } catch (error: RuntimeException) {
+        null
+    }
+    return PdfMarks.passageLines(box, lines, baselines = baselines)
+}
+
+/**
  * The text rectangles around a passage box: the page text first, the selection between the
  * box corners if the page gives none. Android 8 to 14 have no text (A-043).
  */

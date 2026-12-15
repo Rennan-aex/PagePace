@@ -1,3 +1,4 @@
+import { fileTitle } from "./file-title";
 import type { BookRecord, LibraryStorage } from "./storage";
 
 export type CopiedPdf = Pick<BookRecord, "id" | "title" | "pdfPath" | "fileName">;
@@ -17,7 +18,9 @@ export async function registerCopiedPdf(
       return "duplicate";
     }
 
-    await library.save({ ...source, title: source.title || untitled, author: null, pageCount: 0 });
+    // REV-X02: the file name, cleaned, until the dialog, the first pages or the user say more.
+    const title = fileTitle(source.fileName) || source.title || untitled;
+    await library.save({ ...source, title, author: null, pageCount: 0 });
     keep = true;
     return "added";
   } finally {

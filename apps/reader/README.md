@@ -36,6 +36,8 @@ adb shell rm /data/local/tmp/m3-t01-phobos.pdf
 
 Para conferir as linhas que "Ver original" sublinha, sem abrir tela, passe também a caixa do bloco (`origin.bbox`, página de base 0): `-e passage "6,56.69,431.95,555.3,473.75"`. A saída diz `lines=N` e as linhas em pontos.
 
+Para olhar marcas e sublinhado na tela, use `-e show <página>` com `-e file`, `-e marks <json no aparelho>` (lista de `Annotation`) e `-e seconds N`: o leitor fica aberto N segundos para print (`-e passage` também vale). A saída diz `rows=` e `baselines=` de cada linha.
+
 Em build de depuração, `adb logcat -s PdfViewer:I` mostra `openMs`, o tempo entre o toque em "Leitura padrão" e a primeira página nítida.
 
 ## Rolagem com extração ao mesmo tempo (M3-T06)

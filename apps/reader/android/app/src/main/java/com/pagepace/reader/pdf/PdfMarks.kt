@@ -34,6 +34,14 @@ data class PdfMark(
  */
 data class PassageBox(val page: Int, val left: Float, val top: Float, val right: Float, val bottom: Float)
 
+/**
+ * The margin dot of the notes whose first line shares one row of a page (REV-X02): [top]
+ * and [bottom] as shares of the page height, [color] of the first note, top to bottom.
+ */
+data class NoteDot(val page: Int, val top: Float, val bottom: Float, val color: String, val marks: List<PdfMark>) {
+    val middle: Float get() = (top + bottom) / 2f
+}
+
 internal object PdfMarks {
     /** Line spacing over line height when only one full line gives the spacing. */
     const val LINE_SPACING = 1.2f
@@ -44,8 +52,10 @@ internal object PdfMarks {
     const val NOTE_ONLY = "none"
     /** The note dialog's order: the picker's three, then "Só a nota". */
     val NOTE_STYLES = STYLES + NOTE_ONLY
-    /** The note line: 55% of the page ink (REV-X01). */
-    const val NOTE_LINE_ALPHA = 140
+    /** Share of the page width where the note dots sit: the middle of the right margin. */
+    const val NOTE_DOT_X = 0.965f
+    /** What a note's edge keeps of its colour: the same hue, darker (REV-X02, PO). */
+    const val NOTE_EDGE_SHADE = 0.68f
     /** The five `--hl-*` colours, in the picker's order. */
     val COLORS = listOf("yellow", "orange", "green", "blue", "pink")
     const val DEFAULT_STYLE = "half"
@@ -102,6 +112,36 @@ internal object PdfMarks {
      * height, each rectangle grown by [slopX] and [slopY]; in page order, then top to bottom
      * (TELAS-leitor-pdf §3: one balloon row per mark).
      */
+    /**
+     * One dot per row of a page that starts a note (REV-X02): notes whose first line overlaps
+     * share the dot, which opens a list of them. The first line is the top rectangle.
+     */
+    fun noteDots(marks: List<PdfMark>): List<NoteDot> {
+        val dots = mutableListOf<NoteDot>()
+        val notes = marks.filter { it.note && it.shares.isNotEmpty() }
+            .map { mark -> mark to mark.shares.minWith(compareBy({ it.top }, { it.left })) }
+            .sortedWith(compareBy({ it.first.page }, { it.second.top }, { it.second.left }))
+        for ((mark, first) in notes) {
+            val middle = (first.top + first.bottom) / 2f
+            val index = dots.indexOfFirst { dot ->
+                dot.page == mark.page && (middle in dot.top..dot.bottom || dot.middle in first.top..first.bottom)
+            }
+            if (index < 0) dots += NoteDot(mark.page, first.top, first.bottom, mark.color, listOf(mark))
+            else dots[index] = dots[index].copy(marks = dots[index].marks + mark)
+        }
+        // On a row the notes read left to right; the first one gives the colour.
+        return dots.map { dot ->
+            val ordered = dot.marks.sortedBy { mark -> mark.shares.minWith(compareBy({ it.top }, { it.left })).left }
+            dot.copy(color = ordered.first().color, marks = ordered)
+        }
+    }
+
+    /** The darker edge of a note in [color] (ARGB): each channel scaled by [NOTE_EDGE_SHADE]. */
+    fun noteEdge(color: Int): Int {
+        fun channel(shift: Int) = (((color shr shift) and 0xFF) * NOTE_EDGE_SHADE).toInt().coerceIn(0, 255) shl shift
+        return (color and 0xFF000000.toInt()) or channel(16) or channel(8) or channel(0)
+    }
+
     fun marksAt(marks: List<PdfMark>, page: Int, x: Float, y: Float, slopX: Float, slopY: Float): List<PdfMark> =
         marks.filter { mark ->
             mark.page == page && mark.shares.any {
@@ -129,7 +169,23 @@ internal object PdfMarks {
      * so the underline follows every line of the passage. A line counts when its middle is
      * inside the box. Without such lines the box itself is the only line.
      */
-    fun passageLines(box: PassageBox, lines: FloatArray, fallback: Boolean = true): FloatArray {
+    fun passageLines(
+        box: PassageBox,
+        lines: FloatArray,
+        fallback: Boolean = true,
+        baselines: FloatArray? = null,
+    ): FloatArray {
+        val rows = passageRows(box, lines)
+        if (rows.isEmpty()) return if (fallback) floatArrayOf(box.left, box.top, box.right, box.bottom) else FloatArray(0)
+        if (baselines != null && baselines.size == rows.size / 4) onBaselines(rows, baselines)?.let { return it }
+        return guessedBottoms(rows)
+    }
+
+    /**
+     * The text rows inside [box]: rectangles whose middle is inside the box, pieces of one
+     * line (words, runs) joined, top to bottom, cut to the box. Empty without any.
+     */
+    fun passageRows(box: PassageBox, lines: FloatArray): FloatArray {
         val inside = (0 until lines.size / 4).filter { index ->
             val left = lines[index * 4]
             val top = lines[index * 4 + 1]
@@ -139,7 +195,7 @@ internal object PdfMarks {
             right > left && bottom > top && middle >= box.top && middle <= box.bottom &&
                 right > box.left && left < box.right
         }
-        if (inside.isEmpty()) return if (fallback) floatArrayOf(box.left, box.top, box.right, box.bottom) else FloatArray(0)
+        if (inside.isEmpty()) return FloatArray(0)
         // Pieces of one line (words, runs) become one rectangle, top to bottom; a rectangle
         // wider than the box (a line across two columns) is cut to the box.
         val rows = mutableListOf<FloatArray>()
@@ -158,6 +214,82 @@ internal object PdfMarks {
                 row[3] = maxOf(row[3], bottom)
             }
         }
+        return FloatArray(rows.size * 4) { rows[it / 4][it % 4] }
+    }
+
+    /**
+     * The underline of every row at the same distance below its baseline (REV-X02). Android
+     * gives the rows only as boxes that hug the letters, rounded out to whole points, so "g",
+     * "y", commas and the rounding move their bottoms by up to 2 points; the ends of a
+     * selection, though, sit on the baseline of their character. [baselines] holds that y for
+     * each row (NaN when unknown). A straight line through them (least squares, leaving out
+     * rows more than [BASELINE_SLACK] off) undoes the rounding; a row really off the line
+     * keeps its own baseline. The underline is [UNDERLINE_DROP] of the usual row height below.
+     * Null when fewer than half of the rows have a baseline.
+     */
+    fun onBaselines(rows: FloatArray, baselines: FloatArray): FloatArray? {
+        val count = rows.size / 4
+        val known = (0 until count).filter { index ->
+            val y = baselines[index]
+            !y.isNaN() && y >= rows[index * 4 + 1] - 1f && y <= rows[index * 4 + 3] + 1f
+        }
+        if (known.isEmpty() || known.size * 2 < count) return null
+        val fitted = fitBaselines(known, known.map { baselines[it] }, count)
+        val heights = (0 until count).map { rows[it * 4 + 3] - rows[it * 4 + 1] }.sorted()
+        val drop = heights[heights.size / 2] * UNDERLINE_DROP
+        return FloatArray(count * 4) { index ->
+            val row = index / 4
+            val bottom = if (fitted[row].isNaN()) rows[row * 4 + 3] else fitted[row] + drop
+            when (index % 4) {
+                1 -> minOf(rows[row * 4 + 1], bottom - heights[heights.size / 2])
+                3 -> bottom
+                else -> rows[index]
+            }
+        }
+    }
+
+    /**
+     * Baselines for rows 0 until [count] from the [values] measured at rows [at]: a least
+     * squares line, refitted without the rows more than [BASELINE_SLACK] away from it. A
+     * measured row that stays off the line keeps its value; a row without one takes the line.
+     */
+    fun fitBaselines(at: List<Int>, values: List<Float>, count: Int): FloatArray {
+        if (at.size < 2) {
+            // One measured row gives no line spacing: the others stay unknown (NaN).
+            return FloatArray(count) { if (at.firstOrNull() == it) values[0] else Float.NaN }
+        }
+        var keep = at.indices.toList()
+        var slope = 0.0
+        var offset = 0.0
+        repeat(3) {
+            val mx = keep.sumOf { at[it].toDouble() } / keep.size
+            val my = keep.sumOf { values[it].toDouble() } / keep.size
+            val spread = keep.sumOf { (at[it] - mx) * (at[it] - mx) }
+            slope = if (spread > 0.0) keep.sumOf { (at[it] - mx) * (values[it] - my) } / spread else 0.0
+            offset = my - slope * mx
+            val next = at.indices.filter { kotlin.math.abs(offset + slope * at[it] - values[it]) <= BASELINE_SLACK }
+            if (next == keep || next.size < 2) return@repeat
+            keep = next
+        }
+        val line = FloatArray(count) { (offset + slope * it).toFloat() }
+        at.forEachIndexed { index, row ->
+            if (kotlin.math.abs(line[row] - values[index]) > BASELINE_SLACK) line[row] = values[index]
+        }
+        return line
+    }
+
+    /** Distance a baseline may be from the line through the others and still be rounding. */
+    const val BASELINE_SLACK = 1f
+
+    /** The underline's bottom below the baseline, as a share of the usual row height. */
+    const val UNDERLINE_DROP = 0.25f
+
+    /**
+     * Bottoms without baselines (Android 15 with a selection that gives no ends): the rows
+     * as Android gives them, with the M3-T05 and REV-X01 corrections.
+     */
+    private fun guessedBottoms(found: FloatArray): FloatArray {
+        val rows = (0 until found.size / 4).map { found.copyOfRange(it * 4, it * 4 + 4) }
         // A line without descenders ("De onde vem o mundo?") has a shorter rectangle, so its
         // underline sat higher than the others (REV-X01): every line is at least as tall as
         // the usual line of the passage.

@@ -63,6 +63,7 @@ class PdfViewerTest : Instrumentation() {
 
     private fun run(): String {
         folder.mkdirs()
+        arguments.getString("show")?.let { page -> return show(page.toInt()) }
         arguments.getString("passage")?.let { values ->
             return passageProbe(File(folder, requireNotNull(arguments.getString("file"))), values)
         }
@@ -74,7 +75,7 @@ class PdfViewerTest : Instrumentation() {
             if (named == null) writeFixture(fixture, PAGES)
             damaged.writeText("%PDF-1.7\nnot really a PDF")
             // Bring the app to the front so the system allows the viewer to start.
-            shell("am start -W -n ${targetContext.packageName}/.MainActivity")
+            shell("am start -W -n ${targetContext.packageName}/com.pagepace.reader.MainActivity")
             val path = "${PdfFiles.DIRECTORY}/${named ?: fixture.name}"
             val report = mutableListOf("sdk=${Build.VERSION.SDK_INT}")
             report += if (arguments.getString("scroll") == "true") longScroll(path) else gestures(path, named == null)
@@ -659,11 +660,31 @@ class PdfViewerTest : Instrumentation() {
             PdfRenderer(descriptor).use { pdf ->
                 pdf.openPage(box.page).use { page ->
                     val lines = passageTextLines(page, box)
-                    val chosen = PdfMarks.passageLines(box, lines)
-                    return "PASS lines=${chosen.size / 4} chosen=${chosen.toList()}"
+                    val chosen = passageUnderlines(page, box)
+                    val rows = PdfMarks.passageRows(box, lines)
+                    val baselines = if (Build.VERSION.SDK_INT >= 35) page.rowBaselines(rows).toList() else emptyList()
+                    return "PASS lines=${chosen.size / 4} chosen=${chosen.toList()} rows=${rows.toList()} " +
+                        "baselines=$baselines"
                 }
             }
         }
+    }
+
+    /**
+     * Visual check (REV-X02): opens `file` at [page] with the marks of the JSON file named by
+     * `marks` (a path the viewer can read, such as /data/local/tmp) and keeps it on the screen
+     * for `seconds` (20 by default), for a screenshot. Optional `passage` as in the probe.
+     */
+    private fun show(page: Int): String {
+        val name = requireNotNull(arguments.getString("file"))
+        val marks = arguments.getString("marks")?.let { File(it).readText() }
+        val passage = arguments.getString("passage")?.split(",")?.map { it.trim().toFloat() }?.toFloatArray()
+        shell("am start -W -n ${targetContext.packageName}/com.pagepace.reader.MainActivity")
+        val activity = launch("${PdfFiles.DIRECTORY}/$name", annotations = marks, start = page to 0f, passage = passage)
+        await { activity.pages.visiblePagesSharp }
+        SystemClock.sleep((arguments.getString("seconds")?.toLong() ?: 20L) * 1000L)
+        activity.finish()
+        return "PASS shown page=$page"
     }
 
     private fun lifecycle(path: String): String {

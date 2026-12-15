@@ -16,6 +16,7 @@ import { libraryDocumentIcon, libraryTopography } from "./artwork";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
 import { languageName, megabytes, shortDate } from "./details-format";
+import { within } from "./quick-title";
 import type { ReadingFlow } from "./reading-flow";
 import type { BookRecord, CatalogBook, LibraryStorage, Tag } from "./storage";
 
@@ -217,9 +218,9 @@ export function mountCatalog(
     if (restoreFocus) searchButton.focus({ preventScroll: true });
   }
 
-  function addCard(record: BookRecord, extract = false) {
+  function addCard(record: BookRecord, extract = false, after?: Promise<unknown>) {
     if (cards.has(record.id)) return;
-    const view = makeBook(record, extract);
+    const view = makeBook(record, extract, after);
     const card = node("article", undefined, "book-card");
     const cover = node("div", undefined, "book-cover");
     const tag = node("span", undefined, "cover-tag");
@@ -560,8 +561,13 @@ export function mountCatalog(
     if ((await closed) !== "saved" && created) await refresh();
   }
 
-  async function editBook(id: string, mode: "rename" | "import" = "rename") {
-    await cards.get(id)?.view.settled();
+  async function editBook(
+    id: string,
+    mode: "rename" | "import" = "rename",
+    suggestion?: Promise<{ title?: string; author?: string }>,
+  ) {
+    // REV-X02: the import dialog opens at once, while the book is still being read.
+    if (mode === "rename") await cards.get(id)?.view.settled();
     const book = (await library.list()).find((entry) => entry.id === id);
     if (!book) return;
     const { dialog, body, heading } = modal(text("title.heading"));
@@ -593,6 +599,16 @@ export function mountCatalog(
     // Opening on the heading keeps the keyboard closed, so the whole dialog stays visible.
     heading.tabIndex = -1;
     heading.focus();
+    if (suggestion) {
+      // The first pages have 100 ms to name the book; a field the user touched stays theirs.
+      const shown = { title: titleField.input.value, author: author.input.value };
+      void within(suggestion).then((found) => {
+        if (!dialog.open) return;
+        if (found.title && titleField.input.value === shown.title)
+          titleField.input.value = found.title;
+        if (found.author && author.input.value === shown.author) author.input.value = found.author;
+      });
+    }
     if ((await closed) !== "saved" && mode === "import") await removeBook(id);
   }
 
@@ -759,7 +775,8 @@ export function mountCatalog(
   return {
     addCard,
     refresh,
-    editImported: (id: string) => editBook(id, "import"),
+    editImported: (id: string, suggestion?: Promise<{ title?: string; author?: string }>) =>
+      editBook(id, "import", suggestion),
     manageTags,
     tagCount: () => tags.length,
     feedback,
