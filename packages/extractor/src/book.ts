@@ -7,6 +7,7 @@ import {
   brokenFontText,
   documentHasLigatureSwap,
   repairLigatureSwaps,
+  repairRunGreekLookalikes,
   repairRunLigatureSwaps,
 } from "./brokenfont";
 import { type CaptionDecision, detectCaptions, UNCERTAIN_CAPTION_FLAG } from "./captions";
@@ -915,7 +916,10 @@ export function* buildBlockChunks(analysis: BookAnalysis): Generator<BlockChunk>
     // REV-T10 (ADR-129): in a swapped document the runs get fi/fl back; the
     // id and the flags above keep reading the text as the PDF wrote it.
     const plainRuns = paragraphRuns(paragraph.lines, { styles: !fromOcr || styleFromImage });
-    const runs = ligatureSwap ? repairRunLigatureSwaps(plainRuns) : plainRuns;
+    // REV-X01: Greek look-alikes of "f" inside Latin words read "f" in any document.
+    const runs = repairRunGreekLookalikes(
+      ligatureSwap ? repairRunLigatureSwaps(plainRuns) : plainRuns,
+    );
     chunk.blocks.push({
       id: blockId(paragraph.pageFrom, ordinal, text),
       kind: resolved.kind,
