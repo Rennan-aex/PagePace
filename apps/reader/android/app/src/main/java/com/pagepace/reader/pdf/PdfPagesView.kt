@@ -931,6 +931,8 @@ internal class PdfPagesView(
                     markPaint.alpha = HALF_ALPHA
                     canvas.drawRect(markBounds.left, markBounds.centerY(), markBounds.right, markBounds.bottom, markPaint)
                 }
+                // Only the note line below marks the text.
+                PdfMarks.NOTE_ONLY -> Unit
                 else -> canvas.drawRect(markBounds.left, markBounds.bottom - line, markBounds.right, markBounds.bottom, markPaint)
             }
             if (note) {
@@ -1030,7 +1032,7 @@ internal class PdfPagesView(
         const val UNDERLINE_MAX_MS = 1500L
         const val HALF_ALPHA = 204
         /** The note line (REV-X01): 55% of the page ink, 1.2 dp thick, 4 dp dashes 3 dp apart, 1.5 dp below. */
-        const val NOTE_ALPHA = 140
+        const val NOTE_ALPHA = PdfMarks.NOTE_LINE_ALPHA
         const val NOTE_STROKE_DP = 1.2f
         const val NOTE_DASH_DP = 4f
         const val NOTE_GAP_DP = 3f

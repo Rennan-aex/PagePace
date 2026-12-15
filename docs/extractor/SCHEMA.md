@@ -1,6 +1,6 @@
-# Esquema (contrato) v1.4.0
+# Esquema (contrato) v1.5.0
 
-> **Status:** **`1.4.0`** — fechado em `1.0.0` pela E1-T01 (2026-10-05), ampliado pela E1-T03 (`source.ocrTextLayer`, 2026-10-05), pela E4-T04 (`source.title`/`author`/`lang`, 2026-10-15) e pela M3-T03 do app (`Annotation`, 2026-12-12) e pela REV-T02 (`Block.role` e `set_role`, 2026-12-13, ver changelog). A fonte de verdade em código é `packages/schema` (tipos TypeScript + validadores de runtime com `zod` — `parseRawDocument`, `parseBook`, `parseOverlay`, `parseAnchor`); este documento explica a intenção. Qualquer mudança segue as regras de versionamento abaixo.
+> **Status:** **`1.5.0`** — fechado em `1.0.0` pela E1-T01 (2026-10-05), ampliado pela E1-T03 (`source.ocrTextLayer`, 2026-10-05), pela E4-T04 (`source.title`/`author`/`lang`, 2026-10-15) e pela M3-T03 do app (`Annotation`, 2026-12-12) pela REV-T02 (`Block.role` e `set_role`, 2026-12-13) e pela REV-X01 (estilo `none` da nota, 2026-12-15, ver changelog). A fonte de verdade em código é `packages/schema` (tipos TypeScript + validadores de runtime com `zod` — `parseRawDocument`, `parseBook`, `parseOverlay`, `parseAnchor`); este documento explica a intenção. Qualquer mudança segue as regras de versionamento abaixo.
 
 ## Versionamento
 `MAJOR.MINOR.PATCH` em `SCHEMA_VERSION`.
@@ -150,9 +150,9 @@ interface Annotation {
   page: number;                            // base 0
   rects: { left: number; top: number; right: number; bottom: number }[]; // frações 0..1 da página, topo-esquerdo
   quote: string;                           // texto selecionado
-  style: "underline" | "half" | "marker";
+  style: "underline" | "half" | "marker" | "none"; // none (1.5.0): só a linha da nota, exige note
   color: "yellow" | "orange" | "green" | "blue" | "pink";   // --hl-*
-  note?: string;                           // presente = nota (destaque + sublinhado pontilhado)
+  note?: string;                           // presente = nota (destaque + linha pontilhada)
   anchor?: Anchor;                         // posição no texto extraído, quando conhecida
   createdAt: string; updatedAt: string;    // ISO-8601 com fuso, edição ≥ criação
 }
@@ -167,4 +167,5 @@ Guardada pelo app (SQLite, A-031); `parseAnnotation` valida. A seleção é de u
 - `1.1.0` (2026-10-05, E1-T03): **MINOR** — campo opcional `source.ocrTextLayer?: boolean` no `RawDocument`, marcado quando a maioria dos caracteres vem de uma camada de OCR invisível (`Tr 3`, ADR-019/ADR-029); é ele que o construtor do `Book` transforma em `extraction.warnings: ["ocr-text-layer"]`, confiança reduzida e runs sem negrito/itálico. Sem migração (nada foi removido); como `schemaVersion` é literal, JSON gravado como `1.0.0` deixa de validar — hoje não existe nenhum artefato gravado. Detector A (ADR-018) não acrescenta campo: PDF sem camada de texto não gera `RawDocument` (`ScannedPdfError`).
 - `1.2.0` (2026-10-15, E4-T04): **MINOR** — três campos opcionais em `RawDocument.source`: `title?`, `author?` e `lang?`, a cópia cruza do que o próprio PDF declara (`Info.Title`, `Info.Author` e o `/Lang` do catálogo, lidos pelo PDF.js na ingestão). São alegação do produtor, não verdade: o extrator saneia antes de virar `Book.metadata` (ADR-057). Sem migração; os campos são ausentes quando o PDF não os declara (mesmo padrão do `producer`).
 - `1.3.0` (2026-12-12, M3-T03 do app): **MINOR** — tipo novo `Annotation` (§5) com `parseAnnotation`/`safeParseAnnotation`, `HIGHLIGHT_STYLES` e `HIGHLIGHT_COLORS`. `schemaVersion` deixa de ser literal: aceita a versão atual e toda 1.x anterior (ADR-117), então `Book`, `RawDocument` e `Overlay` 1.0–1.2 já gravados continuam válidos. Sem migração.
+- `1.5.0` (2026-12-15, REV-X01): **MINOR** — `HIGHLIGHT_STYLES` ganha `none`: nota mostrada só pela linha pontilhada, sem cor no texto (pedido do PO). `none` sem `note` é inválido (nada seria desenhado). Anotações 1.3–1.4 seguem válidas; sem migração (ADR-134).
 - `1.4.0` (2026-12-13, REV-T02): **MINOR** — campo opcional `Block.role` (`BLOCK_ROLES`: `credits`, `toc`, `index`, `figure_list`, `promo`, `paratext`) e op de overlay `set_role` (`role` ou `null`), com `isOutOfDynamic` (ADR-122). Bloco com `role` fica fora do Dinâmico sem perder o texto. Documentos 1.0–1.3 seguem válidos (ADR-117): sem `role`, todo bloco é texto do livro. Sem migração. A chave do cache do extrator muda com a versão (reextrai uma vez).

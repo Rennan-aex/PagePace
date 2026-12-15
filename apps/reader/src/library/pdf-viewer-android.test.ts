@@ -54,6 +54,7 @@ describe("viewerOptions", () => {
         underline: "[hl.style.underline]",
         half: "[hl.style.half]",
         marker: "[hl.style.marker]",
+        none: "[hl.style.none]",
         apply: "[hl.apply]",
         marking: "[hl.marking]",
         newNote: "[note.new]",
@@ -162,6 +163,12 @@ describe("parseViewerAnnotation and annotationFromViewer", () => {
     expect(note.rects).toEqual([{ left: 0, top: 0.2, right: 1, bottom: 0.25 }]);
   });
 
+  it("keeps a note shown only by its line (schema 1.5.0)", () => {
+    const parsed = parseViewerAnnotation({ ...event, style: "none", note: "Line only." });
+    if (!parsed) throw new Error("expected an annotation");
+    expect(annotationFromViewer(parsed, new Date("2026-12-15T10:00:00Z")).style).toBe("none");
+  });
+
   it("drops malformed events", () => {
     for (const bad of [
       { ...event, id: "" },
@@ -169,6 +176,7 @@ describe("parseViewerAnnotation and annotationFromViewer", () => {
       { ...event, style: "strike" },
       { ...event, color: "#ffd84d" }, // design-allow: colour conversion fixture
       { ...event, note: "  " },
+      { ...event, style: "none" }, // the note-only style needs a note
       { ...event, rects: [] },
       null,
     ]) {
@@ -345,6 +353,7 @@ describe("events of the passage balloon and the ⋮ menu", () => {
       { ...edit, style: "strike" },
       { ...edit, color: "red" },
       { ...edit, note: "   " },
+      { ...edit, style: "none", note: null },
       null,
     ]) {
       expect(parseViewerEdit(bad)).toBeUndefined();

@@ -222,6 +222,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `hl.style.underline` | Sublinhado | Underline |
 | `hl.style.half` | Meia marca | Half mark |
 | `hl.style.marker` | Marca-texto | Marker |
+| `hl.style.none` | Só a nota | Note only |
 | `hl.apply` | Aplicar destaque | Apply highlight |
 | `hl.color` | Cor de destaque | Highlight color |
 | `hl.marking` | Marcação | Marking |

@@ -6,6 +6,7 @@ import {
   validBook,
   validBookOcrTextLayer,
   validBookWithRole,
+  validLineNote,
   validNote,
   validOverlay,
   validRawDocument,
@@ -43,15 +44,15 @@ describe("@pagepace/schema", () => {
     expect(PACKAGE_NAME).toBe("@pagepace/schema");
   });
 
-  it("publishes schema version 1.4.0", () => {
-    expect(SCHEMA_VERSION).toBe("1.4.0");
+  it("publishes schema version 1.5.0", () => {
+    expect(SCHEMA_VERSION).toBe("1.5.0");
   });
 
   it("still reads documents of earlier 1.x versions (ADR-117)", () => {
-    for (const version of ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.3.4", "1.4.0"]) {
+    for (const version of ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.3.4", "1.4.0", "1.5.0"]) {
       expect(isReadableSchemaVersion(version)).toBe(true);
     }
-    for (const version of ["0.1.0", "1.5.0", "2.0.0", "1.4", "1.4.0-draft", ""]) {
+    for (const version of ["0.1.0", "1.6.0", "2.0.0", "1.4", "1.4.0-draft", ""]) {
       expect(isReadableSchemaVersion(version)).toBe(false);
     }
     expect(parseBook({ ...validBook, schemaVersion: "1.2.0" }).schemaVersion).toBe("1.2.0");
@@ -125,6 +126,10 @@ describe("valid fixtures round-trip", () => {
     const note = parseAnnotation(validNote);
     expect(note.note).toBe("Come back to this after chapter 3.");
     expect(note.anchor).toEqual(validAnchor);
+  });
+
+  it("parses a note with no colour on the text (1.5.0)", () => {
+    expect(parseAnnotation(validLineNote).style).toBe("none");
   });
 });
 

@@ -50,6 +50,14 @@ class PdfMarksTest {
     }
 
     @Test
+    fun keepsTheNoteOnlyStyleOnlyOnNotes() {
+        val rect = floatArrayOf(0.1f, 0.2f, 0.5f, 0.25f)
+        assertEquals("none", PdfMarks.mark("n2", 0, rect, "none", "blue", true, "Line only.")?.style)
+        assertNull(PdfMarks.mark("h2", 0, rect, "none", "blue", false))
+        assertEquals(listOf("underline", "half", "marker", "none"), PdfMarks.NOTE_STYLES)
+    }
+
+    @Test
     fun findsEveryMarkUnderATapFromTopToBottom() {
         val low = PdfMark("low", 1, listOf(Share(0.1f, 0.5f, 0.9f, 0.55f)), "half", "yellow", false)
         val high = PdfMark("high", 1, listOf(Share(0.2f, 0.4f, 0.6f, 0.45f), Share(0.1f, 0.45f, 0.5f, 0.52f)), "marker", "blue", true)

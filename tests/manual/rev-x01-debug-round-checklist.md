@@ -15,6 +15,8 @@ No Redmi (Android 15). Livros importados antes desta versão guardam o texto ant
 ## Nota
 - [ ] Crie uma nota na leitura padrão: a linha embaixo do trecho é cinza, fina, com tracinhos, e não encosta no destaque.
 - [ ] Na aba Notas, a citação da nota nova aparece como um texto corrido, sem quebras de linha no meio.
+- [ ] No diálogo da nota, escolha "Só a nota" e salve: o texto fica sem cor, só com a linha pontilhada embaixo. A nota aparece na aba Notas.
+- [ ] Depois disso, toque em Destacar num outro trecho: o seletor mostra só três estilos e abre em Meia marca.
 
 ## Leitura padrão
 - [ ] Se a leitura padrão de um livro não abrir, aparece o aviso "Não foi possível abrir a leitura padrão" e o livro continua abrindo na leitura dinâmica (difícil de provocar; anote se acontecer).

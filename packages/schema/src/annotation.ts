@@ -3,8 +3,11 @@ import type { Anchor } from "./book";
 import { anchorSchema } from "./book";
 import { pageIndexSchema, sha256Schema } from "./common";
 
-/** The three marking styles of the highlight picker (TELAS-leitor-pdf §2). */
-export const HIGHLIGHT_STYLES = ["underline", "half", "marker"] as const;
+/**
+ * The marking styles: the three of the highlight picker (TELAS-leitor-pdf §2) and, since
+ * 1.5.0, `none` for a note shown only by its dotted line (no colour on the text).
+ */
+export const HIGHLIGHT_STYLES = ["underline", "half", "marker", "none"] as const;
 /** The five `--hl-*` colours of tokens.css. */
 export const HIGHLIGHT_COLORS = ["yellow", "orange", "green", "blue", "pink"] as const;
 
@@ -74,4 +77,8 @@ export const annotationSchema: z.ZodType<Annotation> = z
   .refine((annotation) => Date.parse(annotation.updatedAt) >= Date.parse(annotation.createdAt), {
     message: "updatedAt must not be before createdAt",
     path: ["updatedAt"],
+  })
+  .refine((annotation) => annotation.style !== "none" || annotation.note !== undefined, {
+    message: "style none needs a note: without one nothing is drawn",
+    path: ["style"],
   });

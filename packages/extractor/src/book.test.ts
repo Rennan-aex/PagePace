@@ -74,7 +74,7 @@ describe("buildBook", () => {
   it("produces a Book that validates against the schema", () => {
     const book = buildBook(doc([twoParagraphs]));
     expect(() => parseBook(book)).not.toThrow();
-    expect(book.schemaVersion).toBe("1.4.0");
+    expect(book.schemaVersion).toBe("1.5.0");
     expect(book.id).toBe("a".repeat(64));
     expect(book.source).toEqual({ fileName: "book.pdf", pageCount: 1 });
     expect(book.metadata).toEqual({ language: "unknown" });
