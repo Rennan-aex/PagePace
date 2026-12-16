@@ -6,12 +6,16 @@ import type { ExtractionFailure } from "./extraction-protocol";
 import { documentVisibility, runWhileVisible } from "./foreground-work";
 import {
   buildOcrPrivateBook,
+  cancelOcr,
   OcrFailedError,
+  OcrStoppedError,
   ocrStatus,
   startOcr,
   waitForOcr,
+  watchOcr,
 } from "./ocr-android";
 import { type OcrStatus, ocrFinished } from "./ocr-book";
+import { nextOcrProgress, type OcrProgress, ocrMenuAction } from "./ocr-state";
 import type { ReadingFlow } from "./reading-flow";
 import type { BookRecord, LibraryStorage } from "./storage";
 
@@ -39,6 +43,11 @@ export function mountBooks(
     let work: Promise<void> | undefined;
     let loaded = false;
     let failed = false;
+    // M4-T03: where the book's OCR stands, the wait to abort on Parar, and Continuar's flag.
+    let ocr: OcrProgress | null = null;
+    let stopRequest: AbortController | null = null;
+    let resumeNext = false;
+    let stopWatching: (() => void) | null = null;
     const details = document.createElement("details");
     const summary = document.createElement("summary");
     const status = node("p", undefined, "book-progress-label");
@@ -51,6 +60,8 @@ export function mountBooks(
     progress.hidden = true;
     retry.textContent = text("common.retry");
     retry.hidden = true;
+    const resume = button(text("ocr.resume"), () => resumeOcr());
+    resume.hidden = true;
     const cardBody = node("div", undefined, "book-body");
     // The original PDF opens even before or without extracted text (M3-T01, LACUNAS 2026-12-12).
     const standard = button(
@@ -71,7 +82,7 @@ export function mountBooks(
     );
     content.append(standard);
     details.append(summary, content);
-    cardBody.append(details, retry);
+    cardBody.append(details, retry, resume);
 
     function showChapters(book: Book) {
       const { toc } = book;
@@ -134,6 +145,7 @@ export function mountBooks(
     }
 
     function showOcrProgress(ready: number, total: number) {
+      ocr = { phase: "running", ready, total };
       if (total <= 0) {
         status.textContent = text("import.extracting");
         return;
@@ -154,15 +166,28 @@ export function mountBooks(
     async function recognize(known: OcrStatus | null) {
       let current = known;
       if (!current || !ocrFinished(current)) {
-        current = await startOcr(record, {
-          progress: text("card.processing"),
-          channel: text("pdf.ocr.title"),
-        });
+        // A book the user stopped waits for Continuar, even when the library opens (M4-T03).
+        if (current?.cancelled && !resumeNext) {
+          throw new OcrStoppedError("cancelled", current.ready, current.total);
+        }
+        const resuming = resumeNext;
+        resumeNext = false;
+        current = await startOcr(
+          record,
+          { progress: text("card.processing"), channel: text("pdf.ocr.title") },
+          resuming,
+        );
         showOcrProgress(current.ready, current.total);
-        // Reads the status again once listening, so an end that came meanwhile is not lost.
-        current = await waitForOcr(record.id, showOcrProgress);
+        stopRequest = new AbortController();
+        try {
+          // Reads the status again once listening, so an end that came meanwhile is not lost.
+          current = await waitForOcr(record.id, showOcrProgress, stopRequest.signal);
+        } finally {
+          stopRequest = null;
+        }
       }
       const finished = current;
+      ocr = { phase: "finished", ready: finished.total, total: finished.total };
       status.textContent = text("import.organizing");
       progress.removeAttribute("value");
       return runWhileVisible(
@@ -173,6 +198,57 @@ export function mountBooks(
           progress.hidden = true;
         },
       );
+    }
+
+    /** "Processamento parado · página x de y" with Continuar, counting the saved pages. */
+    function showStopped(stopped: OcrProgress) {
+      ocr = stopped;
+      if (stopped.total > 0) {
+        progress.max = stopped.total;
+        progress.value = stopped.ready;
+        progress.hidden = false;
+      }
+      status.textContent = text("card.ocrStopped")
+        .replace("{x}", String(stopped.ready))
+        .replace("{y}", String(Math.max(stopped.total, stopped.ready)));
+      resume.hidden = false;
+      // Keeps the count right (the page in hand is dropped) and follows a Continuar given in
+      // the reader, which starts the service from its own process.
+      stopWatching ??= watchOcr(record.id, (event) => {
+        if (!ocr || busy) return;
+        const next = nextOcrProgress(ocr, event);
+        if (event.type === "progress") {
+          void ocrStatus(record.id)
+            .then((known) => {
+              if (!known.cancelled && known.active && !busy) continueOcr(false);
+            })
+            .catch(() => undefined);
+        }
+        if (next.phase === "stopped" || next.phase === "paused") showStopped(next);
+      });
+    }
+
+    function continueOcr(resuming: boolean) {
+      if (busy) return;
+      stopWatching?.();
+      stopWatching = null;
+      resume.hidden = true;
+      failed = false;
+      resumeNext = resuming;
+      work = load();
+    }
+
+    /** Continuar on the card or in the book menu: lifts the stop and resumes from the saved pages. */
+    function resumeOcr() {
+      continueOcr(true);
+    }
+
+    /** Parar in the book menu: the service drops the page in hand and keeps the saved ones. */
+    async function stopOcr() {
+      const request = stopRequest;
+      if (!request) return;
+      const known = await cancelOcr(record.id);
+      request.abort(new OcrStoppedError("cancelled", known.ready, known.total));
     }
 
     async function extract() {
@@ -238,6 +314,14 @@ export function mountBooks(
         status.textContent = "";
         showChapters(book);
       } catch (error) {
+        if (error instanceof OcrStoppedError) {
+          showStopped({
+            phase: error.reason === "cancelled" ? "stopped" : "paused",
+            ready: error.ready,
+            total: error.total,
+          });
+          return;
+        }
         showFailure(
           error instanceof PdfExtractionError
             ? error.reason
@@ -247,7 +331,7 @@ export function mountBooks(
         );
       } finally {
         busy = false;
-        progress.hidden = true;
+        progress.hidden = resume.hidden;
         changed();
       }
     }
@@ -285,6 +369,15 @@ export function mountBooks(
       cardBody,
       details,
       settled: () => work ?? Promise.resolve(),
+      /** The book menu's OCR line (M4-T03): Parar while pages are recognised, Continuar after. */
+      ocrAction(): { label: string; run: () => void } | null {
+        const action = ocrMenuAction(ocr);
+        if (action === "stop" && stopRequest) {
+          return { label: text("menu.ocrStop"), run: () => void stopOcr().catch(() => undefined) };
+        }
+        if (action === "resume" && !busy) return { label: text("menu.ocrResume"), run: resumeOcr };
+        return null;
+      },
       update(name: string, meta: string, readingLabel: string, percent: number) {
         title.textContent = name;
         metadata.textContent = meta;

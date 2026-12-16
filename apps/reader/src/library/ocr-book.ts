@@ -19,6 +19,8 @@ export interface OcrStatus {
   ready: number;
   /** The service holds the book now (recognising it or waiting for its turn). */
   active: boolean;
+  /** The user stopped the book's OCR (M4-T03); it waits for Continuar, keeping its pages. */
+  cancelled: boolean;
   /** Engine and version, recorded as `ingest.adapterVersion`. */
   engine: string;
 }

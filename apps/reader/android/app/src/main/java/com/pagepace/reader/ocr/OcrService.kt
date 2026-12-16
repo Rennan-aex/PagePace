@@ -56,8 +56,19 @@ class OcrService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         channelName = intent?.getStringExtra(EXTRA_CHANNEL) ?: channelName
         val requested = intent?.getStringArrayExtra(EXTRA_BOOKS).orEmpty().mapNotNull { job(it) }
-        startForeground(NOTIFICATION_ID, notification(requested.firstOrNull()?.title ?: "", ""),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        try {
+            startForeground(NOTIFICATION_ID, notification(requested.firstOrNull()?.title ?: "", ""),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } catch (error: RuntimeException) {
+            // Android refuses after the daily `dataSync` time (onTimeout) until the app is opened
+            // again: the books stay paused and the next opening of the library resumes them.
+            for (job in requested) {
+                val total = total(job)
+                emit(EVENT_PAUSED, job.bookId, OcrPages.readyCount(job.dir, total), total)
+            }
+            synchronized(lock) { if (worker == null) stopSelf(startId) }
+            return START_NOT_STICKY
+        }
         synchronized(lock) {
             lastStartId = startId
             stopping = false
