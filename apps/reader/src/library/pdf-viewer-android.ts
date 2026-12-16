@@ -47,6 +47,12 @@ export interface PdfViewerOptions {
     edited: string;
     highlighted: string;
     autosaved: string;
+    ocrTitle: string;
+    ocrBody: string;
+    ocrStopped: string;
+    ocrStoppedBody: string;
+    ocrStop: string;
+    ocrResume: string;
   };
   /** BCP 47 tag of the app language, for the dates of the passage balloon. */
   locale: string;
@@ -283,6 +289,12 @@ export function viewerOptions(
       edited: text("note.edited"),
       highlighted: text("hl.on"),
       autosaved: text("note.autosaved"),
+      ocrTitle: text("pdf.ocr.title"),
+      ocrBody: text("pdf.ocr.body"),
+      ocrStopped: text("pdf.ocr.stopped"),
+      ocrStoppedBody: text("pdf.ocr.stoppedBody"),
+      ocrStop: text("ocr.stop"),
+      ocrResume: text("ocr.resume"),
     },
     locale: opening.locale ?? "pt-BR",
     ...(opening.start ? { start: opening.start } : {}),

@@ -63,6 +63,22 @@ internal object OcrPages {
         }
     }
 
+    /** An unfinished OCR: pages saved, pages of the PDF and whether the user stopped it. */
+    data class Progress(val ready: Int, val total: Int, val stopped: Boolean)
+
+    /**
+     * The OCR still to do for the reader's strip (M4-T03), or null: no OCR was started (a PDF
+     * with text), the service has not opened the PDF yet, or every page is saved.
+     */
+    fun progress(dir: File): Progress? {
+        if (!File(dir, JOB_FILE).isFile) return null
+        val total = metaTotal(dir)
+        if (total <= 0) return null
+        val ready = readyCount(dir, total)
+        if (ready >= total) return null
+        return Progress(ready, total, isCancelled(dir))
+    }
+
     /** Whether the user stopped this book's OCR (from the library or the reader); a file, so every process of the app sees it. */
     fun isCancelled(dir: File): Boolean = File(dir, CANCEL_FILE).isFile
 

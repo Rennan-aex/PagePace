@@ -67,6 +67,9 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
     internal lateinit var bar: LinearLayout
         private set
     private lateinit var statusStrip: View
+    /** Progress of the batch OCR at the foot, with Parar and Continuar (M4-T03). */
+    internal lateinit var ocrStrip: PdfOcrStrip
+        private set
     internal lateinit var pageField: EditText
         private set
     internal lateinit var pageTotal: TextView
@@ -256,6 +259,14 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             isClickable = true
         }
         statusStrip = View(this).apply { setBackgroundColor(palette.bg) }
+        ocrStrip = PdfOcrStrip(
+            this, bookId,
+            PdfOcrStrip.Labels(
+                label("ocrTitle"), label("ocrBody"), label("ocrStopped"), label("ocrStoppedBody"),
+                label("ocrStop"), label("ocrResume"),
+            ),
+            PdfOcrStrip.Colors(palette.card, palette.ink, palette.ink2, palette.line, marking.amber),
+        )
         balloon = FrameLayout(this).apply {
             visibility = View.GONE
             // A tap outside the balloon closes it.
@@ -270,6 +281,10 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER,
             ))
             addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(BAR_HEIGHT)))
+            // Under the selection bar and the picker, which cover it while they are up.
+            addView(ocrStrip, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM,
+            ))
             addView(selectionBar, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(SELECTION_BAR_HEIGHT), Gravity.BOTTOM,
             ))
@@ -300,6 +315,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             }
             pages.setTopPadding((system.top + dp(BAR_HEIGHT)).toFloat())
             bottomInset = system.bottom
+            ocrStrip.setPadding(system.left + dp(16), dp(12), system.right + dp(16), system.bottom + dp(12))
             selectionBar.layoutParams = (selectionBar.layoutParams as FrameLayout.LayoutParams).apply {
                 height = dp(SELECTION_BAR_HEIGHT) + system.bottom
             }
@@ -342,9 +358,15 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         if (deletedIds.isNotEmpty()) state.putStringArrayList(STATE_DELETED, ArrayList(deletedIds))
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::ocrStrip.isInitialized) ocrStrip.start()
+    }
+
     // The app keeps where the standard reading stopped (A-029).
     override fun onPause() {
         super.onPause()
+        if (::ocrStrip.isInitialized) ocrStrip.stop()
         sendPosition()
     }
 
@@ -417,6 +439,12 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         barShown = show
         bar.animate()
             .translationY(if (show) 0f else -dp(BAR_HEIGHT).toFloat())
+            .setDuration(BAR_ANIMATION_MS)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+        // The OCR strip leaves with the bar, so the foot of the last page can be read.
+        ocrStrip.animate()
+            .translationY(if (show) 0f else ocrStrip.height.toFloat())
             .setDuration(BAR_ANIMATION_MS)
             .setInterpolator(DecelerateInterpolator())
             .start()

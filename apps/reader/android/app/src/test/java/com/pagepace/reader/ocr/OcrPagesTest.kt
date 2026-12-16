@@ -132,6 +132,21 @@ class OcrPagesTest {
     }
 
     @Test
+    fun theReaderStripShowsOnlyAnUnfinishedOcr() {
+        val dir = temporary.newFolder("strip")
+        assertNull(OcrPages.progress(dir))
+        OcrPages.writeAtomically(File(dir, OcrPages.JOB_FILE), "{}")
+        assertNull(OcrPages.progress(dir))
+        OcrPages.writeAtomically(File(dir, OcrPages.META_FILE), "{\"total\":2}")
+        assertEquals(OcrPages.Progress(0, 2, false), OcrPages.progress(dir))
+        OcrPages.writeAtomically(File(dir, OcrPages.pageName(0)), "{}")
+        OcrPages.setCancelled(dir, true)
+        assertEquals(OcrPages.Progress(1, 2, true), OcrPages.progress(dir))
+        OcrPages.writeAtomically(File(dir, OcrPages.pageName(1)), "{}")
+        assertNull(OcrPages.progress(dir))
+    }
+
+    @Test
     fun readsThePageTotalFromTheMeta() {
         val dir = temporary.newFolder("meta")
         assertEquals(-1, OcrPages.metaTotal(dir))
