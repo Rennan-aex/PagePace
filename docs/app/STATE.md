@@ -1,7 +1,7 @@
 # STATE: app
 
 - **Fase atual:** M4. M4-T01 concluída (A-097 aceita, PO escolheu 1B).
-- **Próxima tarefa:** teste do Tesseract nativo (Tesseract4Android, Apache-2.0) num serviço Kotlin no Redmi, com o app fechado, antes da M4-T02. Falha em segundo plano pode ser da Xiaomi (aviso do PO). O checklist manual do M2 segue com o PO.
+- **Próxima tarefa:** teste do Tesseract nativo (Tesseract4Android, Apache-2.0) num serviço Kotlin no Redmi, com o app fechado, antes da M4-T02. A Xiaomi deve aguentar 1 a 2 h em segundo plano, mas uma falha ali pode ser do sistema (aviso do PO). O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
 - **M4-T01 (2026-12-15):** livro escaneado inteiro no Redmi (spike S-A6 em `com.pagepace.sa6`, já removido; `src/batch.ts`, scripts `m4t01-*`): 111 min, 20,9 s/página, pico 594 MB; escala 1 reprovada; pular em branco ganha ~3 min; em segundo plano o WebView para mesmo com serviço `dataSync`. Relatório `spikes/M4-T01-ocr-lote.md`, A-097 proposta.
