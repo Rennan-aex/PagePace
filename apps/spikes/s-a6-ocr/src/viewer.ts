@@ -18,6 +18,8 @@ export const FILES = {
   phobos: "n2-en-arxiv-phobos.pdf",
   rebus: "n1-en-rebus-philosophy-mind.pdf",
   worst: "n2-en-astrofisica.pdf",
+  newton: "n5-en-newton.pdf",
+  wittgenstein: "n3-pt-scielo-wittgenstein.pdf",
 } as const;
 
 export type FileKey = keyof typeof FILES;

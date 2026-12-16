@@ -88,7 +88,7 @@ export class OcrRunner {
     return { errors: [...this.errors], logs: [...this.logs] };
   }
 
-  private worker(): Promise<Worker> {
+  worker(): Promise<Worker> {
     this.workerPromise ??= new Promise<Worker>((resolve, reject) => {
       const t0 = performance.now();
       const timer = window.setTimeout(() => {
