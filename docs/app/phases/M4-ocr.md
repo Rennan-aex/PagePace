@@ -8,7 +8,7 @@
 ## Tarefas
 
 ### M4-T01 · Medir e decidir OCR em lote
-- **Status:** `blocked` (medição feita em 2026-12-15, [relatório](../spikes/M4-T01-ocr-lote.md); aguarda o PO escolher o motor, pergunta 17)
+- **Status:** `done` (2026-12-15, [relatório](../spikes/M4-T01-ocr-lote.md); PO escolheu 1B: testar o Tesseract nativo num serviço Kotlin antes da M4-T02, A-097)
 - **Requisitos:** A-039, A-041, A-052; pergunta 17.
 - **Objetivo:** Medir o custo real do lote e registrar a decisão com o PO.
 - **Entradas / dependências:** M3-T06, E9, S-A6 e S-A8; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §4; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §4. Aplicar [DESIGN.md](../DESIGN.md).
