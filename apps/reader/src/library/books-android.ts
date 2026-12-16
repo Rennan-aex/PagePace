@@ -4,7 +4,6 @@ import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
 import { documentVisibility, runWhileVisible } from "./foreground-work";
-import { type OcrStatus, ocrFinished } from "./ocr-book";
 import {
   buildOcrPrivateBook,
   OcrFailedError,
@@ -12,6 +11,7 @@ import {
   startOcr,
   waitForOcr,
 } from "./ocr-android";
+import { type OcrStatus, ocrFinished } from "./ocr-book";
 import type { ReadingFlow } from "./reading-flow";
 import type { BookRecord, LibraryStorage } from "./storage";
 
@@ -178,32 +178,32 @@ export function mountBooks(
     async function extract() {
       // Never alongside the PDF viewer or in the background (M3-T06, A-093).
       return runWhileVisible(
-          documentVisibility(),
-          (signal) => {
-            status.textContent = text("import.extracting");
-            return extractPrivatePdf(
-              record,
-              (update) => {
-                if (update.type === "organizing") {
-                  status.textContent = text("import.organizing");
-                  progress.removeAttribute("value");
-                } else {
-                  progress.max = update.total;
-                  progress.value = update.page;
-                  progress.hidden = false;
-                  status.textContent = text("card.processing")
-                    .replace("{x}", String(update.page))
-                    .replace("{y}", String(update.total));
-                }
-              },
-              signal,
-            );
-          },
-          () => {
-            status.textContent = text("import.pending");
-            progress.hidden = true;
-          },
-        );
+        documentVisibility(),
+        (signal) => {
+          status.textContent = text("import.extracting");
+          return extractPrivatePdf(
+            record,
+            (update) => {
+              if (update.type === "organizing") {
+                status.textContent = text("import.organizing");
+                progress.removeAttribute("value");
+              } else {
+                progress.max = update.total;
+                progress.value = update.page;
+                progress.hidden = false;
+                status.textContent = text("card.processing")
+                  .replace("{x}", String(update.page))
+                  .replace("{y}", String(update.total));
+              }
+            },
+            signal,
+          );
+        },
+        () => {
+          status.textContent = text("import.pending");
+          progress.hidden = true;
+        },
+      );
     }
 
     async function processPdf() {

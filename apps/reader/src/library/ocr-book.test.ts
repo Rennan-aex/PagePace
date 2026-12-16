@@ -12,7 +12,12 @@ function savedPage(index: number, lines: string[][]) {
     lines: lines.map((words, row) => ({
       words: words.map((text, column) => ({
         text,
-        bbox: { x0: 100 + column * 160, y0: 200 + row * 40, x1: 240 + column * 160, y1: 228 + row * 40 },
+        bbox: {
+          x0: 100 + column * 160,
+          y0: 200 + row * 40,
+          x1: 240 + column * 160,
+          y1: 228 + row * 40,
+        },
         confidence: 92.5,
       })),
     })),
@@ -22,7 +27,9 @@ function savedPage(index: number, lines: string[][]) {
 const source = { sha256: id, fileName: "scan.pdf", pageCount: 3, engine: "tesseract test" };
 
 function text(book: ReturnType<typeof buildOcrBook>) {
-  return book.blocks.map((block) => ("runs" in block ? block.runs.map((r) => r.text).join("") : ""));
+  return book.blocks.map((block) =>
+    "runs" in block ? block.runs.map((r) => r.text).join("") : "",
+  );
 }
 
 describe("saved OCR pages", () => {
@@ -53,7 +60,8 @@ describe("saved OCR pages", () => {
 
   it("keeps a word without confidence at zero instead of failing", () => {
     const raw = savedPage(0, [["Sem"]]);
-    delete (raw.lines[0]?.words[0] as { confidence?: number }).confidence;
+    const word: { confidence?: number } = raw.lines[0]?.words[0] ?? {};
+    delete word.confidence;
     expect(parseOcrPage(raw, 0).lines[0]?.words[0]?.confidence).toBe(0);
   });
 
@@ -72,10 +80,7 @@ describe("saved OCR pages", () => {
     // OCR text keeps the lowered confidence of ADR-096.
     expect(book.blocks.every((block) => block.confidence <= 0.5)).toBe(true);
 
-    const withBlank = buildOcrBook(
-      [...pages, parseOcrPage(savedPage(2, []), 2)],
-      source,
-    );
+    const withBlank = buildOcrBook([...pages, parseOcrPage(savedPage(2, []), 2)], source);
     expect(text(withBlank)).toEqual(text(book));
   });
 
