@@ -17,6 +17,8 @@ internal object OcrPages {
     const val DIRECTORY = "ocr"
     const val JOB_FILE = "job.json"
     const val META_FILE = "meta.json"
+    /** Present while the user stopped the book's OCR (M4-T03): the queue skips it until resumed. */
+    const val CANCEL_FILE = "cancelled"
 
     /** Image pixels per page point (ADR-094, A-097): the extractor divides the boxes by it. */
     const val SCALE = 2.0
@@ -48,6 +50,56 @@ internal object OcrPages {
         var ready = 0
         while (ready < total && File(dir, pageName(ready)).isFile) ready++
         return ready
+    }
+
+    /** Pages of the PDF as `meta.json` records them, or -1 before the service opened the PDF. */
+    fun metaTotal(dir: File): Int {
+        val meta = File(dir, META_FILE)
+        if (!meta.isFile) return -1
+        return try {
+            Regex("\"total\"\\s*:\\s*(\\d+)").find(meta.readText())?.groupValues?.get(1)?.toInt() ?: -1
+        } catch (error: Exception) {
+            -1
+        }
+    }
+
+    /** Whether the user stopped this book's OCR (from the library or the reader); a file, so every process of the app sees it. */
+    fun isCancelled(dir: File): Boolean = File(dir, CANCEL_FILE).isFile
+
+    /** Stops (true) or allows again (false) the book's OCR, keeping the saved pages. */
+    fun setCancelled(dir: File, cancelled: Boolean) {
+        val marker = File(dir, CANCEL_FILE)
+        if (cancelled) {
+            dir.mkdirs()
+            marker.writeText("", Charsets.UTF_8)
+        } else {
+            marker.delete()
+        }
+    }
+
+    /**
+     * Saves the pages after the ready prefix, in order (M4-T03). [stop] is asked before each
+     * page and again before saving it: a page in hand when the work stops is dropped, so the
+     * folder only ever holds whole pages and the next run starts from it. Returns the pages
+     * ready at the end.
+     */
+    fun recognizeRemaining(
+        dir: File,
+        total: Int,
+        stop: () -> Boolean,
+        recognize: (Int) -> String,
+        saved: (Int) -> Unit,
+    ): Int {
+        var done = readyCount(dir, total)
+        while (done < total) {
+            if (stop()) break
+            val json = recognize(done)
+            if (stop()) break
+            writeAtomically(File(dir, pageName(done)), json)
+            done++
+            saved(done)
+        }
+        return done
     }
 
     /** Writes `contents` to `file` through a temporary file, so a crash never leaves half a page. */

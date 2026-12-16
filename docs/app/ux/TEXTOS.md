@@ -49,6 +49,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `card.pages` | {n} págs | {n} pages |
 | `card.progress` | Progresso de leitura · {n}% | Reading progress · {n}% |
 | `card.processing` | Processando texto · página {x} de {y} | Processing text · page {x} of {y} |
+| `card.ocrStopped` | Processamento parado · página {x} de {y} | Processing stopped · page {x} of {y} |
 | `card.scanned` | Documento digitalizado · {n} págs | Scanned document · {n} pages |
 | `card.password` | Protegido por senha | Password protected |
 | `card.enterPassword` | Inserir senha | Enter password |
@@ -154,6 +155,8 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `menu.rename` | Renomear | Rename |
 | `menu.details` | Detalhes | Details |
 | `menu.fixText` | Corrigir texto | Fix text |
+| `menu.ocrStop` | Parar processamento | Stop processing |
+| `menu.ocrResume` | Continuar processamento | Continue processing |
 | `cover.heading` | Capa | Cover |
 | `cover.choose` | Escolher nova capa | Choose new cover |
 | `cover.reset` | Voltar à capa padrão | Restore default cover |
@@ -216,6 +219,10 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `pdf.pageError` | Não foi possível mostrar esta página | This page could not be shown |
 | `pdf.ocr.title` | Processando texto | Processing text |
 | `pdf.ocr.body` | Página {x} de {y} · você já pode ler as páginas prontas. | Page {x} of {y} · you can already read the finished pages. |
+| `pdf.ocr.stopped` | Processamento parado | Processing stopped |
+| `pdf.ocr.stoppedBody` | Página {x} de {y} · as páginas prontas continuam salvas. | Page {x} of {y} · the finished pages stay saved. |
+| `ocr.stop` | Parar | Stop |
+| `ocr.resume` | Continuar | Continue |
 | `sel.highlight` | Destacar | Highlight |
 | `sel.note` | Nota | Note |
 | `sel.dynamic` | Dinâmico | Dynamic |

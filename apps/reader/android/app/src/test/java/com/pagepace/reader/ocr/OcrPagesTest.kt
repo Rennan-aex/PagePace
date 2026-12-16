@@ -90,4 +90,54 @@ class OcrPagesTest {
         assertEquals(0.0, coverInk, 0.0)
         assertFalse(OcrPages.isBlank(coverInk, coverBackground))
     }
+
+    @Test
+    fun stoppingDuringAPageDropsItAndKeepsTheSavedOnes() {
+        val dir = temporary.newFolder("stop")
+        val saved = mutableListOf<Int>()
+        val done = OcrPages.recognizeRemaining(
+            dir,
+            5,
+            stop = { OcrPages.isCancelled(dir) },
+            recognize = { index ->
+                // The user stops while the third page is being recognised.
+                if (index == 2) OcrPages.setCancelled(dir, true)
+                "{\"index\":$index}"
+            },
+            saved = { saved += it },
+        )
+        assertEquals(2, done)
+        assertEquals(listOf(1, 2), saved)
+        assertEquals(2, OcrPages.readyCount(dir, 5))
+        assertFalse(File(dir, OcrPages.pageName(2)).exists())
+        assertFalse(File(dir, OcrPages.pageName(2) + ".tmp").exists())
+    }
+
+    @Test
+    fun resumingStartsAfterTheSavedPagesAndNeverRedoesThem() {
+        val dir = temporary.newFolder("resume")
+        OcrPages.writeAtomically(File(dir, OcrPages.pageName(0)), "{\"index\":0}")
+        OcrPages.writeAtomically(File(dir, OcrPages.pageName(1)), "{\"index\":1}")
+        OcrPages.setCancelled(dir, true)
+        assertTrue(OcrPages.isCancelled(dir))
+        // A stopped book does not move until Continuar lifts the stop.
+        assertEquals(2, OcrPages.recognizeRemaining(dir, 4, { OcrPages.isCancelled(dir) }, { error("ran") }, {}))
+        OcrPages.setCancelled(dir, false)
+        assertFalse(OcrPages.isCancelled(dir))
+        val recognised = mutableListOf<Int>()
+        val done = OcrPages.recognizeRemaining(dir, 4, { OcrPages.isCancelled(dir) }, { recognised += it; "{}" }, {})
+        assertEquals(4, done)
+        assertEquals(listOf(2, 3), recognised)
+        assertEquals("{\"index\":0}", File(dir, OcrPages.pageName(0)).readText())
+    }
+
+    @Test
+    fun readsThePageTotalFromTheMeta() {
+        val dir = temporary.newFolder("meta")
+        assertEquals(-1, OcrPages.metaTotal(dir))
+        OcrPages.writeAtomically(File(dir, OcrPages.META_FILE), "{\"total\":319,\"engine\":\"x\"}")
+        assertEquals(319, OcrPages.metaTotal(dir))
+        File(dir, OcrPages.META_FILE).writeText("{")
+        assertEquals(-1, OcrPages.metaTotal(dir))
+    }
 }
