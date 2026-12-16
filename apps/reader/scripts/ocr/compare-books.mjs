@@ -43,14 +43,21 @@ for (let page = 0; page < Math.max(app.pageCount, cli.pageCount); page += 1) {
   const b = cli.pages.get(page) ?? [];
   appTotal += a.length;
   cliTotal += b.length;
-  if (a.length + b.length > 0) rows.push({ page: page + 1, app: a.length, cli: b.length, overlap: overlap(a, b) });
+  if (a.length + b.length > 0)
+    rows.push({ page: page + 1, app: a.length, cli: b.length, overlap: overlap(a, b) });
 }
 const all = (book) => [...book.pages.values()].flat();
 const sorted = rows.map((row) => row.overlap).sort((x, y) => x - y);
 const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 1;
-console.log(`pages app=${app.pageCount} cli=${cli.pageCount}; words app=${appTotal} cli=${cliTotal}`);
-console.log(`overlap whole book ${(overlap(all(app), all(cli)) * 100).toFixed(1)}%; median page ${(median * 100).toFixed(1)}%`);
+console.log(
+  `pages app=${app.pageCount} cli=${cli.pageCount}; words app=${appTotal} cli=${cliTotal}`,
+);
+console.log(
+  `overlap whole book ${(overlap(all(app), all(cli)) * 100).toFixed(1)}%; median page ${(median * 100).toFixed(1)}%`,
+);
 const worst = [...rows].sort((x, y) => x.overlap - y.overlap).slice(0, 5);
 for (const row of worst) {
-  console.log(`  page ${row.page}: app ${row.app} words, cli ${row.cli}, ${(row.overlap * 100).toFixed(1)}%`);
+  console.log(
+    `  page ${row.page}: app ${row.app} words, cli ${row.cli}, ${(row.overlap * 100).toFixed(1)}%`,
+  );
 }

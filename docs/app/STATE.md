@@ -1,10 +1,10 @@
 # STATE: app
 
-- **Fase atual:** M4. M4-T01 e M4-T01b concluídas (A-097, A-098: lote no Tesseract nativo num serviço Kotlin).
-- **Próxima tarefa:** M4-T02 (reconhecer e gravar páginas) com o motor da A-098, branch `m4-t02-recognize-pages`. O serviço com o gesto real de fechar já foi conferido pelo PO. O checklist manual do M2 segue com o PO.
+- **Fase atual:** M4. M4-T01, M4-T01b e M4-T02 concluídas (A-097, A-098, A-099: lote no Tesseract nativo num serviço Kotlin, páginas gravadas uma a uma).
+- **Próxima tarefa:** M4-T03 (progresso, cancelamento e retomada), branch `m4-t03-ocr-queue-controls`. Pausar e retomar no `onTimeout` do `dataSync` entra aqui (A-098). O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M4-T02 (em andamento, 2026-12-15):** serviço Kotlin `ocr/OcrService` (Tesseract4Android) grava cada página em `files/ocr/<id>/page-NNNN.json`; o card inicia o OCR quando a extração acusa escaneado e monta o `Book` com `ingestOcr` + `buildBook` num worker ao terminar. Próximo: código, testes, conferir n5 pt/en no Redmi.
+- **M4-T02 (2026-12-15):** `ocr/OcrService.kt` (Tesseract4Android, `dataSync`, wake lock) grava cada página em `files/ocr/<id>/page-NNNN.json` (`OcrPages.kt`, temporário + renomear); `OcrPlugin.kt` inicia, diz o status e descarta. O card (`books-android.ts`) manda o escaneado ao OCR, retoma ao abrir a biblioteca e monta o `Book` com `ingestOcr` + `buildBook` em `ocr.worker.ts`. Modelos pelo `scripts/prepare-tessdata.mjs` no `android:sync`. Redmi (`.m4t02`, removida): `n5-pt` 22 min, 97,0% igual à CLI; `n5-en` 97,1%; matar e reabrir retomou. A-099.
 - **M4-T01b (2026-12-15):** spike `apps/spikes/m4-native-ocr/` (Kotlin, Tesseract4Android 4.9.0 OpenMP, serviço `dataSync` + wake lock, `PdfRenderer` escala 2). Livro `n5` com o app fechado e tela apagada: 24 min, pico 158 MB, texto 95–99,7% igual ao WASM. Relatório `spikes/M4-T01b-ocr-nativo.md`, A-098. PO fechou nos recentes (HyperOS) e bloqueou: 319 páginas em 22 min, pico 143 MB. Instalação de teste removida.
 - **M4-T01 (2026-12-15):** livro escaneado inteiro no Redmi (spike S-A6 em `com.pagepace.sa6`, já removido; `src/batch.ts`, scripts `m4t01-*`): 111 min, 20,9 s/página, pico 594 MB; escala 1 reprovada; pular em branco ganha ~3 min; em segundo plano o WebView para mesmo com serviço `dataSync`. Relatório `spikes/M4-T01-ocr-lote.md`, A-097 proposta.
 - **REV-X02 (2026-12-15):** sublinhado do Ver original pela linha de base sondada (`PdfMarks.onBaselines`, `PdfSelection.passageUnderlines`); nota com borda escura e bolinha na margem que abre a nota ou o menu das notas da linha (`PdfMarks.noteDots`, `showNoteChoices`); janela de título na hora com `fileTitle` e título/autor das primeiras páginas (`titlepage.ts` do extrator, `title.worker.ts`, ~0,35 s no Redmi, só texto via `readTitlePages`); arrasto de lado no Dinâmico pausado (`dragPosition`). A-096. Conferido no Redmi (`.revx02`, removida). Modo `show` no `PdfViewerTest`.
@@ -30,9 +30,10 @@
 - Conferir a rodada REV-X01 (`tests/manual/rev-x01-debug-round-checklist.md`).
 - Conferir a rodada REV-X02 (checklist entregue ao PO fora do repositório, a pedido dele).
 - Conferir o fechamento da REV nos 3 livros (`tests/manual/rev-t13-closing-checklist.md`).
+- Conferir o OCR da M4-T02 no app principal, em modo avião, com um PDF escaneado (passo a passo na mensagem final da sessão).
 
 ## Log
 
-- **2026-12-15 · M4-T01b Tesseract nativo com o app fechado.** Serviço Kotlin com Tesseract4Android: livro de 319 páginas em 24 min (WASM: 111 min), pico 158 MB, mesmo texto; segue com a tela apagada. Lote nativo (A-098); conferido pelo PO fechando nos recentes.
+- **2026-12-15 · M4-T02 Reconhecer e gravar páginas.** PDF sem texto vai sozinho ao OCR nativo, que grava página por página e segue com o app fechado; no fim o app monta o livro. `n5-pt` e `n5-en` com 97% das palavras iguais às da CLI; fechar e reabrir retoma. A-099.
 
-- **2026-12-15 · M4-T01 Medir o OCR em lote.** Livro de 319 páginas em 111 min com o app visível; escala 1 perde texto; em segundo plano o WebView para mesmo com serviço. Motor do lote com o PO (A-097).
+- **2026-12-15 · M4-T01b Tesseract nativo com o app fechado.** Serviço Kotlin com Tesseract4Android: livro de 319 páginas em 24 min (WASM: 111 min), pico 158 MB, mesmo texto; segue com a tela apagada. Lote nativo (A-098); conferido pelo PO fechando nos recentes.
