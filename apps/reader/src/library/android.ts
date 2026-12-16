@@ -4,6 +4,7 @@ import {
   SQLiteConnection,
   type SQLiteDBConnection,
 } from "@capacitor-community/sqlite";
+import { discardOcr } from "./ocr-android";
 import { createLibraryStorage, type LibraryStorage, libraryMigrations } from "./storage";
 
 const databaseName = "pagepace_library";
@@ -40,6 +41,7 @@ async function open(): Promise<LibraryStorage> {
         }
       }
     },
+    discardOcr,
   });
 }
 

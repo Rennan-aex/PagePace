@@ -5,12 +5,14 @@ const p = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 
 export default defineConfig({
   resolve: {
-    alias: {
-      "@pagepace/schema": p("./packages/schema/src/index.ts"),
-      "@pagepace/extractor": p("./packages/extractor/src/index.ts"),
-      "@pagepace/segmenter": p("./packages/segmenter/src/index.ts"),
-      "@pagepace/eval": p("./packages/eval/src/index.ts"),
-    },
+    alias: [
+      // The app imports single extractor modules (its workers skip the Node-only barrel).
+      { find: /^@pagepace\/extractor\/src\/(.*)$/, replacement: `${p("./packages/extractor/src/")}$1` },
+      { find: "@pagepace/schema", replacement: p("./packages/schema/src/index.ts") },
+      { find: "@pagepace/extractor", replacement: p("./packages/extractor/src/index.ts") },
+      { find: "@pagepace/segmenter", replacement: p("./packages/segmenter/src/index.ts") },
+      { find: "@pagepace/eval", replacement: p("./packages/eval/src/index.ts") },
+    ],
   },
   test: {
     include: [

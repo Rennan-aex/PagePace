@@ -4,6 +4,14 @@ import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
 import { documentVisibility, runWhileVisible } from "./foreground-work";
+import { type OcrStatus, ocrFinished } from "./ocr-book";
+import {
+  buildOcrPrivateBook,
+  OcrFailedError,
+  ocrStatus,
+  startOcr,
+  waitForOcr,
+} from "./ocr-android";
 import type { ReadingFlow } from "./reading-flow";
 import type { BookRecord, LibraryStorage } from "./storage";
 
@@ -125,12 +133,51 @@ export function mountBooks(
       retry.hidden = reason === "scanned" || reason === "password";
     }
 
-    async function processPdf() {
-      status.textContent = text("import.extracting");
-      let failure: BookFailure = "failed";
-      try {
-        // Never alongside the PDF viewer or in the background (M3-T06, A-093).
-        const { book, extractionMs } = await runWhileVisible(
+    function showOcrProgress(ready: number, total: number) {
+      if (total <= 0) {
+        status.textContent = text("import.extracting");
+        return;
+      }
+      progress.max = total;
+      progress.value = ready;
+      progress.hidden = false;
+      status.textContent = text("card.processing")
+        .replace("{x}", String(ready))
+        .replace("{y}", String(total));
+    }
+
+    /**
+     * A PDF without text goes to the native batch OCR on its own (A-020, A-098). Each page is
+     * saved as it ends, so closing the app keeps them and the next opening resumes the queue;
+     * once every page is saved, the Book is built from them like any other.
+     */
+    async function recognize(known: OcrStatus | null) {
+      let current = known;
+      if (!current || !ocrFinished(current)) {
+        current = await startOcr(record, {
+          progress: text("card.processing"),
+          channel: text("pdf.ocr.title"),
+        });
+        showOcrProgress(current.ready, current.total);
+        // Reads the status again once listening, so an end that came meanwhile is not lost.
+        current = await waitForOcr(record.id, showOcrProgress);
+      }
+      const finished = current;
+      status.textContent = text("import.organizing");
+      progress.removeAttribute("value");
+      return runWhileVisible(
+        documentVisibility(),
+        (signal) => buildOcrPrivateBook(record, finished, signal),
+        () => {
+          status.textContent = text("import.pending");
+          progress.hidden = true;
+        },
+      );
+    }
+
+    async function extract() {
+      // Never alongside the PDF viewer or in the background (M3-T06, A-093).
+      return runWhileVisible(
           documentVisibility(),
           (signal) => {
             status.textContent = text("import.extracting");
@@ -157,20 +204,47 @@ export function mountBooks(
             progress.hidden = true;
           },
         );
+    }
+
+    async function processPdf() {
+      status.textContent = text("import.extracting");
+      let failure: BookFailure = "failed";
+      try {
+        const known = await ocrStatus(record.id).catch(() => null);
+        let book: Book;
+        let extractionMs: number | null = null;
+        if (known?.started) {
+          book = await recognize(known);
+        } else {
+          try {
+            ({ book, extractionMs } = await extract());
+          } catch (error) {
+            if (!(error instanceof PdfExtractionError && error.reason === "scanned")) throw error;
+            book = await recognize(null);
+          }
+        }
         status.textContent = text("import.savingBook");
         progress.removeAttribute("value");
         failure = "save";
         record = await saveExtractedBook(library, record, book);
-        performance.clearMeasures("pagepace-extraction");
-        performance.measure("pagepace-extraction", {
-          start: 0,
-          duration: extractionMs,
-          detail: { pages: book.source.pageCount },
-        });
+        if (extractionMs !== null) {
+          performance.clearMeasures("pagepace-extraction");
+          performance.measure("pagepace-extraction", {
+            start: 0,
+            duration: extractionMs,
+            detail: { pages: book.source.pageCount },
+          });
+        }
         status.textContent = "";
         showChapters(book);
       } catch (error) {
-        showFailure(error instanceof PdfExtractionError ? error.reason : failure);
+        showFailure(
+          error instanceof PdfExtractionError
+            ? error.reason
+            : error instanceof OcrFailedError
+              ? "failed"
+              : failure,
+        );
       } finally {
         busy = false;
         progress.hidden = true;
@@ -192,6 +266,14 @@ export function mountBooks(
         return load();
       });
     } else if (extractNow) work = load();
+    else if (record.pageCount === 0) {
+      // An OCR that began before the app closed goes on by itself (A-020, M4-T02).
+      void ocrStatus(record.id)
+        .then((known) => {
+          if (known.started && !busy && !loaded && !failed) work = load();
+        })
+        .catch(() => undefined);
+    }
 
     const title = node("span", record.title, "book-title");
     const metadata = node("span", undefined, "book-meta");
