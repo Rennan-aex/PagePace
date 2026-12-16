@@ -33,7 +33,7 @@
 - **Testes:** Testes de gravação por página, reprocessamento e retomada. Validação offline no Redmi.
 
 ### M4-T03 · Progresso, cancelamento e retomada
-- **Status:** `todo`
+- **Status:** `done` (2026-12-16, A-100; Parar/Continuar no ⋮, no card e na faixa do leitor)
 - **Requisitos:** A-020; pergunta 10.
 - **Objetivo:** Controlar o trabalho de OCR pela biblioteca e pelo leitor.
 - **Entradas / dependências:** M4-T02; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §4; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §4. Aplicar [DESIGN.md](../DESIGN.md).
