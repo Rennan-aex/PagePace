@@ -4,7 +4,7 @@
 - **Próxima tarefa:** M4-T03 (progresso, cancelamento e retomada), branch `m4-t03-ocr-queue-controls`. Pausar e retomar no `onTimeout` do `dataSync` entra aqui (A-098). O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M4-T02 (2026-12-15):** `ocr/OcrService.kt` (Tesseract4Android, `dataSync`, wake lock) grava cada página em `files/ocr/<id>/page-NNNN.json` (`OcrPages.kt`, temporário + renomear); `OcrPlugin.kt` inicia, diz o status e descarta. O card (`books-android.ts`) manda o escaneado ao OCR, retoma ao abrir a biblioteca e monta o `Book` com `ingestOcr` + `buildBook` em `ocr.worker.ts`. Modelos pelo `scripts/prepare-tessdata.mjs` no `android:sync`. Redmi (`.m4t02`, removida): `n5-pt` 22 min, 97,0% igual à CLI; `n5-en` 97,1%; matar e reabrir retomou. A-099.
+- **M4-T02 (2026-12-15):** `ocr/OcrService.kt` (Tesseract4Android, `dataSync`, wake lock) grava cada página em `files/ocr/<id>/page-NNNN.json` (`OcrPages.kt`, temporário + renomear); `OcrPlugin.kt` inicia, diz o status e descarta. O card (`books-android.ts`) manda o escaneado ao OCR, retoma ao abrir a biblioteca e monta o `Book` com `ingestOcr` + `buildBook` em `ocr.worker.ts`. Modelos pelo `scripts/prepare-tessdata.mjs` no `android:sync`. Redmi (`.m4t02`, removida): `n5-pt` 22 min, 97,0% igual à CLI; `n5-en` 97,1%; matar e reabrir retomou. Em 2026-12-16, a pedido do PO, importei o `n5-en` no app principal em modo avião pelo seletor do Android: OCR e livro prontos em ~20 s. A-099.
 - **M4-T01b (2026-12-15):** spike `apps/spikes/m4-native-ocr/` (Kotlin, Tesseract4Android 4.9.0 OpenMP, serviço `dataSync` + wake lock, `PdfRenderer` escala 2). Livro `n5` com o app fechado e tela apagada: 24 min, pico 158 MB, texto 95–99,7% igual ao WASM. Relatório `spikes/M4-T01b-ocr-nativo.md`, A-098. PO fechou nos recentes (HyperOS) e bloqueou: 319 páginas em 22 min, pico 143 MB. Instalação de teste removida.
 - **M4-T01 (2026-12-15):** livro escaneado inteiro no Redmi (spike S-A6 em `com.pagepace.sa6`, já removido; `src/batch.ts`, scripts `m4t01-*`): 111 min, 20,9 s/página, pico 594 MB; escala 1 reprovada; pular em branco ganha ~3 min; em segundo plano o WebView para mesmo com serviço `dataSync`. Relatório `spikes/M4-T01-ocr-lote.md`, A-097 proposta.
 - **REV-X02 (2026-12-15):** sublinhado do Ver original pela linha de base sondada (`PdfMarks.onBaselines`, `PdfSelection.passageUnderlines`); nota com borda escura e bolinha na margem que abre a nota ou o menu das notas da linha (`PdfMarks.noteDots`, `showNoteChoices`); janela de título na hora com `fileTitle` e título/autor das primeiras páginas (`titlepage.ts` do extrator, `title.worker.ts`, ~0,35 s no Redmi, só texto via `readTitlePages`); arrasto de lado no Dinâmico pausado (`dragPosition`). A-096. Conferido no Redmi (`.revx02`, removida). Modo `show` no `PdfViewerTest`.
@@ -30,7 +30,6 @@
 - Conferir a rodada REV-X01 (`tests/manual/rev-x01-debug-round-checklist.md`).
 - Conferir a rodada REV-X02 (checklist entregue ao PO fora do repositório, a pedido dele).
 - Conferir o fechamento da REV nos 3 livros (`tests/manual/rev-t13-closing-checklist.md`).
-- Conferir o OCR da M4-T02 no app principal, em modo avião, com um PDF escaneado (passo a passo na mensagem final da sessão).
 
 ## Log
 
