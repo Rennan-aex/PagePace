@@ -1,6 +1,5 @@
 package com.pagepace.reader.ocr
 
-import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -12,8 +11,9 @@ import java.io.File
 
 /**
  * The web app's side of the batch OCR (M4-T02): starts a scanned book in [OcrService], tells
- * how many pages are saved, resumes the unfinished books when the app opens and forgets a
- * book that left the library. Progress arrives as the `ocr` event while the app is open.
+ * how many pages are saved and forgets a book that left the library. A card whose OCR began
+ * and did not end starts it again when the library opens, keeping the saved pages. Progress
+ * arrives as the `ocr` event while the app is open.
  */
 @CapacitorPlugin(name = "Ocr")
 class OcrPlugin : Plugin() {
@@ -69,27 +69,6 @@ class OcrPlugin : Plugin() {
         call.resolve(status(requireNotNull(bookId), dir))
     }
 
-    /** Starts again every book whose OCR began and did not end (the app was closed or killed). */
-    @PluginMethod
-    fun resume(call: PluginCall) {
-        val root = File(context.filesDir, OcrPages.DIRECTORY)
-        val books = root.listFiles().orEmpty()
-            .filter { File(it, OcrPages.JOB_FILE).isFile && OcrPages.bookDir(context.filesDir, it.name) != null }
-            .filter { dir ->
-                val total = total(dir)
-                total == null || OcrPages.readyCount(dir, total) < total
-            }
-            .map { it.name }
-            .sorted()
-        try {
-            OcrService.start(context, books, call.getString("channel") ?: "")
-        } catch (error: Exception) {
-            call.reject("Could not start the OCR service", "NOT_STARTED", error)
-            return
-        }
-        call.resolve(JSObject().put("books", JSArray(books)))
-    }
-
     @PluginMethod
     fun discard(call: PluginCall) {
         val bookId = call.getString("bookId")
@@ -99,12 +78,6 @@ class OcrPlugin : Plugin() {
         }
         OcrService.discard(context, requireNotNull(bookId))
         call.resolve()
-    }
-
-    private fun total(dir: File): Int? = try {
-        File(dir, OcrPages.META_FILE).takeIf { it.isFile }?.let { JSONObject(it.readText()).getInt("total") }
-    } catch (error: Exception) {
-        null
     }
 
     private fun status(bookId: String, dir: File): JSObject {

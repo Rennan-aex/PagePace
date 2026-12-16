@@ -1,6 +1,6 @@
 # App de leitura do PagePace (Android)
 
-O app do PagePace para Android: biblioteca com importação e título, leitura padrão do PDF original num visualizador nativo em Kotlin (`android/app/src/main/java/com/pagepace/reader/pdf/`), leitor dinâmico, destaques e notas, e correção do texto extraído. A interface é HTML, CSS e TypeScript (`src/`), montada pelo Vite e empacotada pelo Capacitor; os dados ficam no SQLite (`@capacitor-community/sqlite`) e o extrator roda num Web Worker com pdf.js. Ainda faltam o OCR de PDF escaneado (M4), o programa para Windows (M5) e a voz (M6). Resumo completo no [README da raiz](../../README.pt-BR.md#-o-app).
+O app do PagePace para Android: biblioteca com importação e título, leitura padrão do PDF original num visualizador nativo em Kotlin (`android/app/src/main/java/com/pagepace/reader/pdf/`), leitor dinâmico, destaques e notas, e correção do texto extraído. A interface é HTML, CSS e TypeScript (`src/`), montada pelo Vite e empacotada pelo Capacitor; os dados ficam no SQLite (`@capacitor-community/sqlite`) e o extrator roda num Web Worker com pdf.js. PDF escaneado passa sozinho pelo OCR nativo (Tesseract num serviço Kotlin, `android/app/src/main/java/com/pagepace/reader/ocr/`), que segue com o app fechado e grava página por página; os modelos `por`/`eng` entram no APK pelo `scripts/prepare-tessdata.mjs`, chamado no `android:sync`. Ainda faltam os controles e a seleção do OCR (M4), o programa para Windows (M5) e a voz (M6). Resumo completo no [README da raiz](../../README.pt-BR.md#-o-app).
 
 ## Montar e instalar
 
