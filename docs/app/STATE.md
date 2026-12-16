@@ -1,7 +1,7 @@
 # STATE: app
 
-- **Fase atual:** M4. M4-T01 medida (A-097 proposta) e `blocked` até o PO escolher o motor do lote (pergunta 17).
-- **Próxima tarefa:** com a resposta do PO, ou o teste do Tesseract nativo num serviço Kotlin (opção B) ou a M4-T02 em WASM (opção A). O checklist manual do M2 segue com o PO.
+- **Fase atual:** M4. M4-T01 concluída (A-097 aceita, PO escolheu 1B).
+- **Próxima tarefa:** teste do Tesseract nativo (Tesseract4Android, Apache-2.0) num serviço Kotlin no Redmi, com o app fechado, antes da M4-T02. Falha em segundo plano pode ser da Xiaomi (aviso do PO). O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
 - **M4-T01 (2026-12-15):** livro escaneado inteiro no Redmi (spike S-A6 em `com.pagepace.sa6`, já removido; `src/batch.ts`, scripts `m4t01-*`): 111 min, 20,9 s/página, pico 594 MB; escala 1 reprovada; pular em branco ganha ~3 min; em segundo plano o WebView para mesmo com serviço `dataSync`. Relatório `spikes/M4-T01-ocr-lote.md`, A-097 proposta.
@@ -18,7 +18,6 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Escolher o motor do OCR em lote (pergunta 17, A-097): app aberto em WASM ou teste do Tesseract nativo.
 - Conferir a M2-T04 no Redmi e o checklist manual do M2 (passo a passo na mensagem final da sessão).
 - Conferir a seleção da M3-T02 no Redmi (`tests/manual/m3-t02-selection-checklist.md`).
 - Conferir destaques e notas da M3-T03 no Redmi (`tests/manual/m3-t03-annotations-checklist.md`).
