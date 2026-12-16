@@ -1,10 +1,10 @@
 # STATE: app
 
 - **Fase atual:** M4. M4-T01 e M4-T01b concluídas (A-097, A-098: lote no Tesseract nativo num serviço Kotlin).
-- **Próxima tarefa:** M4-T02 (reconhecer e gravar páginas) com o motor da A-098, branch `m4-t02-recognize-pages`. Ver a conferência do PO com o app `com.pagepace.m4native.omp` (rodada `po`, Bloqueios) antes de começar; remover essa instalação depois. O checklist manual do M2 segue com o PO.
+- **Próxima tarefa:** M4-T02 (reconhecer e gravar páginas) com o motor da A-098, branch `m4-t02-recognize-pages`. O serviço com o gesto real de fechar já foi conferido pelo PO. O checklist manual do M2 segue com o PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M4-T01b (2026-12-15):** spike `apps/spikes/m4-native-ocr/` (Kotlin, Tesseract4Android 4.9.0 OpenMP, serviço `dataSync` + wake lock, `PdfRenderer` escala 2). Livro `n5` com o app fechado e tela apagada: 24 min, pico 158 MB, texto 95–99,7% igual ao WASM. Relatório `spikes/M4-T01b-ocr-nativo.md`, A-098. Instalação `com.pagepace.m4native.omp` ainda no Redmi para a conferência do PO (log em `files/po.jsonl`).
+- **M4-T01b (2026-12-15):** spike `apps/spikes/m4-native-ocr/` (Kotlin, Tesseract4Android 4.9.0 OpenMP, serviço `dataSync` + wake lock, `PdfRenderer` escala 2). Livro `n5` com o app fechado e tela apagada: 24 min, pico 158 MB, texto 95–99,7% igual ao WASM. Relatório `spikes/M4-T01b-ocr-nativo.md`, A-098. PO fechou nos recentes (HyperOS) e bloqueou: 319 páginas em 22 min, pico 143 MB. Instalação de teste removida.
 - **M4-T01 (2026-12-15):** livro escaneado inteiro no Redmi (spike S-A6 em `com.pagepace.sa6`, já removido; `src/batch.ts`, scripts `m4t01-*`): 111 min, 20,9 s/página, pico 594 MB; escala 1 reprovada; pular em branco ganha ~3 min; em segundo plano o WebView para mesmo com serviço `dataSync`. Relatório `spikes/M4-T01-ocr-lote.md`, A-097 proposta.
 - **REV-X02 (2026-12-15):** sublinhado do Ver original pela linha de base sondada (`PdfMarks.onBaselines`, `PdfSelection.passageUnderlines`); nota com borda escura e bolinha na margem que abre a nota ou o menu das notas da linha (`PdfMarks.noteDots`, `showNoteChoices`); janela de título na hora com `fileTitle` e título/autor das primeiras páginas (`titlepage.ts` do extrator, `title.worker.ts`, ~0,35 s no Redmi, só texto via `readTitlePages`); arrasto de lado no Dinâmico pausado (`dragPosition`). A-096. Conferido no Redmi (`.revx02`, removida). Modo `show` no `PdfViewerTest`.
 - **REV-X01 (2026-12-15):** Ver original usa os blocos de origem do trecho corrigido (`sourceBlocks` em `library/corrections.ts`), pega a primeira linha recuada (`PdfMarks.selectFromFirstLine`) e nivela linhas sem descendente; citação salva sem quebras (`PdfMarks.quote`); linha da nota cinza e fina abaixo da marca; falha da leitura padrão vira aviso (`card.standardFailed`). A-095. Conferido no Redmi em instalação separada (`.revx01`).
@@ -27,12 +27,11 @@
 - Conferir a leitura logo depois de importar (`tests/manual/m3-t06-concurrent-extraction-checklist.md`).
 - Conferir o Dinâmico sem paratexto da REV-T06 (`tests/manual/rev-t06-dynamic-paratext-checklist.md`).
 - Conferir a rodada REV-X01 (`tests/manual/rev-x01-debug-round-checklist.md`).
-- Conferir o OCR nativo com o gesto real: tocar em **OCR teste**, fechá-lo nos recentes, soltar o cabo, bloquear e esperar 30 min (passo a passo na mensagem da sessão M4-T01b); depois a IA lê `po.jsonl`.
 - Conferir a rodada REV-X02 (checklist entregue ao PO fora do repositório, a pedido dele).
 - Conferir o fechamento da REV nos 3 livros (`tests/manual/rev-t13-closing-checklist.md`).
 
 ## Log
 
-- **2026-12-15 · M4-T01b Tesseract nativo com o app fechado.** Serviço Kotlin com Tesseract4Android: livro de 319 páginas em 24 min (WASM: 111 min), pico 158 MB, mesmo texto; segue com a tela apagada. Lote nativo (A-098); falta a conferência do PO nos recentes.
+- **2026-12-15 · M4-T01b Tesseract nativo com o app fechado.** Serviço Kotlin com Tesseract4Android: livro de 319 páginas em 24 min (WASM: 111 min), pico 158 MB, mesmo texto; segue com a tela apagada. Lote nativo (A-098); conferido pelo PO fechando nos recentes.
 
 - **2026-12-15 · M4-T01 Medir o OCR em lote.** Livro de 319 páginas em 111 min com o app visível; escala 1 perde texto; em segundo plano o WebView para mesmo com serviço. Motor do lote com o PO (A-097).

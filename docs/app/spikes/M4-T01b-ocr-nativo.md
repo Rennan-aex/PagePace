@@ -4,7 +4,8 @@
 2. **Livro inteiro: 24 min** (1.437 s), contra 111 min do WASM com o app na tela (**4,6×**). 319 de 319 páginas, 0 erros, 33 em branco puladas, primeira página pronta em 1,5 s.
 3. **Memória: pico de 158 MB** (soma do `dumpsys meminfo`), contra 594 MB. O processo nunca foi congelado.
 4. **Texto praticamente igual** ao do tesseract.js: 95 a 99,7% de concordância de caracteres em páginas boas, 89,5% numa página fraca (em que o nativo teve confiança maior).
-5. Proposta (A-098): o lote da M4-T02 usa o Tesseract nativo num serviço Kotlin. Falta só a conferência do PO com o gesto real de fechar nos recentes e o cabo solto.
+5. **Conferência do PO:** aberto pelo ícone e fechado com o gesto real nos recentes (a HyperOS registra `removeTask` e `doSwapUPClean`), celular bloqueado: o serviço seguiu e terminou as 319 páginas em 22 min (301 com a tela apagada), pico 143 MB.
+6. Decisão (A-098): o lote da M4-T02 usa o Tesseract nativo num serviço Kotlin.
 
 ## Método
 - Redmi Note 13 (SM6225, 8 núcleos), Android 15, no cabo USB (bateria 84%, 39–43 °C). Spike em `apps/spikes/m4-native-ocr/` (Kotlin puro, sem WebView), instalação separada `com.pagepace.m4native.omp`; o app do PO não foi tocado.
@@ -45,7 +46,7 @@
 **Tamanho:** as bibliotecas nativas de arm64 somam 8,3 MB (Tesseract 5,0, Leptonica 2,9, libjpeg e libpng 0,5); os modelos (7,6 MB) são os mesmos de hoje. O WASM do tesseract.js (3,9 MB) e o worker saem do APK se o lote e o OCR da página aberta migrarem juntos.
 
 ## Limitações
-- No cabo USB: o Android não entra em Doze profundo carregando. A conferência do PO (gesto real nos recentes, cabo solto, 30 min) cobre isso e o que a HyperOS faz além do Android.
+- Sempre no cabo USB (o PO usava o cabo para outra tarefa): o Doze profundo de bateria não foi medido. O gesto real de fechar da HyperOS foi conferido e não parou o serviço.
 - Uma rodada por cenário; a variante de 1 thread mediu só 30 páginas (1,8× mais lenta que a OpenMP).
 - O serviço `dataSync` tem limite de 6 h por dia no Android 15: cabe com folga (24 min por livro), mas a M4-T03 deve pausar e retomar se o sistema avisar (`onTimeout`).
 
