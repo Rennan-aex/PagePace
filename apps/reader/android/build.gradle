@@ -21,6 +21,11 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Only for Tesseract4Android (A-098).
+        maven {
+            url 'https://jitpack.io'
+            content { includeGroup 'cz.adaptech.tesseract4android' }
+        }
     }
 }
 

@@ -1,2 +1,4 @@
 /build/*
 !/build/.npmkeep
+# OCR models, copied by scripts/prepare-tessdata.mjs (never committed)
+/src/main/assets/tessdata/

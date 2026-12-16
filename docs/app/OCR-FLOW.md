@@ -51,7 +51,7 @@ const raw = await ingestOcrFlow({
 | `OcrEngine` | Interface do extrator para o motor. `createTesseractOcrEngine` (`por+eng`, `best_int`, `langPath` obrigatório, modelos locais, nunca CDN) é a implementação usada pela CLI e pelo protótipo S-A6. |
 | `buildBook(document)` | Pipeline inalterado: confiança 0,5, aviso `ocr-text-layer`, estilo estimado habilitado (ADR-096/097). |
 
-Como gravar por página, retomar a fila e entregar as caixas ao leitor é trabalho da M4-T02 a M4-T04. O parâmetro `pages` já permite processar uma parte do livro por vez.
+No Android o lote não passa pelo `ingestOcrFlow` (A-098, A-099): o serviço Kotlin `ocr/OcrService` desenha e reconhece cada página e grava o `OcrPageInput` dela em `files/ocr/<sha256>/page-NNNN.json`; no fim, o worker `ocr.worker.ts` do app lê as páginas e chama `ingestOcr` + `buildBook`, as mesmas peças. Controles da fila e caixas no leitor são da M4-T03 e da M4-T04.
 
 ## 4. Ler enquanto processa: estados da tela
 

@@ -5,6 +5,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import com.pagepace.reader.ocr.OcrPlugin;
 import com.pagepace.reader.pdf.PdfViewerPlugin;
 
 public class MainActivity extends BridgeActivity {
@@ -15,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PdfImportPlugin.class);
         registerPlugin(MotionPreferencesPlugin.class);
         registerPlugin(PdfViewerPlugin.class);
+        registerPlugin(OcrPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

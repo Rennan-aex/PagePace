@@ -91,6 +91,8 @@ type BookCache = {
   read(path: string): Promise<string>;
   write(path: string, contents: string): Promise<void>;
   remove(path: string): Promise<void>;
+  /** Stops and deletes the saved OCR pages of a book that leaves the library (M4-T02). */
+  discardOcr?(id: string): Promise<void>;
 };
 
 export const libraryMigrations = [
@@ -190,6 +192,7 @@ export function createLibraryStorage(db: LibraryDatabase, cache: BookCache): Lib
   }
 
   async function removeFiles({ id, pdfPath }: Pick<BookRecord, "id" | "pdfPath">) {
+    await cache.discardOcr?.(id);
     await cache.remove(cachePath(id, 0));
     await cache.remove(cachePath(id, 1));
     await cache.remove(pdfPath);

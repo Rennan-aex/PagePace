@@ -67,9 +67,11 @@ const rebus = new URL("../../../../corpus/public/n1-en-rebus-philosophy-mind.pdf
 describe("local library storage", () => {
   let directory: string;
   let db: DatabaseSync | undefined;
+  let discarded: string[] = [];
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "pagepace-library-"));
+    discarded = [];
   });
 
   afterEach(async () => {
@@ -112,9 +114,20 @@ describe("local library storage", () => {
           await writeFile(file, failWrite ? contents.slice(0, 10) : contents, "utf8");
           if (failWrite) throw new Error("Injected file write failure");
         },
+        async discardOcr(id) {
+          discarded.push(id);
+        },
       },
     );
   }
+
+  it("discards the saved OCR pages of a removed book before its PDF (M4-T02)", async () => {
+    const library = open();
+    await library.save({ ...record, pageCount: 0 });
+    await library.remove(record.id);
+    expect(discarded).toEqual([record.id]);
+    expect(await library.read(record.id)).toBeNull();
+  });
 
   it("migrates an empty database and reopens the record and its Book", async () => {
     const library = open();

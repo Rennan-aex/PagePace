@@ -23,7 +23,7 @@
 - **Aceite (verificável):** Livro inteiro com o app fechado: duração, pico de memória, qualidade contra o WASM e páginas concluídas com a tela apagada.
 
 ### M4-T02 · Reconhecer e gravar páginas
-- **Status:** `todo`
+- **Status:** `done` (2026-12-15, A-099; `n5-pt` e `n5-en` com 97% das palavras iguais às da CLI no Redmi)
 - **Requisitos:** A-020, A-031; decisão M4-T01.
 - **Objetivo:** Iniciar OCR automático quando a importação detectar PDF sem texto.
 - **Entradas / dependências:** M4-T01, M1-T04, E9; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §4; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §4. Aplicar [DESIGN.md](../DESIGN.md).
