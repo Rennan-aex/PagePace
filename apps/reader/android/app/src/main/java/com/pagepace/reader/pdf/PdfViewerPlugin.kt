@@ -99,6 +99,7 @@ class PdfViewerPlugin : Plugin() {
             "close", "cancel", "underline", "half", "marker", "none", "color", "apply", "marking", "newNote", "saveNote",
             "more", "menuDynamic", "highlights", "edit", "delete", "undo", "done", "noteDeleted",
             "highlightDeleted", "created", "edited", "highlighted", "autosaved",
+            "ocrTitle", "ocrBody", "ocrStopped", "ocrStoppedBody", "ocrStop", "ocrResume",
         )) markingLabels.putString(key, labels.getString(key))
         val intent = PdfViewerActivity.intent(context, requireNotNull(path))
             .putExtra(PdfViewerActivity.EXTRA_REQUESTED_AT, SystemClock.uptimeMillis())

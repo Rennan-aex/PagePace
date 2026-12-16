@@ -166,3 +166,5 @@ Bloqueios já resolvidos, retirados de `docs/app/STATE.md` na mesma data:
   Testes automáticos e 24 rodadas no Redmi. Próximo passo: trilha REV (REV-T00).
 - **2026-12-13 · M3-T05 Correções do texto.** Tela "Corrigir texto" pelo ⋮ do livro: juntar, separar e marcar título ficam salvos e o Dinâmico lê o texto corrigido (A-092).
   Testes automáticos e tela conferida no navegador. Próximo passo: M3-T06.
+- **M4-T01b (2026-12-15):** spike `apps/spikes/m4-native-ocr/` (Kotlin, Tesseract4Android 4.9.0 OpenMP, serviço `dataSync` + wake lock, `PdfRenderer` escala 2). Livro `n5` com o app fechado e tela apagada: 24 min, pico 158 MB, texto 95–99,7% igual ao WASM. Relatório `spikes/M4-T01b-ocr-nativo.md`, A-098. PO fechou nos recentes (HyperOS) e bloqueou: 319 páginas em 22 min, pico 143 MB. Instalação de teste removida.
+- **M4-T01 (2026-12-15):** livro escaneado inteiro no Redmi (spike S-A6 em `com.pagepace.sa6`, já removido; `src/batch.ts`, scripts `m4t01-*`): 111 min, 20,9 s/página, pico 594 MB; escala 1 reprovada; pular em branco ganha ~3 min; em segundo plano o WebView para mesmo com serviço `dataSync`. Relatório `spikes/M4-T01-ocr-lote.md`, A-097 proposta.

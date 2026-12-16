@@ -39,7 +39,7 @@ describe("saved OCR pages", () => {
   });
 
   it("is finished only when every page of a known total is saved", () => {
-    const base = { started: true, active: false, engine: "" };
+    const base = { started: true, active: false, cancelled: false, engine: "" };
     expect(ocrFinished({ ...base, total: -1, ready: 0 })).toBe(false);
     expect(ocrFinished({ ...base, total: 3, ready: 2 })).toBe(false);
     expect(ocrFinished({ ...base, total: 3, ready: 3 })).toBe(true);

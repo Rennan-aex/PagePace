@@ -42,6 +42,8 @@ class OcrService : Service() {
     private var lastStartId = 0
     @Volatile private var stopping = false
     @Volatile private var discarded: String? = null
+    /** A start for the running book came in: if it stopped meanwhile (Continuar), run it again. */
+    private var again = false
     private var channelName = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -54,13 +56,25 @@ class OcrService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         channelName = intent?.getStringExtra(EXTRA_CHANNEL) ?: channelName
         val requested = intent?.getStringArrayExtra(EXTRA_BOOKS).orEmpty().mapNotNull { job(it) }
-        startForeground(NOTIFICATION_ID, notification(requested.firstOrNull()?.title ?: "", ""),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        try {
+            startForeground(NOTIFICATION_ID, notification(requested.firstOrNull()?.title ?: "", ""),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } catch (error: RuntimeException) {
+            // Android refuses after the daily `dataSync` time (onTimeout) until the app is opened
+            // again: the books stay paused and the next opening of the library resumes them.
+            for (job in requested) {
+                val total = total(job)
+                emit(EVENT_PAUSED, job.bookId, OcrPages.readyCount(job.dir, total), total)
+            }
+            synchronized(lock) { if (worker == null) stopSelf(startId) }
+            return START_NOT_STICKY
+        }
         synchronized(lock) {
             lastStartId = startId
             stopping = false
             for (job in requested) {
-                if (current?.bookId != job.bookId && queue.none { it.bookId == job.bookId }) queue.addLast(job)
+                if (current?.bookId == job.bookId) again = true
+                else if (queue.none { it.bookId == job.bookId }) queue.addLast(job)
             }
             if (worker == null) {
                 if (queue.isEmpty()) {
@@ -108,9 +122,15 @@ class OcrService : Service() {
                 val job = synchronized(lock) {
                     val next = if (stopping) null else queue.removeFirstOrNull()
                     current = next
+                    again = false
                     if (next == null) worker = null
                     next
                 } ?: break
+                // Stopped while waiting for its turn (M4-T03): the saved pages stay, nothing runs.
+                if (OcrPages.isCancelled(job.dir)) {
+                    emit(EVENT_CANCELLED, job.bookId, OcrPages.readyCount(job.dir, total(job)), total(job))
+                    continue
+                }
                 try {
                     val engine = api ?: TessBaseAPI().also {
                         check(it.init(tessdata(), LANGUAGES, TessBaseAPI.OEM_LSTM_ONLY)) { "tesseract init failed" }
@@ -120,10 +140,22 @@ class OcrService : Service() {
                 } catch (error: Throwable) {
                     emit(EVENT_FAILED, job.bookId, 0, 0)
                 }
+                synchronized(lock) {
+                    val total = total(job)
+                    val unfinished = job.dir.isDirectory && OcrPages.readyCount(job.dir, total) < total
+                    if (again && !stopping && unfinished && !OcrPages.isCancelled(job.dir)) queue.addFirst(job)
+                    again = false
+                }
             }
         } finally {
             api?.recycle()
             if (wake.isHeld) wake.release()
+            // Paused by Android (onTimeout) or the service ending: the books still waiting resume
+            // at the next opening of the library (M4-T03, A-098).
+            val waiting = synchronized(lock) {
+                if (stopping) queue.toList().also { queue.clear() } else emptyList()
+            }
+            for (job in waiting) emit(EVENT_PAUSED, job.bookId, OcrPages.readyCount(job.dir, total(job)), total(job))
             synchronized(lock) {
                 // A start that came after the queue emptied already runs its own worker.
                 if (worker == null || worker === Thread.currentThread()) {
@@ -144,27 +176,32 @@ class OcrService : Service() {
                     File(job.dir, OcrPages.META_FILE),
                     "{\"total\":$total,\"engine\":${OcrPages.quote(engineVersion(api))}}",
                 )
-                var done = OcrPages.readyCount(job.dir, total)
-                emit(EVENT_PROGRESS, job.bookId, done, total)
-                while (done < total) {
-                    if (stopping || discarded == job.bookId) break
-                    val page = renderer.openPage(done)
-                    val json = try {
-                        recognizePage(page, done, api)
-                    } finally {
-                        page.close()
+                emit(EVENT_PROGRESS, job.bookId, OcrPages.readyCount(job.dir, total), total)
+                val done = OcrPages.recognizeRemaining(
+                    job.dir,
+                    total,
+                    stop = { stopping || discarded == job.bookId || OcrPages.isCancelled(job.dir) },
+                    recognize = { index ->
+                        val page = renderer.openPage(index)
+                        try {
+                            recognizePage(page, index, api)
+                        } finally {
+                            page.close()
+                        }
+                    },
+                    saved = { ready ->
+                        emit(EVENT_PROGRESS, job.bookId, ready, total)
+                        show(job, ready, total)
+                    },
+                )
+                when {
+                    discarded == job.bookId -> {
+                        discarded = null
+                        job.dir.deleteRecursively()
                     }
-                    if (discarded == job.bookId) break
-                    OcrPages.writeAtomically(File(job.dir, OcrPages.pageName(done)), json)
-                    done++
-                    emit(EVENT_PROGRESS, job.bookId, done, total)
-                    show(job, done, total)
-                }
-                if (discarded == job.bookId) {
-                    discarded = null
-                    job.dir.deleteRecursively()
-                } else if (done == total) {
-                    emit(EVENT_DONE, job.bookId, done, total)
+                    done == total -> emit(EVENT_DONE, job.bookId, done, total)
+                    OcrPages.isCancelled(job.dir) -> emit(EVENT_CANCELLED, job.bookId, done, total)
+                    else -> emit(EVENT_PAUSED, job.bookId, done, total)
                 }
             }
         }
@@ -281,6 +318,9 @@ class OcrService : Service() {
             .build()
     }
 
+    /** Pages of the book from `meta.json`, or -1 before the service first opened its PDF. */
+    private fun total(job: Job): Int = OcrPages.metaTotal(job.dir)
+
     /** Whether a book is being recognised or waits in the queue. */
     private fun holds(bookId: String) = synchronized(lock) {
         current?.bookId == bookId || queue.any { it.bookId == bookId }
@@ -297,6 +337,11 @@ class OcrService : Service() {
         }
     }
 
+    /** Takes a stopped book out of the queue; true when it was waiting there (not running). */
+    private fun unqueue(bookId: String): Boolean = synchronized(lock) {
+        queue.removeAll { it.bookId == bookId }
+    }
+
     fun interface Listener {
         fun onEvent(type: String, bookId: String, done: Int, total: Int)
     }
@@ -307,6 +352,10 @@ class OcrService : Service() {
         const val EVENT_PROGRESS = "progress"
         const val EVENT_DONE = "done"
         const val EVENT_FAILED = "failed"
+        /** The user stopped the book (M4-T03); its saved pages stay and it waits for Continuar. */
+        const val EVENT_CANCELLED = "cancelled"
+        /** Android paused the queue (onTimeout); the next opening of the library resumes it. */
+        const val EVENT_PAUSED = "paused"
         private const val CHANNEL_ID = "ocr"
         private const val NOTIFICATION_ID = 41
         private const val LANGUAGES = "por+eng"
@@ -326,6 +375,28 @@ class OcrService : Service() {
         }
 
         fun isActive(bookId: String) = instance?.holds(bookId) ?: false
+
+        /**
+         * Stops a book's OCR at the user's request (M4-T03): the marker is a file, so the reader
+         * in its own process stops it the same way. The page in hand is dropped and every saved
+         * page stays; a book still waiting leaves the queue at once.
+         */
+        fun cancel(context: Context, bookId: String) {
+            val dir = OcrPages.bookDir(context.filesDir, bookId) ?: return
+            OcrPages.setCancelled(dir, true)
+            val service = instance ?: return
+            if (service.unqueue(bookId)) {
+                val total = OcrPages.metaTotal(dir)
+                service.emit(EVENT_CANCELLED, bookId, OcrPages.readyCount(dir, total), total)
+            }
+        }
+
+        /** Allows a stopped book again and puts it back in the queue, from its saved pages. */
+        fun resume(context: Context, bookId: String, channel: String) {
+            val dir = OcrPages.bookDir(context.filesDir, bookId) ?: return
+            OcrPages.setCancelled(dir, false)
+            start(context, listOf(bookId), channel)
+        }
 
         /**
          * Forgets a book's OCR (the book left the library): out of the queue, and its folder is

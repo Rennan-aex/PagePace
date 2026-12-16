@@ -360,10 +360,13 @@ export function mountCatalog(
     const book = books.find((entry) => entry.id === id);
     if (!book) return;
     const later = (action: () => void) => window.setTimeout(action, 0);
+    // M4-T03: a scanned book being processed stops or continues here (TELAS-leitor-pdf §4).
+    const ocr = cards.get(id)?.view.ocrAction();
     const menu = popover(
       anchor,
       text("card.more"),
       [
+        ...(ocr ? [button(ocr.label, () => later(ocr.run)), popoverDivider()] : []),
         button(text("menu.highlights"), () => later(() => void flow.showHighlights(book))),
         // Corrections need the extracted text (M3-T05, A-032).
         ...(book.pageCount > 0
