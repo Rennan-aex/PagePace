@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application' version '9.4.1'
+}
+
+android {
+    namespace 'com.pagepace.m4native'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'com.pagepace.m4native'
+        minSdk 26
+        targetSdk 37
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    // Two builds of the same engine: one thread (like tesseract.js) and OpenMP.
+    flavorDimensions = ['engine']
+    productFlavors {
+        single {
+            dimension 'engine'
+            applicationIdSuffix '.single'
+        }
+        omp {
+            dimension 'engine'
+            applicationIdSuffix '.omp'
+        }
+    }
+}
+
+dependencies {
+    singleImplementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'
+    ompImplementation 'cz.adaptech.tesseract4android:tesseract4android-openmp:4.9.0'
+}

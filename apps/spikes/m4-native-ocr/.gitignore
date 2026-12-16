@@ -1,0 +1,4 @@
+/build/
+/app/build/
+# copied by scripts/prepare-tessdata.ps1 from the S-A6 best_int files
+/app/src/main/assets/
