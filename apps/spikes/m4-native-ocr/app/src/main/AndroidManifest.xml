@@ -6,7 +6,7 @@
     <!-- Lets the spike read the corpus PDFs in /sdcard/Documents (granted by adb appops). -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
-    <application android:label="PagePace OCR nativo" android:theme="@android:style/Theme.Material.Light">
+    <application android:label="OCR teste" android:theme="@android:style/Theme.Material.Light">
         <activity android:name=".StartActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
