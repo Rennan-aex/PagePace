@@ -17,6 +17,11 @@
 - **Fora de escopo:** Implementação do lote ou decisão antecipada sobre motor nativo.
 - **Testes:** Medição repetível no Redmi e conferência de trecho público reconhecido nas duas escalas.
 
+### M4-T01b · Testar o Tesseract nativo com o app fechado
+- **Status:** `done` (2026-12-15, [relatório](../spikes/M4-T01b-ocr-nativo.md); A-098; conferido pelo PO com o gesto real de fechar nos recentes)
+- **Objetivo:** Medir o Tesseract4Android num serviço Kotlin no Redmi, com o app fechado, contra os números da M4-T01.
+- **Aceite (verificável):** Livro inteiro com o app fechado: duração, pico de memória, qualidade contra o WASM e páginas concluídas com a tela apagada.
+
 ### M4-T02 · Reconhecer e gravar páginas
 - **Status:** `todo`
 - **Requisitos:** A-020, A-031; decisão M4-T01.
