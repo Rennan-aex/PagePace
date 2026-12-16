@@ -48,6 +48,16 @@ async function call(expr, timeoutMs = 20000) {
   }
 }
 
+// pdf.js agenda o desenho da pagina por requestAnimationFrame, que nao dispara
+// com a pagina escondida (app em segundo plano): o lote ficava parado no render
+// (medido na M4-T01, 3 paginas em 45 min com o servico ligado). O lote real deve
+// desenhar sem rAF (intent "print" ou OffscreenCanvas num worker); aqui a troca
+// e feita por fora, com MessageChannel, que o WebView nao estrangula.
+const NO_RAF = `(() => { if (window.__m4NoRaf) return "already"; const ch = new MessageChannel(); const q = [];
+  ch.port1.onmessage = () => { const cb = q.shift(); if (cb) cb(performance.now()); };
+  window.requestAnimationFrame = (cb) => { q.push(cb); ch.port2.postMessage(0); return q.length; };
+  window.__m4NoRaf = true; return "patched"; })()`;
+console.log("noRaf", JSON.stringify(await call(NO_RAF)));
 const skipBelow = skip === "none" ? null : Number(skip);
 const args = { file };
 await call(`window.__sa6.run("open", ${JSON.stringify(args)}).then(r => ({pages: r.pages}))`, 120000).then((r) => console.log("open", JSON.stringify(r)));
