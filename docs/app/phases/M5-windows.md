@@ -8,7 +8,7 @@
 ## Tarefas
 
 ### M5-T01 · Validar a casca do Windows
-- **Status:** `todo`
+- **Status:** `done` (2026-12-17, A-106; Tauri 2 aprovado, Electron não precisou ser medido; checklist `tests/manual/m5-t01-windows-shell-checklist.md`)
 - **Requisitos:** A-053.
 - **Objetivo:** Testar Tauri no Windows e registrar a escolha da casca local.
 - **Entradas / dependências:** M0-D1 e M1-T01; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§1–2; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §6. Aplicar [DESIGN.md](../DESIGN.md).

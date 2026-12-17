@@ -13,7 +13,18 @@ const TIMEOUT: Duration = Duration::from_secs(45);
 
 /// Collected in the page after it loads; `main` holds the reader once it booted.
 pub const PAGE_SCRIPT: &str = r#"
-setTimeout(() => {
+setTimeout(async () => {
+  // The CSP must stop any request that leaves the app: the shell works offline.
+  const violations = [];
+  document.addEventListener("securitypolicyviolation", (event) =>
+    violations.push(event.effectiveDirective),
+  );
+  const fetchFailed = await fetch("https://example.com/", { cache: "no-store" }).then(
+    () => false,
+    () => true,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const remoteBlocked = fetchFailed && violations.includes("connect-src");
   const main = document.querySelector("main");
   const report = {
     userAgent: navigator.userAgent,
@@ -35,6 +46,7 @@ setTimeout(() => {
     })(),
     wasm: typeof WebAssembly === "object",
     worker: typeof Worker === "function",
+    remoteBlocked,
   };
   window.__TAURI_INTERNALS__.invoke("probe_report", { report });
 }, 2000);

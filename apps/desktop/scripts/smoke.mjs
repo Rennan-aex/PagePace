@@ -24,6 +24,7 @@ const checks = {
   "local storage": report.page?.localStorage === true,
   "app data writable": report.appDataWritable === true,
   "served from the app": report.page?.origin === "http://tauri.localhost",
+  "remote requests blocked": report.page?.remoteBlocked === true,
 };
 console.log(JSON.stringify({ ...report, seconds }, null, 2));
 for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? "OK  " : "FAIL"} ${name}`);
