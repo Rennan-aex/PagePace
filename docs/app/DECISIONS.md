@@ -483,3 +483,9 @@ Ver `OPEN-QUESTIONS.md`.
 **Contexto** O PO quer um APK beta compilado para testadores, com versão "Beta 0.A.B": A = etapas planejadas das fases M concluídas, B = extras (correções, rodadas visuais e de debug, spikes fora do plano), contados por PR mesclado; PRs só de documentação e a trilha REV do extrator ficam fora.
 **Decisão** Primeira beta: `versionName "Beta 0.28.40"`, `versionCode` = A × 100 + B (2840), que cresce a cada etapa ou extra. A chave de assinatura é do PO e fica fora do repositório (`*.jks` no `.gitignore`); o Gradle só assina quando `PAGEPACE_KEYSTORE` e a senha estão no ambiente, e `apps/reader/scripts/build-beta.ps1` pede a senha sem gravá-la. Sem essas variáveis, o release sai sem assinatura, como antes (CI).
 **Consequências** Perder a chave obriga quem tem o beta a desinstalar para atualizar; o PO guarda uma cópia. Cada beta nova recalcula A e B.
+
+### A-105 · Arrasto para a esquerda nas duas pausas, cores do CSS minificado e Beta 0.28.42 (REV-X04) · aceita · 2026-12-17
+
+**Contexto** O PO pediu o arrasto da pausa com contexto igual ao da simples (A-103). Um testador achou a leitura padrão quebrada no Meia-noite: o minificador de CSS do build escreve o `--scrim` como hex de 4 dígitos (alfa por último) e o leitor Kotlin só lê `#rrggbb`/`#aarrggbb`.
+**Decisão** (1) Na tela pausada, arrastar da direita para a esquerda avança nas duas pausas; a trilha segue da esquerda para a direita. (2) `androidColor` aceita `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa` e a notação funcional, e move o alfa para a frente; o motivo de uma falha ao abrir vai para o log e para o aviso. (3) Nova beta pela regra da A-104: A = 28, B = 40 + 2 PRs desta rodada = 42, `Beta 0.28.42` (código 2842).
+**Consequências** Os temas Dia, Tarde e Noite também recebiam o scrim com o alfa no lugar errado (fundo do aviso transparente); agora todos chegam certos. Teste: toda cor de tokens.css vira uma cor que o Android aceita.

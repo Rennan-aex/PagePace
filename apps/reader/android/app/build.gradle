@@ -14,8 +14,8 @@ android {
         applicationId "com.pagepace.reader"
         minSdkVersion rootProject.ext.minSdkVersion
         // A-104: "Beta 0.A.B" (A planned steps of the M phases, B extras); code = A * 100 + B.
-        versionCode 2840
-        versionName "Beta 0.28.40"
+        versionCode 2842
+        versionName "Beta 0.28.42"
         // The only device test is the PDF viewer test, which runs in the viewer process.
         testInstrumentationRunner "com.pagepace.reader.pdf.PdfViewerTest"
         aaptOptions {
