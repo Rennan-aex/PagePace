@@ -227,14 +227,19 @@ describe("text corrections (M3-T05)", () => {
     const after = correctedBook(book, addCorrection(emptyOverlay(ID), split ? [split] : []));
     expect(sourcePassage(book, after, 2)).toMatchObject({ end: "na página seguinte." });
     expect(sourcePassage(book, after, 2).start).toBeUndefined();
-    expect(sourcePassage(book, after, 3)).toMatchObject({ start: "Outro assunto começa logo depois." });
+    expect(sourcePassage(book, after, 3)).toMatchObject({
+      start: "Outro assunto começa logo depois.",
+    });
     expect(sourcePassage(book, after, 3).end).toBeUndefined();
     // A whole extracted block needs no edges.
     expect(sourcePassage(book, after, 4)).toEqual({ blocks: [book.blocks[3]] });
   });
 
   it("keeps at most eight words at each edge", () => {
-    const long = { ...book, blocks: [block("c1", "um dois três quatro cinco seis sete oito nove dez onze doze", 0)] };
+    const long = {
+      ...book,
+      blocks: [block("c1", "um dois três quatro cinco seis sete oito nove dez onze doze", 0)],
+    };
     const offset = blockText(long.blocks[0] as Block).indexOf("três");
     const split = splitOp(long, 0, offset, stamp());
     const after = correctedBook(long, addCorrection(emptyOverlay(ID), split ? [split] : []));
