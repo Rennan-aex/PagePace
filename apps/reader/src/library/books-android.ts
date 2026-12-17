@@ -77,9 +77,14 @@ export function mountBooks(
         standard.disabled = true;
         void flow
           .openStandard(record)
-          .catch(() => {
-            // The extracted text is still fine: a failed opening is not an import error.
-            toast(text("card.standardFailed"));
+          .catch((error: unknown) => {
+            // The extracted text is still fine: a failed opening is not an import error. The
+            // reason goes to the log and, for testers' reports, after the notice (REV-X04).
+            console.error("Could not open the standard reading", error);
+            const reason = error instanceof Error ? error.message : String(error);
+            toast(
+              reason ? `${text("card.standardFailed")} (${reason})` : text("card.standardFailed"),
+            );
           })
           .finally(() => {
             standard.disabled = false;

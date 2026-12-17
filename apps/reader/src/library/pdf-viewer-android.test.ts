@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Annotation } from "@pagepace/schema";
 import { describe, expect, it } from "vitest";
 import {
@@ -119,6 +120,30 @@ describe("androidColor", () => {
     expect(androidColor("#fff")).toBe("#ffffff"); // design-allow: colour conversion fixture
     expect(androidColor("rgba(0, 0, 0, 0.6)")).toBe("#99000000"); // design-allow: colour conversion fixture
     expect(androidColor("rgb(47,51,56)")).toBe("#2f3338"); // design-allow: colour conversion fixture
+  });
+
+  it("moves the alpha of #rgba and #rrggbbaa to the front", () => {
+    expect(androidColor("#f80c")).toBe("#ccff8800"); // design-allow: colour conversion fixture
+    expect(androidColor("#2F333852")).toBe("#522f3338"); // design-allow: colour conversion fixture
+  });
+
+  it("reads the scrim of the four themes as the CSS minifier writes it (REV-X04)", () => {
+    expect(androidColor("#2f333852")).toBe("#522f3338"); // design-allow: Tarde scrim, minified
+    expect(androidColor("#2f33384d")).toBe("#4d2f3338"); // design-allow: Dia scrim, minified
+    expect(androidColor("#00000073")).toBe("#73000000"); // design-allow: Noite scrim, minified
+    expect(androidColor("#0009")).toBe("#99000000"); // design-allow: Meia-noite scrim, minified
+  });
+
+  it("turns every colour of tokens.css into a colour Android accepts", () => {
+    const css = readFileSync(
+      new URL("../../../../docs/app/ux/tokens.css", import.meta.url),
+      "utf8",
+    );
+    const colours = css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) ?? [];
+    expect(colours.length).toBeGreaterThan(20);
+    for (const colour of colours) {
+      expect(androidColor(colour), colour).toMatch(/^#([0-9a-f]{6}|[0-9a-f]{8})$/);
+    }
   });
 });
 
