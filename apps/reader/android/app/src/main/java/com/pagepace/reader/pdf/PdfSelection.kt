@@ -6,6 +6,9 @@ import android.graphics.pdf.PdfRenderer
 import android.graphics.pdf.models.selection.SelectionBoundary
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.pagepace.reader.ocr.OcrPages
+import java.io.File
+import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /**
@@ -20,6 +23,8 @@ data class PdfSelection(
     val rectangles: List<RectF>,
     val start: Edge,
     val end: Edge,
+    /** True when the words come from the OCR of a scanned page (M4-T04): the edges are word indexes. */
+    val ocr: Boolean = false,
 ) {
     data class Edge(val index: Int, val point: Point, val isRtl: Boolean)
 }
@@ -173,4 +178,59 @@ internal fun passageTextLines(page: PdfRenderer.Page, box: PassageBox): FloatArr
     } catch (error: RuntimeException) {
         FloatArray(0)
     }
+}
+
+/**
+ * The OCR layer of a scanned page from its saved JSON (M4-T04), or null when the page is not
+ * recognized yet or the file cannot be read. [pageWidth] and [pageHeight] are the page's points.
+ */
+internal fun readOcrLayer(file: File, pageWidth: Int, pageHeight: Int): OcrLayer? {
+    if (!file.isFile) return null
+    return try {
+        val json = JSONObject(file.readText(Charsets.UTF_8))
+        val lines = json.optJSONArray("lines")
+        val words = List(lines?.length() ?: 0) { lineIndex ->
+            val line = lines!!.optJSONObject(lineIndex)?.optJSONArray("words")
+            List(line?.length() ?: 0) { wordIndex ->
+                val word = line!!.optJSONObject(wordIndex)
+                val box = word?.optJSONObject("bbox")
+                OcrPages.Word(
+                    word?.optString("text").orEmpty(),
+                    box?.optInt("x0") ?: 0, box?.optInt("y0") ?: 0, box?.optInt("x1") ?: 0, box?.optInt("y1") ?: 0,
+                    word?.optDouble("confidence", 0.0)?.toFloat() ?: 0f,
+                )
+            }
+        }
+        OcrLayer.project(
+            json.optInt("imageWidth"), json.optInt("imageHeight"), pageWidth.toFloat(), pageHeight.toFloat(), words,
+        )
+    } catch (error: Exception) {
+        null
+    }
+}
+
+/**
+ * Selects on a scanned page like [selectText] does on a page with text (M4-T04): a long press
+ * must hit a word; a moving handle takes the nearest word. ([x], [y]) are page points.
+ */
+internal fun OcrLayer.selectText(
+    pageIndex: Int,
+    pageWidth: Int,
+    pageHeight: Int,
+    x: Float,
+    y: Float,
+    fixed: PdfSelection.Edge?,
+): PdfSelection? {
+    val hit = (if (fixed == null) wordAt(x, y) else nearestWord(x, y)) ?: return null
+    val anchor = fixed?.index?.takeIf { it in words.indices } ?: hit
+    val chosen = select(anchor, hit) ?: return null
+    fun point(px: Float, py: Float) =
+        Point(px.roundToInt().coerceIn(0, pageWidth - 1), py.roundToInt().coerceIn(0, pageHeight - 1))
+    return PdfSelection(
+        pageIndex + 1, pageWidth, pageHeight, chosen.text,
+        chosen.rectangles.map { RectF(it[0], it[1], it[2], it[3]) },
+        PdfSelection.Edge(chosen.start, point(chosen.startX, chosen.startY), false),
+        PdfSelection.Edge(chosen.end, point(chosen.endX, chosen.endY), false),
+        ocr = true,
+    )
 }

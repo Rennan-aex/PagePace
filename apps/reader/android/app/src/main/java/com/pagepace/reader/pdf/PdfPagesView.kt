@@ -28,6 +28,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.animation.LinearInterpolator
 import android.widget.OverScroller
+import com.pagepace.reader.ocr.OcrPages
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.hypot
@@ -130,6 +131,13 @@ internal class PdfPagesView(
     internal var selection: PdfSelection? = null
         private set
     private var selectionRequest = 0
+    /**
+     * The book's OCR folder (M4-T04): a page with a saved JSON there is selected through its
+     * recognized words. Set before [open]; null for a book without OCR.
+     */
+    internal var ocrDir: File? = null
+    /** Recognized pages already read, by page index; only touched on the worker thread. */
+    private val ocrLayers = HashMap<Int, OcrLayer>()
     private var selectionBusy = false
     private var handleDrag: HandleDrag? = null
     private var copyMode: ActionMode? = null
@@ -291,6 +299,7 @@ internal class PdfPagesView(
         worker.execute {
             renderer?.close()
             renderer = null
+            ocrLayers.clear()
             try {
                 val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 val pdf = try {
@@ -644,8 +653,8 @@ internal class PdfPagesView(
         fixed: PdfSelection.Edge? = null,
         moveStart: Boolean = false,
     ) {
-        // Android 8 to 14 only show the pages (A-043).
-        if (closed || Build.VERSION.SDK_INT < 35) return
+        // Android 8 to 14 only select the recognized text of scanned pages (A-043, M4-T04).
+        if (closed) return
         val current = camera ?: return
         if (!current.ready || pageIndex in failedPages) return
         // Positions in page widths; the worker turns them into the page's own points.
@@ -661,11 +670,22 @@ internal class PdfPagesView(
         worker.execute {
             val result = try {
                 renderer?.openPage(pageIndex)?.use { page ->
-                    val point = Point(
-                        (relativeX * page.width).roundToInt().coerceIn(0, page.width - 1),
-                        (relativeY * page.width).roundToInt().coerceIn(0, page.height - 1),
-                    )
-                    page.selectText(pageIndex, point, fixed, moveStart)
+                    val layer = ocrLayer(pageIndex, page.width, page.height)
+                    when {
+                        // A scanned page keeps to its OCR words, also while a handle moves.
+                        layer != null -> layer.selectText(
+                            pageIndex, page.width, page.height, relativeX * page.width, relativeY * page.width,
+                            fixed,
+                        )
+                        Build.VERSION.SDK_INT >= 35 -> {
+                            val point = Point(
+                                (relativeX * page.width).roundToInt().coerceIn(0, page.width - 1),
+                                (relativeY * page.width).roundToInt().coerceIn(0, page.height - 1),
+                            )
+                            page.selectText(pageIndex, point, fixed, moveStart)
+                        }
+                        else -> null
+                    }
                 }
             } catch (error: RuntimeException) {
                 null
@@ -685,6 +705,18 @@ internal class PdfPagesView(
                 }
             }
         }
+    }
+
+    /**
+     * The OCR words of a recognized page, or null (M4-T04). A page not saved yet is looked for
+     * again at the next press, so the first pages are selectable while the queue still runs.
+     */
+    private fun ocrLayer(pageIndex: Int, width: Int, height: Int): OcrLayer? {
+        ocrLayers[pageIndex]?.let { return it }
+        val dir = ocrDir ?: return null
+        val layer = readOcrLayer(File(dir, OcrPages.pageName(pageIndex)), width, height) ?: return null
+        ocrLayers[pageIndex] = layer
+        return layer
     }
 
     // Only the system's own Copy, as DESIGN §4 allows for text selection.

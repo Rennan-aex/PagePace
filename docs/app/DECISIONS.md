@@ -457,3 +457,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Contexto** A M4-T03 controla o OCR da A-099 pela biblioteca e pelo leitor (pergunta 10). O leitor roda em outro processo (A-088).
 **Decisão** (1) Parar grava o marcador `files/ocr/<sha256>/cancelled`; o serviço olha o marcador antes de cada página e antes de salvá-la: a página em andamento é descartada e as salvas ficam. Arquivo, e não chamada, para o leitor parar do próprio processo. (2) Livro parado não volta sozinho ao abrir a biblioteca; só Continuar tira o marcador e recomeça das páginas salvas. (3) No `onTimeout` do `dataSync` (A-098) a fila pausa sem marcador e a próxima abertura da biblioteca retoma. (4) O contador é sempre o das páginas salvas: o card ouve os eventos do serviço e a faixa do leitor lê a pasta a cada 1,5 s.
 **Consequências** Controles: linha no ⋮ do livro (Parar/Continuar processamento), botão Continuar no card parado e faixa no pé do leitor com Parar/Continuar (LACUNAS). Testes: `OcrPagesTest` (parar no meio da página, retomar) e `ocr-state.test.ts` (transições).
+
+### A-101 · Seleção do texto reconhecido no PDF escaneado (M4-T04) · aceita · 2026-12-16
+
+**Contexto** A M4-T04 torna selecionável o texto da A-099 no leitor Kotlin (A-043), que só seleciona páginas com camada de texto.
+**Alternativas** (1) Gravar uma camada de texto no PDF; (2) selecionar pelas caixas do JSON de cada página, sem tocar no PDF.
+**Decisão** (2). Página com `files/ocr/<sha256>/page-NNNN.json` é selecionada pelas palavras do OCR (`OcrLayer.kt`): caixas divididas pela escala da imagem e levadas aos pontos da página; ordem de leitura do arquivo; palavra sem texto ou sem caixa fica de fora. Pressão longa precisa acertar a palavra (folga de 3 pt); a alça pega a palavra mais próxima. Página sem JSON é lida de novo a cada pressão, então as prontas já selecionam com a fila andando. Vale também no Android 8 a 14.
+**Consequências** Destaque, nota, Dinâmico e Copiar usam o mesmo `PdfSelection`, então a persistência e o desenho sob zoom não mudam. Testes: `OcrLayerTest` (projeção, ordem, caixas ausentes) e o modo `-e ocr true` do `PdfViewerTest`. "Ver original" em página escaneada segue sem texto (BACKLOG).
