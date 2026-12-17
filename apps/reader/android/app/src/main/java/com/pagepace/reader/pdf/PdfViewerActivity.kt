@@ -45,6 +45,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.pagepace.reader.R
+import com.pagepace.reader.ocr.OcrPages
 import org.json.JSONArray
 import org.json.JSONException
 import java.text.NumberFormat
@@ -243,6 +244,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             palette.selection, labels.retry, labels.pageError, this,
         )
         pages.markColors = marking.marks
+        // Scanned pages are selected through their saved OCR words (M4-T04).
+        pages.ocrDir = OcrPages.bookDir(filesDir, bookId)
         val saved = readMarks(intent.getStringExtra(EXTRA_ANNOTATIONS))
         state?.getString(STATE_MARKS)?.let { sessionMarks += readMarks(it) }
         state?.getStringArrayList(STATE_DELETED)?.let { deletedIds += it }
