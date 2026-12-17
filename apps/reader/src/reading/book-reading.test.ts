@@ -65,12 +65,24 @@ describe("stored reading", () => {
       passageKind: DEFAULT_PASSAGE_KIND,
       letterSize: "medium",
       continueAtChunkEnd: false,
+      chunkGapSeconds: 0,
     });
     expect(defaultSettings("350", "sentence").speedWpm).toBe(350);
     expect(defaultSettings("350", "sentence").passageKind).toBe("sentence");
     expect(defaultSettings("abc", "line").speedWpm).toBe(400);
     expect(resumeAtFrom(null)).toBe(DEFAULT_RESUME_AT);
     expect(resumeAtFrom("word")).toBe("word");
+  });
+
+  it("keeps the gap before the next passage between 0 and 60 seconds", () => {
+    const read = (chunkGapSeconds: unknown) =>
+      parseBookReading(JSON.stringify({ settings: { chunkGapSeconds } }), defaults)?.settings
+        .chunkGapSeconds;
+    expect(read(2.4)).toBe(2);
+    expect(read(-5)).toBe(0);
+    expect(read(500)).toBe(60);
+    expect(read("x")).toBe(0);
+    expect(parseBookReading("{}", defaults)?.settings.chunkGapSeconds).toBe(0);
   });
 
   it("round-trips and repairs invalid fields", () => {
@@ -81,6 +93,7 @@ describe("stored reading", () => {
         passageKind: "page",
         letterSize: "huge",
         continueAtChunkEnd: true,
+        chunkGapSeconds: 3,
       },
       skippedPages: [3, 1, 3, -1, 2.5, "x"],
       wordId: "p1:2",
