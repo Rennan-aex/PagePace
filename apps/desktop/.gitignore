@@ -1,0 +1,5 @@
+# Tauri build outputs and files generated from docs/app/ux (tokens and texts)
+src-tauri/target/
+src-tauri/gen/
+src-tauri/generated/
+src-tauri/icons/
