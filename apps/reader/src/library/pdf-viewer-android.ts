@@ -66,6 +66,12 @@ export interface PdfViewerOptions {
    * keeps it underlined while it stays open; nothing is saved.
    */
   passage?: number[];
+  /**
+   * REV-X03: the first and last words of a passage that starts or ends inside its boxes (a
+   * split). The viewer finds them on the page and underlines only the lines between.
+   */
+  passageStart?: string;
+  passageEnd?: string;
   /** "Ler em dinâmico daqui" needs the extracted text of the book. */
   dynamicAvailable: boolean;
   /** `#rrggbb` or `#aarrggbb`, as Android's `Color.parseColor` reads them. */
@@ -198,6 +204,8 @@ export interface ViewerOpening {
   start?: PdfPosition | null;
   focusId?: string;
   passage?: PassageBox[];
+  passageStart?: string;
+  passageEnd?: string;
   dynamicAvailable?: boolean;
   locale?: string;
 }
@@ -300,6 +308,10 @@ export function viewerOptions(
     ...(opening.start ? { start: opening.start } : {}),
     ...(opening.focusId ? { focusId: opening.focusId } : {}),
     ...(opening.passage?.length ? { passage: passageValues(opening.passage) } : {}),
+    ...(opening.passage?.length && opening.passageStart
+      ? { passageStart: opening.passageStart }
+      : {}),
+    ...(opening.passage?.length && opening.passageEnd ? { passageEnd: opening.passageEnd } : {}),
     dynamicAvailable: opening.dynamicAvailable ?? false,
     colors: {
       bg: token("--bg"),

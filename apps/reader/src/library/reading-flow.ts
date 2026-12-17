@@ -199,12 +199,16 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
         }
         notify();
       },
-      original(sources) {
-        const first = sources[0];
+      original(source) {
+        const first = source.blocks[0];
         if (!first) return;
         const start = { page: first.origin.pageFrom, offset: 0 };
-        const passage = sources.flatMap((source) => blockPassage(source.origin));
-        void openStandard(target, { start, passage }).catch(() => undefined);
+        const passage = source.blocks.flatMap((block) => blockPassage(block.origin));
+        const edges = {
+          ...(source.start ? { passageStart: source.start } : {}),
+          ...(source.end ? { passageEnd: source.end } : {}),
+        };
+        void openStandard(target, { start, passage, ...edges }).catch(() => undefined);
       },
     });
   }

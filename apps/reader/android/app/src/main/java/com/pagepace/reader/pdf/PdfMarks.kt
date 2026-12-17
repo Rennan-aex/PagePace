@@ -182,6 +182,44 @@ internal object PdfMarks {
     }
 
     /**
+     * REV-X03: the rows of a split passage, from the row that holds [start] to the row that
+     * holds [end] (each left, top, right, bottom in points; null leaves that side whole). The
+     * first row starts at the left of [start] and the last one ends at the right of [end]. An
+     * edge on no row is ignored; edges in the wrong order leave the rows as they are.
+     */
+    fun trimRows(rows: FloatArray, start: FloatArray?, end: FloatArray?): FloatArray {
+        val count = rows.size / 4
+        fun rowOf(edge: FloatArray?): Int? {
+            if (edge == null || edge.size < 4) return null
+            val middle = (edge[1] + edge[3]) / 2f
+            return (0 until count).firstOrNull { middle >= rows[it * 4 + 1] && middle <= rows[it * 4 + 3] }
+        }
+        val first = rowOf(start)
+        val last = rowOf(end)
+        val from = first ?: 0
+        val to = last ?: (count - 1)
+        if (count == 0 || from > to) return rows
+        val trimmed = rows.copyOfRange(from * 4, (to + 1) * 4)
+        if (first != null && start != null) {
+            val left = maxOf(trimmed[0], start[0])
+            if (left < trimmed[2]) trimmed[0] = left
+        }
+        if (last != null && end != null) {
+            val at = (to - from) * 4
+            val right = minOf(trimmed[at + 2], end[2])
+            if (right > trimmed[at]) trimmed[at + 2] = right
+        }
+        return trimmed
+    }
+
+    /** Whether the middle of a rectangle is inside [box] (the test of [passageRows]). */
+    fun insideBox(box: PassageBox, left: Float, top: Float, right: Float, bottom: Float): Boolean {
+        val middle = (top + bottom) / 2f
+        return right > left && bottom > top && middle >= box.top && middle <= box.bottom &&
+            right > box.left && left < box.right
+    }
+
+    /**
      * The text rows inside [box]: rectangles whose middle is inside the box, pieces of one
      * line (words, runs) joined, top to bottom, cut to the box. Empty without any.
      */
