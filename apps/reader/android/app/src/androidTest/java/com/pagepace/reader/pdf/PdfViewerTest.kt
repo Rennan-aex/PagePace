@@ -65,6 +65,7 @@ class PdfViewerTest : Instrumentation() {
         folder.mkdirs()
         arguments.getString("show")?.let { page -> return show(page.toInt()) }
         if (arguments.getString("ocr") == "true") return "PASS sdk=${Build.VERSION.SDK_INT} " + ocrSelection().joinToString(" ")
+        arguments.getString("search")?.let { query -> return searchProbe(query) }
         arguments.getString("passage")?.let { values ->
             return passageProbe(File(folder, requireNotNull(arguments.getString("file"))), values)
         }
@@ -814,8 +815,9 @@ class PdfViewerTest : Instrumentation() {
      */
     private fun passageProbe(file: File, values: String): String {
         val boxes = PdfMarks.passageBoxes(values.split(",").map { it.trim().toFloat() }.toFloatArray())
-        val edgeStart = arguments.getString("start")
-        val edgeEnd = arguments.getString("end")
+        // URL-encoded, so that spaces and accents pass through `adb shell`.
+        val edgeStart = arguments.getString("start")?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+        val edgeEnd = arguments.getString("end")?.let { java.net.URLDecoder.decode(it, "UTF-8") }
         if (boxes.size > 1 || edgeStart != null || edgeEnd != null) {
             // REV-X03: `-e start` and `-e end` are the edge words of a split passage.
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
@@ -842,6 +844,31 @@ class PdfViewerTest : Instrumentation() {
                     val baselines = if (Build.VERSION.SDK_INT >= 35) page.rowBaselines(rows).toList() else emptyList()
                     return "PASS lines=${chosen.size / 4} chosen=${chosen.toList()} rows=${rows.toList()} " +
                         "baselines=$baselines"
+                }
+            }
+        }
+    }
+
+    /**
+     * `-e file <name> -e page <n> -e search <url-encoded text>`: what the page text search finds
+     * (REV-X03), and the page text around it, to see why an edge of a split passage is missed.
+     */
+    private fun searchProbe(encoded: String): String {
+        val query = java.net.URLDecoder.decode(encoded, "UTF-8")
+        val page = requireNotNull(arguments.getString("page")).toInt()
+        val file = File(folder, requireNotNull(arguments.getString("file")))
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+            PdfRenderer(descriptor).use { pdf ->
+                pdf.openPage(page).use { open ->
+                    if (Build.VERSION.SDK_INT < 35) return "PASS sdk<35"
+                    val found = open.searchText(query).joinToString(";") { match ->
+                        "${match.textStartIndex}:" + match.bounds.joinToString("|") { "${it.left},${it.top},${it.right},${it.bottom}" }
+                    }
+                    val text = open.textContents.joinToString("\n") { it.text }
+                    val words = query.split(" ").filter { it.isNotEmpty() }
+                    val at = words.lastOrNull()?.let { text.indexOf(it) } ?: -1
+                    val near = if (at >= 0) text.substring(maxOf(0, at - 120), minOf(text.length, at + 60)) else "(last word not in text)"
+                    return "PASS found=[$found] near=<<$near>>"
                 }
             }
         }

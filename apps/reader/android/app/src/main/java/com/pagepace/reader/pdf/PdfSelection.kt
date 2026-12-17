@@ -188,7 +188,7 @@ internal fun passageShares(
 ): List<Pair<Int, List<Share>>> {
     val boxes = passageBoxes.filter { it.page < pdf.pageCount }
     if (boxes.isEmpty()) return emptyList()
-    fun edges(text: String?, atStart: Boolean): List<FloatArray?> {
+    fun edges(text: String?, atStart: Boolean): List<PassageEdge?> {
         val words = edgeWords(text)
         return boxes.map { box ->
             if (words.isEmpty()) null
@@ -197,15 +197,19 @@ internal fun passageShares(
     }
     val starts = edges(passageStart, atStart = true)
     val ends = edges(passageEnd, atStart = false)
-    val first = starts.indexOfFirst { it != null }.takeIf { it >= 0 } ?: 0
-    val last = ends.indexOfLast { it != null }.takeIf { it >= first } ?: (boxes.size - 1)
+    // The box where the most of the edge words are found holds the edge: the same last words
+    // can end a passage and its translation on the next page (an abstract and its resumo).
+    fun best(found: List<PassageEdge?>, indices: IntProgression): Int? =
+        indices.filter { found[it] != null }.maxByOrNull { found[it]!!.score }
+    val first = best(starts, starts.indices) ?: 0
+    val last = best(ends, (ends.size - 1 downTo first)) ?: (boxes.size - 1)
     return (first..last).mapNotNull { index ->
         val box = boxes[index]
         pdf.openPage(box.page).use { page ->
             val lines = passageUnderlines(
                 page, box,
-                starts[index].takeIf { index == first },
-                ends[index].takeIf { index == last },
+                starts[index].takeIf { index == first }?.rect,
+                ends[index].takeIf { index == last }?.rect,
             )
             PdfMarks.shares(lines, page.width, page.height).takeIf { it.isNotEmpty() }?.let { box.page to it }
         }
@@ -217,32 +221,53 @@ internal fun edgeWords(text: String?): List<String> =
     text?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
 
 /**
- * Where a split passage starts ([atStart]) or ends inside [box] (REV-X03): the first or last
- * rectangle of the page text that matches its edge [words], as left, top, right, bottom. The
- * search drops words from the far side until it finds them (a hyphen at a line break or a
- * page turn breaks a longer phrase); a short phrase found twice in the box is not trusted.
- * Null when nothing matches or before Android 15.
+ * Where a split passage starts or ends in a box (REV-X03): [rect] is the left, top, right,
+ * bottom of the edge on the page; [score] says how much of the edge text was found, so the
+ * box that holds it best wins. An edge found only without its outer words (a footnote mark
+ * glued to the last word, a hyphen at a line break) has an open side: that row is kept whole.
  */
-internal fun passageEdge(page: PdfRenderer.Page, box: PassageBox, words: List<String>, atStart: Boolean): FloatArray? {
+internal class PassageEdge(val rect: FloatArray, val score: Float)
+
+/**
+ * Where a split passage starts ([atStart]) or ends inside [box] (REV-X03): the first or last
+ * rectangle of the page text that matches its edge [words]. The search drops words from the
+ * far side until it finds them (a hyphen at a line break or a page turn breaks a longer
+ * phrase); a short phrase found twice in the box is not trusted. When even the outermost word
+ * is not found, up to [MAX_SKIPPED_EDGE_WORDS] of them are left out and the row found is kept
+ * whole on that side. Null when nothing matches or before Android 15.
+ */
+internal fun passageEdge(page: PdfRenderer.Page, box: PassageBox, words: List<String>, atStart: Boolean): PassageEdge? {
     if (Build.VERSION.SDK_INT < 35 || words.isEmpty()) return null
-    for (count in words.size downTo 1) {
-        val query = (if (atStart) words.take(count) else words.takeLast(count)).joinToString(" ")
-        val matches = try {
-            page.searchText(query)
-        } catch (error: RuntimeException) {
-            emptyList()
+    for (skip in 0..minOf(MAX_SKIPPED_EDGE_WORDS, words.size - 1)) {
+        val rest = if (atStart) words.drop(skip) else words.dropLast(skip)
+        for (count in rest.size downTo 1) {
+            if (skip > 0 && count < 2) break
+            val query = (if (atStart) rest.take(count) else rest.takeLast(count)).joinToString(" ")
+            val matches = try {
+                page.searchText(query)
+            } catch (error: RuntimeException) {
+                emptyList()
+            }
+            val inside = matches.filter { match ->
+                val rect = (if (atStart) match.bounds.firstOrNull() else match.bounds.lastOrNull()) ?: return@filter false
+                PdfMarks.insideBox(box, rect.left, rect.top, rect.right, rect.bottom)
+            }
+            if (inside.isEmpty() || (inside.size > 1 && count < MIN_TRUSTED_EDGE_WORDS)) continue
+            val chosen = if (atStart) inside.minBy { it.textStartIndex } else inside.maxBy { it.textStartIndex }
+            val rect = if (atStart) chosen.bounds.first() else chosen.bounds.last()
+            val edge = floatArrayOf(rect.left, rect.top, rect.right, rect.bottom)
+            if (skip > 0) {
+                // The real edge is a little further out: the row stays whole on that side.
+                if (atStart) edge[0] = Float.NEGATIVE_INFINITY else edge[2] = Float.POSITIVE_INFINITY
+            }
+            return PassageEdge(edge, count - skip * 0.5f)
         }
-        val inside = matches.filter { match ->
-            val rect = (if (atStart) match.bounds.firstOrNull() else match.bounds.lastOrNull()) ?: return@filter false
-            PdfMarks.insideBox(box, rect.left, rect.top, rect.right, rect.bottom)
-        }
-        if (inside.isEmpty() || (inside.size > 1 && count < MIN_TRUSTED_EDGE_WORDS)) continue
-        val chosen = if (atStart) inside.minBy { it.textStartIndex } else inside.maxBy { it.textStartIndex }
-        val rect = (if (atStart) chosen.bounds.first() else chosen.bounds.last())
-        return floatArrayOf(rect.left, rect.top, rect.right, rect.bottom)
     }
     return null
 }
+
+/** Outer words an edge may leave out when they are not found on the page. */
+private const val MAX_SKIPPED_EDGE_WORDS = 2
 
 /** A phrase shorter than this must be found only once in the box to mark an edge. */
 private const val MIN_TRUSTED_EDGE_WORDS = 4
