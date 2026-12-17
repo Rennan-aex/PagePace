@@ -20,7 +20,8 @@ import {
   mergeOps,
   roleOp,
   type Stamp,
-  sourceBlocks,
+  type SourcePassage,
+  sourcePassage,
   splitOp,
   undoLast,
 } from "./corrections";
@@ -34,9 +35,10 @@ export interface CorrectionsDeps {
   save(next: Overlay, before: Book, after: Book): Promise<void>;
   /**
    * "Ver original": the PDF at the passage, which flashes and stays underlined there.
-   * `sources` are the extracted blocks behind the corrected one (`sourceBlocks`).
+   * `source` holds the extracted blocks behind the corrected one and, for a split, the
+   * words where it starts or ends inside them (`sourcePassage`).
    */
-  original(sources: readonly Block[]): void;
+  original(source: SourcePassage): void;
 }
 
 /** Rows added at a time, so a long book opens without building every passage. */
@@ -172,7 +174,7 @@ export async function openCorrections(
     });
     role.disabled = busy;
     const original = button(text("fix.original"), () =>
-      deps.original(raw && current ? sourceBlocks(raw, current, index) : [block]),
+      deps.original(raw && current ? sourcePassage(raw, current, index) : { blocks: [block] }),
     );
     tools.append(merge, split, mark, role, original);
     row.append(tools);

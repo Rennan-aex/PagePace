@@ -154,17 +154,98 @@ internal fun PdfRenderer.Page.leveledShares(shares: List<Share>): List<Share> {
  * the text, each with its bottom a fixed distance below its baseline (REV-X02). Android 8
  * to 14 have no text: the box itself (A-043).
  */
-internal fun passageUnderlines(page: PdfRenderer.Page, box: PassageBox): FloatArray {
+internal fun passageUnderlines(
+    page: PdfRenderer.Page,
+    box: PassageBox,
+    start: FloatArray? = null,
+    end: FloatArray? = null,
+): FloatArray {
     val lines = passageTextLines(page, box)
     if (Build.VERSION.SDK_INT < 35 || lines.isEmpty()) return PdfMarks.passageLines(box, lines)
-    val rows = PdfMarks.passageRows(box, lines)
+    // REV-X03: a split passage keeps only its own rows of the block.
+    val rows = PdfMarks.trimRows(PdfMarks.passageRows(box, lines), start, end)
+        .takeIf { it.isNotEmpty() } ?: return PdfMarks.passageLines(box, lines)
     val baselines = try {
         page.rowBaselines(rows)
     } catch (error: RuntimeException) {
         null
     }
-    return PdfMarks.passageLines(box, lines, baselines = baselines)
+    return PdfMarks.passageLines(box, rows, baselines = baselines)
 }
+
+/**
+ * The underline of "Ver original" by page, as shares of each page (M3-T05). REV-X03: a split
+ * passage starts or ends inside its boxes. The first box that holds its first words
+ * [passageStart] starts it (earlier boxes go); the last box that holds its last words
+ * [passageEnd] ends it (later boxes go). Without them, or when they are not found, the boxes
+ * are underlined whole.
+ */
+internal fun passageShares(
+    pdf: PdfRenderer,
+    passageBoxes: List<PassageBox>,
+    passageStart: String?,
+    passageEnd: String?,
+): List<Pair<Int, List<Share>>> {
+    val boxes = passageBoxes.filter { it.page < pdf.pageCount }
+    if (boxes.isEmpty()) return emptyList()
+    fun edges(text: String?, atStart: Boolean): List<FloatArray?> {
+        val words = edgeWords(text)
+        return boxes.map { box ->
+            if (words.isEmpty()) null
+            else pdf.openPage(box.page).use { page -> passageEdge(page, box, words, atStart) }
+        }
+    }
+    val starts = edges(passageStart, atStart = true)
+    val ends = edges(passageEnd, atStart = false)
+    val first = starts.indexOfFirst { it != null }.takeIf { it >= 0 } ?: 0
+    val last = ends.indexOfLast { it != null }.takeIf { it >= first } ?: (boxes.size - 1)
+    return (first..last).mapNotNull { index ->
+        val box = boxes[index]
+        pdf.openPage(box.page).use { page ->
+            val lines = passageUnderlines(
+                page, box,
+                starts[index].takeIf { index == first },
+                ends[index].takeIf { index == last },
+            )
+            PdfMarks.shares(lines, page.width, page.height).takeIf { it.isNotEmpty() }?.let { box.page to it }
+        }
+    }
+}
+
+/** Words of a passage edge: the text split on whitespace. */
+internal fun edgeWords(text: String?): List<String> =
+    text?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
+
+/**
+ * Where a split passage starts ([atStart]) or ends inside [box] (REV-X03): the first or last
+ * rectangle of the page text that matches its edge [words], as left, top, right, bottom. The
+ * search drops words from the far side until it finds them (a hyphen at a line break or a
+ * page turn breaks a longer phrase); a short phrase found twice in the box is not trusted.
+ * Null when nothing matches or before Android 15.
+ */
+internal fun passageEdge(page: PdfRenderer.Page, box: PassageBox, words: List<String>, atStart: Boolean): FloatArray? {
+    if (Build.VERSION.SDK_INT < 35 || words.isEmpty()) return null
+    for (count in words.size downTo 1) {
+        val query = (if (atStart) words.take(count) else words.takeLast(count)).joinToString(" ")
+        val matches = try {
+            page.searchText(query)
+        } catch (error: RuntimeException) {
+            emptyList()
+        }
+        val inside = matches.filter { match ->
+            val rect = (if (atStart) match.bounds.firstOrNull() else match.bounds.lastOrNull()) ?: return@filter false
+            PdfMarks.insideBox(box, rect.left, rect.top, rect.right, rect.bottom)
+        }
+        if (inside.isEmpty() || (inside.size > 1 && count < MIN_TRUSTED_EDGE_WORDS)) continue
+        val chosen = if (atStart) inside.minBy { it.textStartIndex } else inside.maxBy { it.textStartIndex }
+        val rect = (if (atStart) chosen.bounds.first() else chosen.bounds.last())
+        return floatArrayOf(rect.left, rect.top, rect.right, rect.bottom)
+    }
+    return null
+}
+
+/** A phrase shorter than this must be found only once in the box to mark an edge. */
+private const val MIN_TRUSTED_EDGE_WORDS = 4
 
 /**
  * The text rectangles around a passage box: the page text first, the selection between the

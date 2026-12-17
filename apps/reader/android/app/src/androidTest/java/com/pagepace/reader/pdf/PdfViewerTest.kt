@@ -813,7 +813,26 @@ class PdfViewerTest : Instrumentation() {
      * passage box on a private copy, read without any screen (M3-T05 review).
      */
     private fun passageProbe(file: File, values: String): String {
-        val box = PdfMarks.passageBoxes(values.split(",").map { it.trim().toFloat() }.toFloatArray()).single()
+        val boxes = PdfMarks.passageBoxes(values.split(",").map { it.trim().toFloat() }.toFloatArray())
+        val edgeStart = arguments.getString("start")
+        val edgeEnd = arguments.getString("end")
+        if (boxes.size > 1 || edgeStart != null || edgeEnd != null) {
+            // REV-X03: `-e start` and `-e end` are the edge words of a split passage.
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                PdfRenderer(descriptor).use { pdf ->
+                    val whole = passageShares(pdf, boxes, null, null)
+                    val cut = passageShares(pdf, boxes, edgeStart, edgeEnd)
+                    fun describe(lines: List<Pair<Int, List<Share>>>) = lines.joinToString(";") { (page, shares) ->
+                        "p$page:" + shares.joinToString("|") { s ->
+                            String.format(Locale.ROOT, "%.3f,%.3f,%.3f,%.3f", s.left, s.top, s.right, s.bottom)
+                        }
+                    }
+                    return "PASS whole=${whole.sumOf { it.second.size }} cut=${cut.sumOf { it.second.size }} " +
+                        "wholeLines=${describe(whole)} cutLines=${describe(cut)}"
+                }
+            }
+        }
+        val box = boxes.single()
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
             PdfRenderer(descriptor).use { pdf ->
                 pdf.openPage(box.page).use { page ->

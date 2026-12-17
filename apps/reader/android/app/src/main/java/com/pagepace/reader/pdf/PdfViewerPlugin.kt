@@ -124,6 +124,13 @@ class PdfViewerPlugin : Plugin() {
             val numbers = FloatArray(values.length()) { values.optDouble(it, Double.NaN).toFloat() }
             if (numbers.isNotEmpty()) intent.putExtra(PdfViewerActivity.EXTRA_PASSAGE, numbers)
         }
+        // REV-X03: the edges of a split passage inside its boxes.
+        call.getString("passageStart")?.takeIf { it.isNotBlank() }?.let {
+            intent.putExtra(PdfViewerActivity.EXTRA_PASSAGE_START, it)
+        }
+        call.getString("passageEnd")?.takeIf { it.isNotBlank() }?.let {
+            intent.putExtra(PdfViewerActivity.EXTRA_PASSAGE_END, it)
+        }
         call.getObject("start")?.let { start ->
             val page = start.optInt("page", -1)
             if (page >= 0) {

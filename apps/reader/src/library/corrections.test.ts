@@ -12,6 +12,7 @@ import {
   remapWordId,
   roleOp,
   sourceBlocks,
+  sourcePassage,
   splitOp,
   splitPoints,
   undoLast,
@@ -218,5 +219,43 @@ describe("text corrections (M3-T05)", () => {
     expect(sourceBlocks(book, after, 2).map(({ id }) => id)).toEqual(["b3"]);
     expect(sourceBlocks(book, after, 3).map(({ id }) => id)).toEqual(["b3"]);
     expect(sourceBlocks(book, after, 4).map(({ id }) => id)).toEqual(["b4"]);
+  });
+
+  it("tells where each half of a split passage starts and ends (REV-X03)", () => {
+    const offset = blockText(book.blocks[2] as Block).indexOf("Outro");
+    const split = splitOp(book, 2, offset, stamp());
+    const after = correctedBook(book, addCorrection(emptyOverlay(ID), split ? [split] : []));
+    expect(sourcePassage(book, after, 2)).toMatchObject({ end: "na página seguinte." });
+    expect(sourcePassage(book, after, 2).start).toBeUndefined();
+    expect(sourcePassage(book, after, 3)).toMatchObject({ start: "Outro assunto começa logo depois." });
+    expect(sourcePassage(book, after, 3).end).toBeUndefined();
+    // A whole extracted block needs no edges.
+    expect(sourcePassage(book, after, 4)).toEqual({ blocks: [book.blocks[3]] });
+  });
+
+  it("keeps at most eight words at each edge", () => {
+    const long = { ...book, blocks: [block("c1", "um dois três quatro cinco seis sete oito nove dez onze doze", 0)] };
+    const offset = blockText(long.blocks[0] as Block).indexOf("três");
+    const split = splitOp(long, 0, offset, stamp());
+    const after = correctedBook(long, addCorrection(emptyOverlay(ID), split ? [split] : []));
+    expect(sourcePassage(long, after, 1).start).toBe("três quatro cinco seis sete oito nove dez");
+    expect(sourcePassage(long, after, 0).end).toBe("um dois");
+  });
+
+  it("a passage joined across blocks and split inside the second one ends inside it", () => {
+    const merge = mergeOps(book, 1, stamp()) ?? [];
+    const joined = correctedBook(book, addCorrection(emptyOverlay(ID), merge));
+    const offset = blockText(joined.blocks[1] as Block).indexOf("Outro");
+    const split = splitOp(joined, 1, offset, stamp());
+    const overlay = addCorrection(addCorrection(emptyOverlay(ID), merge), split ? [split] : []);
+    const after = correctedBook(book, overlay);
+    const left = sourcePassage(book, after, 1);
+    expect(left.blocks.map(({ id }) => id)).toEqual(["b2", "b3"]);
+    expect(left.start).toBeUndefined();
+    // Eight words, across the seam: the viewer drops words from the far side until it finds them.
+    expect(left.end).toBe("texto começa aqui e continua na página seguinte.");
+    const right = sourcePassage(book, after, 2);
+    expect(right.blocks.map(({ id }) => id)).toEqual(["b3"]);
+    expect(right.start).toBe("Outro assunto começa logo depois.");
   });
 });
