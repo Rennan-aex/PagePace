@@ -334,6 +334,53 @@ class PdfMarksTest {
         assertEquals((0x4D * PdfMarks.NOTE_EDGE_SHADE).toInt(), edge and 0xFF)
     }
 
+    // REV-X03: three rows of a block; a split passage starts on row 2 and ends on row 3.
+    private val blockRows = floatArrayOf(
+        50f, 100f, 500f, 112f,
+        50f, 120f, 500f, 132f,
+        50f, 140f, 300f, 152f,
+    )
+
+    @Test
+    fun trimsTheRowsOfASplitPassageToItsEdges() {
+        val start = floatArrayOf(220f, 121f, 260f, 131f)
+        val end = floatArrayOf(250f, 141f, 280f, 151f)
+        assertEquals(
+            listOf(220f, 120f, 500f, 132f, 50f, 140f, 280f, 152f),
+            PdfMarks.trimRows(blockRows, start, end).toList(),
+        )
+        assertEquals(
+            listOf(50f, 100f, 500f, 112f, 50f, 120f, 260f, 132f),
+            PdfMarks.trimRows(blockRows, null, floatArrayOf(240f, 122f, 260f, 130f)).toList(),
+        )
+    }
+
+    @Test
+    fun keepsTheRowsWhenAnEdgeIsOffOrOutOfOrder() {
+        assertEquals(blockRows.toList(), PdfMarks.trimRows(blockRows, null, null).toList())
+        assertEquals(blockRows.toList(), PdfMarks.trimRows(blockRows, floatArrayOf(0f, 300f, 10f, 310f), null).toList())
+        val late = floatArrayOf(60f, 141f, 90f, 151f)
+        val early = floatArrayOf(60f, 101f, 90f, 111f)
+        assertEquals(blockRows.toList(), PdfMarks.trimRows(blockRows, late, early).toList())
+    }
+
+    @Test
+    fun aSplitInsideOneRowKeepsThatPieceOfTheRow() {
+        val row = floatArrayOf(50f, 100f, 500f, 112f)
+        assertEquals(
+            listOf(200f, 100f, 320f, 112f),
+            PdfMarks.trimRows(row, floatArrayOf(200f, 101f, 230f, 111f), floatArrayOf(290f, 101f, 320f, 111f)).toList(),
+        )
+    }
+
+    @Test
+    fun testsTheMiddleOfARectangleAgainstThePassageBox() {
+        val box = PassageBox(0, 40f, 90f, 520f, 160f)
+        assertTrue(PdfMarks.insideBox(box, 50f, 100f, 500f, 112f))
+        assertTrue(!PdfMarks.insideBox(box, 50f, 150f, 500f, 180f))
+        assertTrue(!PdfMarks.insideBox(box, 530f, 100f, 560f, 112f))
+    }
+
     @Test
     fun flashRisesFastAndFadesOutWithoutAPlateau() {
         assertEquals(0f, PdfMarks.flashOpacity(0f), 0f)

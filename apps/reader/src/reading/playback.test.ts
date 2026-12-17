@@ -215,6 +215,37 @@ describe("Playback passages", () => {
     expect(playback.snapshot).toMatchObject({ state: "bookEnd", position: 5 });
   });
 
+  it("waits the chosen gap on the last word before the next passage", () => {
+    const { playback, shown, clock } = setup(Array(6).fill(100), passages(3, 3));
+    playback.setContinueAtChunkEnd(true);
+    playback.setChunkGapMs(2_000);
+    playback.play();
+    clock.run(10_000);
+    expect(playback.snapshot).toMatchObject({ state: "bookEnd", position: 5 });
+    const lastOfFirst = shown.find(([position]) => position === 2) as [number, number];
+    const firstOfNext = shown.find(([position]) => position === 3) as [number, number];
+    // 100 ms of the word plus the 2 s gap, to the nearest frame.
+    expect(Math.abs(firstOfNext[1] - lastOfFirst[1] - 2_100)).toBeLessThanOrEqual(1000 / 60);
+    const secondOfNext = shown.find(([position]) => position === 4) as [number, number];
+    expect(Math.abs(secondOfNext[1] - firstOfNext[1] - 100)).toBeLessThanOrEqual(1000 / 60);
+  });
+
+  it("waits the gap again after a pause on the last word", () => {
+    const { playback, shown, clock } = setup(Array(6).fill(100), passages(3, 3));
+    playback.setContinueAtChunkEnd(true);
+    playback.setChunkGapMs(2_000);
+    playback.play();
+    clock.run(2_500);
+    expect(playback.snapshot).toMatchObject({ state: "reading", position: 2 });
+    playback.pause();
+    const pausedAt = clock.time;
+    playback.play();
+    clock.run(pausedAt + 1_500);
+    expect(playback.snapshot.position).toBe(2);
+    clock.run(pausedAt + 3_000);
+    expect(shown.some(([position]) => position === 3)).toBe(true);
+  });
+
   it("moves by words and passages while paused", () => {
     const { playback } = setup(Array(9).fill(100), passages(3, 3, 3));
     playback.step(4);

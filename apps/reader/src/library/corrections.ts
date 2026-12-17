@@ -215,6 +215,22 @@ function inked(text: string): number {
   return text.replace(/\s/gu, "").length;
 }
 
+/** Words sent to the viewer to find where a passage starts or ends inside its block. */
+export const EDGE_WORDS = 8;
+
+/** What "Ver original" shows for a corrected block (REV-X03). */
+export interface SourcePassage {
+  /** The extracted blocks behind the corrected one: their boxes on the PDF pages. */
+  blocks: Block[];
+  /**
+   * The first words of the passage when it starts after the start of its first block (a
+   * split): the viewer looks for them to leave out the lines before.
+   */
+  start?: string;
+  /** The last words of the passage when it ends before the end of its last block. */
+  end?: string;
+}
+
 /**
  * The extracted blocks behind block `index` of the corrected book, for "Ver original". The
  * corrections only move the seams between blocks and add spaces, so the text without
@@ -223,12 +239,23 @@ function inked(text: string): number {
  * maps back to its own extracted block, never to the one it was joined with.
  */
 export function sourceBlocks(extracted: Book, corrected: Book, index: number): Block[] {
+  return sourcePassage(extracted, corrected, index).blocks;
+}
+
+/**
+ * `sourceBlocks` plus where the passage starts and ends inside them (REV-X03). A split
+ * leaves both halves with the whole block's boxes, so without these edges "Ver original"
+ * underlined the paragraph that the split took away too.
+ */
+export function sourcePassage(extracted: Book, corrected: Book, index: number): SourcePassage {
   const target = corrected.blocks[index];
-  if (!target) return [];
+  if (!target) return { blocks: [] };
   let start = 0;
   for (let i = 0; i < index; i += 1) start += inked(blockText(corrected.blocks[i] as Block));
   const end = start + inked(blockText(target));
   const found: Block[] = [];
+  let first = -1;
+  let last = -1;
   let at = 0;
   for (const block of extracted.blocks) {
     const size = inked(blockText(block));
@@ -236,7 +263,23 @@ export function sourceBlocks(extracted: Book, corrected: Book, index: number): B
     at += size;
     if (from >= end) break;
     // A block without letters (a figure) counts only strictly inside the range.
-    if (size > 0 ? at > start : from > start) found.push(block);
+    if (size > 0 ? at > start : from > start) {
+      if (found.length === 0) first = from;
+      found.push(block);
+      last = at;
+    }
   }
-  return found.length > 0 ? found : [target];
+  if (found.length === 0) return { blocks: [target] };
+  const words = splitWords(blockText(target));
+  const text = blockText(target);
+  const result: SourcePassage = { blocks: found };
+  if (words.length > 0 && start > first) {
+    const upTo = words[Math.min(EDGE_WORDS, words.length) - 1] as { end: number };
+    result.start = text.slice((words[0] as { start: number }).start, upTo.end);
+  }
+  if (words.length > 0 && end < last) {
+    const from = words[Math.max(0, words.length - EDGE_WORDS)] as { start: number };
+    result.end = text.slice(from.start, (words.at(-1) as { end: number }).end);
+  }
+  return result;
 }

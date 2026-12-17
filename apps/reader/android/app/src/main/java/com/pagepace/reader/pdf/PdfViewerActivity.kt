@@ -349,7 +349,10 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         val start = if (startPage >= 0) startPage to intent.getFloatExtra(EXTRA_START_OFFSET, 0f) else null
         // "Ver original" (M3-T05): only this opening shows the passage; nothing is saved.
         val passage = PdfMarks.passageBoxes(intent.getFloatArrayExtra(EXTRA_PASSAGE))
-        pages.open(file, state?.getFloatArray(STATE_VIEWPORT), start, intent.getStringExtra(EXTRA_FOCUS_ID), passage)
+        pages.open(
+            file, state?.getFloatArray(STATE_VIEWPORT), start, intent.getStringExtra(EXTRA_FOCUS_ID), passage,
+            intent.getStringExtra(EXTRA_PASSAGE_START), intent.getStringExtra(EXTRA_PASSAGE_END),
+        )
     }
 
     override fun onSaveInstanceState(state: Bundle) {
@@ -1454,6 +1457,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
 
     companion object {
         const val EXTRA_PATH = "com.pagepace.reader.pdf.PATH"
+        const val EXTRA_PASSAGE_START = "com.pagepace.reader.pdf.PASSAGE_START"
+        const val EXTRA_PASSAGE_END = "com.pagepace.reader.pdf.PASSAGE_END"
         const val EXTRA_BACK = "com.pagepace.reader.pdf.BACK"
         const val EXTRA_PAGE = "com.pagepace.reader.pdf.PAGE"
         const val EXTRA_PAGE_ERROR = "com.pagepace.reader.pdf.PAGE_ERROR"

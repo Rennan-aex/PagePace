@@ -281,6 +281,8 @@ internal class PdfPagesView(
         start: Pair<Int, Float>? = null,
         focus: String? = null,
         passageBoxes: List<PassageBox> = emptyList(),
+        passageStart: String? = null,
+        passageEnd: String? = null,
     ) {
         val request = ++generation
         passage = emptyList()
@@ -321,14 +323,7 @@ internal class PdfPagesView(
                         page.height.toFloat() / page.width
                     }
                 }
-                val lines = passageBoxes.filter { it.page < pdf.pageCount }.mapNotNull { box ->
-                    pdf.openPage(box.page).use { page ->
-                        val shares = PdfMarks.shares(
-                            passageUnderlines(page, box), page.width, page.height,
-                        )
-                        shares.takeIf { it.isNotEmpty() }?.let { box.page to it }
-                    }
-                }
+                val lines = passageShares(pdf, passageBoxes, passageStart, passageEnd)
                 post {
                     if (request != generation || closed) return@post
                     passage = lines
