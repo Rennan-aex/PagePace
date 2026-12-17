@@ -477,3 +477,9 @@ Ver `OPEN-QUESTIONS.md`.
 **Contexto** Pedidos do PO na rodada REV-X03; a spec não traz os números.
 **Decisão** (1) "Pausa antes do próximo trecho" só aparece com Continuar: 0 a 60 s, inteiro, padrão 0; a última palavra fica na tela esse tempo. (2) Toque na palavra conta ao soltar, se o dedo ficou menos de 400 ms e dentro da folga do toque do Android; senão é arrasto e a palavra embaixo do dedo é ignorada. Na pausa simples, arrastar a tela da direita para a esquerda avança; a trilha não muda. (3) Carrossel das Notas puxa até 72 px com resistência crescente e volta em 320 ms. (4) Piscada: subida exponencial de 250 ms e saída ease-out de 1 s, sem patamar; com animações desligadas no Android fica a piscada curta antiga.
 **Consequências** Textos `dyn.gap*` em TEXTOS.md; LACUNAS registra as escolhas visuais. Testes em `playback`, `pause`, `book-reading`, `elastic-strip` e `PdfMarksTest`.
+
+### A-104 · Número da versão beta e assinatura do release · aceita (PO, Beta 0.28.40) · 2026-12-17
+
+**Contexto** O PO quer um APK beta compilado para testadores, com versão "Beta 0.A.B": A = etapas planejadas das fases M concluídas, B = extras (correções, rodadas visuais e de debug, spikes fora do plano), contados por PR mesclado; PRs só de documentação e a trilha REV do extrator ficam fora.
+**Decisão** Primeira beta: `versionName "Beta 0.28.40"`, `versionCode` = A × 100 + B (2840), que cresce a cada etapa ou extra. A chave de assinatura é do PO e fica fora do repositório (`*.jks` no `.gitignore`); o Gradle só assina quando `PAGEPACE_KEYSTORE` e a senha estão no ambiente, e `apps/reader/scripts/build-beta.ps1` pede a senha sem gravá-la. Sem essas variáveis, o release sai sem assinatura, como antes (CI).
+**Consequências** Perder a chave obriga quem tem o beta a desinstalar para atualizar; o PO guarda uma cópia. Cada beta nova recalcula A e B.
