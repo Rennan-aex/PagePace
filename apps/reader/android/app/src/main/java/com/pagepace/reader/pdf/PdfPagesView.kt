@@ -94,6 +94,10 @@ internal class PdfPagesView(
     /** A mark to centre and flash once when the document opens (A-019). */
     private var pendingFocus: String? = null
     private var flashing: String? = null
+
+    /** Strength of the flash now, 0 to 1 (REV-X03), and its animation. */
+    private var flashLevel = 0f
+    private var flashAnimator: ValueAnimator? = null
     /** "Ver original" (M3-T05): the passage lines by page, underlined while the view lives. */
     private var passage: List<Pair<Int, List<Share>>> = emptyList()
     private var pendingPassage = false
@@ -282,6 +286,7 @@ internal class PdfPagesView(
         passage = emptyList()
         pendingPassage = false
         underlineAnimator?.cancel()
+        flashAnimator?.cancel()
         passageUnderline = 0f
         clearSelection()
         camera = null
@@ -350,6 +355,7 @@ internal class PdfPagesView(
         closed = true
         generation++
         underlineAnimator?.cancel()
+        flashAnimator?.cancel()
         clearSelection()
         scroller.forceFinished(true)
         clearImages()
@@ -444,15 +450,42 @@ internal class PdfPagesView(
     /** The mark that is flashing now, for tests. */
     internal val flashingMark: String? get() = flashing
 
-    /** Shows the mark [id] stronger for a moment, once. */
+    /**
+     * Shows the mark [id] stronger for a moment, once. REV-X03 (PO): the flash fades in fast
+     * (exponential, [PdfMarks.FLASH_RISE_MS]) and at once fades out slowly (ease-out,
+     * [PdfMarks.FLASH_FALL_MS]), with no time held at full strength (`PdfMarks.flashOpacity`).
+     */
     fun flash(id: String) {
         if (closed || marks.none { it.id == id }) return
+        flashAnimator?.cancel()
         flashing = id
-        invalidate()
-        postDelayed({
-            if (flashing == id) flashing = null
+        // With the system's "remove animations" the flash shows whole for a moment, as before.
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            flashLevel = 1f
             invalidate()
-        }, FLASH_MS)
+            postDelayed({
+                if (flashing == id) flashing = null
+                invalidate()
+            }, FLASH_MS)
+            return
+        }
+        flashLevel = 0f
+        flashAnimator = ValueAnimator.ofFloat(0f, PdfMarks.FLASH_TOTAL_MS).apply {
+            duration = PdfMarks.FLASH_TOTAL_MS.toLong()
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                flashLevel = PdfMarks.flashOpacity(it.animatedValue as Float)
+                invalidate()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (flashing == id) flashing = null
+                    flashLevel = 0f
+                    invalidate()
+                }
+            })
+            start()
+        }
     }
 
     /** The passage of "Ver original" by page, for tests. */
@@ -973,7 +1006,10 @@ internal class PdfPagesView(
             if (mark.page !in visible) continue
             val shares = leveled[mark.id]?.takeIf { it.first == mark.shares }?.second ?: mark.shares
             drawMark(canvas, current, mark.page, shares, mark.style, mark.color, mark.note)
-            if (mark.id == flashing) drawMark(canvas, current, mark.page, shares, "marker", mark.color, false)
+            if (mark.id == flashing && flashLevel > 0f) {
+                val alpha = (MARKER_ALPHA * flashLevel).toInt().coerceIn(0, 255)
+                drawMark(canvas, current, mark.page, shares, "marker", mark.color, false, alpha)
+            }
         }
         for (dot in noteDots) {
             if (dot.page !in visible) continue
@@ -1002,6 +1038,7 @@ internal class PdfPagesView(
         style: String,
         colorName: String,
         note: Boolean,
+        markerAlpha: Int = MARKER_ALPHA,
     ) {
         val color = markColors[colorName] ?: return
         val scale = current.scale
@@ -1018,7 +1055,7 @@ internal class PdfPagesView(
             val edge = NOTE_EDGE_DP * density * current.zoom
             when (style) {
                 "marker" -> {
-                    markPaint.alpha = MARKER_ALPHA
+                    markPaint.alpha = markerAlpha
                     canvas.drawRect(markBounds, markPaint)
                 }
                 "half" -> {

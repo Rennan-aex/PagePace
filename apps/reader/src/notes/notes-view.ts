@@ -5,6 +5,7 @@ import { libraryDocumentIcon, libraryTopography } from "../library/artwork";
 import type { LibraryStorage } from "../library/storage";
 import { button, icon, node, type Text, vectorIcon } from "../ui";
 import { openAnnotationDialog } from "./annotation-dialog";
+import { elasticStrip } from "./elastic-strip";
 import {
   markedParts,
   NOTE_GROUPS,
@@ -69,6 +70,13 @@ export function mountNotes(host: HTMLElement, deps: NotesDeps) {
   const carousel = node("div", undefined, "notes-carousel");
   carousel.setAttribute("role", "group");
   carousel.setAttribute("aria-label", text("notes.all"));
+  // REV-X03: the carousel moves under the finger even with few books, like a rubber band.
+  elasticStrip(
+    carousel,
+    () =>
+      document.documentElement.classList.contains("reduce-effects") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const sheet = node("div", undefined, "notes-sheet");
   const empty = node("div", undefined, "library-message notes-empty");
   const emptyIcon = node("span", undefined, "empty-icon");
