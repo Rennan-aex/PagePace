@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { runWhileVisible, type Visibility } from "./foreground-work";
+import {
+  BookRemovedError,
+  eitherSignal,
+  runWhileVisible,
+  type Visibility,
+} from "./foreground-work";
 
 function fakeVisibility(initial: boolean) {
   let visible = initial;
@@ -91,5 +96,28 @@ describe("runWhileVisible", () => {
       }),
     ).rejects.toThrow("scanned");
     expect(screen.listeners.size).toBe(0);
+  });
+});
+
+describe("eitherSignal (REV-X03)", () => {
+  it("aborts with the reason of whichever signal aborts first", () => {
+    const visible = new AbortController();
+    const removal = new AbortController();
+    const both = eitherSignal(visible.signal, removal.signal);
+    expect(both.aborted).toBe(false);
+    const reason = new BookRemovedError();
+    removal.abort(reason);
+    expect(both.aborted).toBe(true);
+    expect(both.reason).toBe(reason);
+    visible.abort(new Error("hidden"));
+    expect(both.reason).toBe(reason);
+  });
+
+  it("is already aborted when one of them is", () => {
+    const removal = new AbortController();
+    removal.abort(new BookRemovedError());
+    const both = eitherSignal(new AbortController().signal, removal.signal);
+    expect(both.aborted).toBe(true);
+    expect(both.reason).toBeInstanceOf(BookRemovedError);
   });
 });

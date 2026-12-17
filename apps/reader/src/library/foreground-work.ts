@@ -59,3 +59,28 @@ export async function runWhileVisible<T>(
     }
   }
 }
+
+/** The book left the library while it was being processed (REV-X03). */
+export class BookRemovedError extends Error {
+  constructor() {
+    super("Book removed");
+    this.name = "BookRemovedError";
+  }
+}
+
+/** A signal that aborts when either of two does, with the first one's reason. */
+export function eitherSignal(first: AbortSignal, second: AbortSignal): AbortSignal {
+  if (first.aborted) return first;
+  if (second.aborted) return second;
+  const controller = new AbortController();
+  const forward = (source: AbortSignal) => () => {
+    first.removeEventListener("abort", fromFirst);
+    second.removeEventListener("abort", fromSecond);
+    controller.abort(source.reason);
+  };
+  const fromFirst = forward(first);
+  const fromSecond = forward(second);
+  first.addEventListener("abort", fromFirst, { once: true });
+  second.addEventListener("abort", fromSecond, { once: true });
+  return controller.signal;
+}

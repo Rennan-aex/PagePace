@@ -3,7 +3,12 @@ import { button, node, type Text, toast } from "../ui";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
-import { documentVisibility, runWhileVisible } from "./foreground-work";
+import {
+  BookRemovedError,
+  documentVisibility,
+  eitherSignal,
+  runWhileVisible,
+} from "./foreground-work";
 import {
   buildOcrPrivateBook,
   cancelOcr,
@@ -48,6 +53,8 @@ export function mountBooks(
     let stopRequest: AbortController | null = null;
     let resumeNext = false;
     let stopWatching: (() => void) | null = null;
+    // REV-X03: Excluir while the book is processed aborts the work instead of waiting for it.
+    const removal = new AbortController();
     const details = document.createElement("details");
     const summary = document.createElement("summary");
     const status = node("p", undefined, "book-progress-label");
@@ -179,6 +186,7 @@ export function mountBooks(
         );
         showOcrProgress(current.ready, current.total);
         stopRequest = new AbortController();
+        if (removal.signal.aborted) stopRequest.abort(removal.signal.reason);
         try {
           // Reads the status again once listening, so an end that came meanwhile is not lost.
           current = await waitForOcr(record.id, showOcrProgress, stopRequest.signal);
@@ -192,7 +200,7 @@ export function mountBooks(
       progress.removeAttribute("value");
       return runWhileVisible(
         documentVisibility(),
-        (signal) => buildOcrPrivateBook(record, finished, signal),
+        (signal) => buildOcrPrivateBook(record, finished, eitherSignal(signal, removal.signal)),
         () => {
           status.textContent = text("import.pending");
           progress.hidden = true;
@@ -272,7 +280,7 @@ export function mountBooks(
                   .replace("{y}", String(update.total));
               }
             },
-            signal,
+            eitherSignal(signal, removal.signal),
           );
         },
         () => {
@@ -283,6 +291,7 @@ export function mountBooks(
     }
 
     async function processPdf() {
+      if (removal.signal.aborted) return;
       status.textContent = text("import.extracting");
       let failure: BookFailure = "failed";
       try {
@@ -299,6 +308,7 @@ export function mountBooks(
             book = await recognize(null);
           }
         }
+        if (removal.signal.aborted) return;
         status.textContent = text("import.savingBook");
         progress.removeAttribute("value");
         failure = "save";
@@ -314,6 +324,8 @@ export function mountBooks(
         status.textContent = "";
         showChapters(book);
       } catch (error) {
+        // The book is leaving the library: nothing to show on a card that goes away.
+        if (removal.signal.aborted) return;
         if (error instanceof OcrStoppedError) {
           showStopped({
             phase: error.reason === "cancelled" ? "stopped" : "paused",
@@ -369,6 +381,18 @@ export function mountBooks(
       cardBody,
       details,
       settled: () => work ?? Promise.resolve(),
+      /**
+       * REV-X03: Excluir. Stops the extraction or the OCR of this book at once (the library
+       * then discards the OCR pages with the book) and resolves when the card's work ends.
+       */
+      cancel(): Promise<void> {
+        stopWatching?.();
+        stopWatching = null;
+        const reason = new BookRemovedError();
+        if (!removal.signal.aborted) removal.abort(reason);
+        stopRequest?.abort(reason);
+        return (work ?? Promise.resolve()).catch(() => undefined);
+      },
       /** The book menu's OCR line (M4-T03): Parar while pages are recognised, Continuar after. */
       ocrAction(): { label: string; run: () => void } | null {
         const action = ocrMenuAction(ocr);
