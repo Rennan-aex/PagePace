@@ -49,6 +49,7 @@ const rows = [
   ["M16,54 L92,54", 1],
 ];
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+<title>${appName}</title>
 <defs><linearGradient id="hot" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="${token("hot-1")}"/><stop offset="1" stop-color="${token("hot-2")}"/>
 </linearGradient></defs>
