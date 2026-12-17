@@ -380,4 +380,27 @@ class PdfMarksTest {
         assertTrue(!PdfMarks.insideBox(box, 50f, 150f, 500f, 180f))
         assertTrue(!PdfMarks.insideBox(box, 530f, 100f, 560f, 112f))
     }
+
+    @Test
+    fun flashRisesFastAndFadesOutWithoutAPlateau() {
+        assertEquals(0f, PdfMarks.flashOpacity(0f), 0f)
+        // Exponential rise: almost nothing at first, the peak at 250 ms.
+        assertTrue(PdfMarks.flashOpacity(125f) < 0.05f)
+        assertTrue(PdfMarks.flashOpacity(225f) > 0.4f)
+        assertEquals(1f, PdfMarks.flashOpacity(PdfMarks.FLASH_RISE_MS), 0.001f)
+        // Ease-out fall at once: 100 ms after the peak it is already lower.
+        assertTrue(PdfMarks.flashOpacity(350f) < 0.8f)
+        assertTrue(PdfMarks.flashOpacity(750f) < 0.2f)
+        assertTrue(PdfMarks.flashOpacity(1200f) > 0f)
+        assertEquals(0f, PdfMarks.flashOpacity(PdfMarks.FLASH_TOTAL_MS), 0f)
+        // Never up again on the way down.
+        var previous = 1f
+        var t = 260f
+        while (t < PdfMarks.FLASH_TOTAL_MS) {
+            val level = PdfMarks.flashOpacity(t)
+            assertTrue(level <= previous)
+            previous = level
+            t += 10f
+        }
+    }
 }

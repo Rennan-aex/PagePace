@@ -2349,6 +2349,9 @@ dialog.dyn-settings {
   margin-inline: calc(-1 * var(--s1));
   padding: var(--s1) var(--s1) var(--s3);
   scrollbar-width: none;
+  /* REV-X03: sideways drags reach the strip, which scrolls and stretches by itself. */
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
 }
 
 .notes-book {
@@ -2361,6 +2364,15 @@ dialog.dyn-settings {
   border: 0;
   background: none;
   color: var(--ink);
+}
+
+/* REV-X03: the rubber band of the carousel (elastic-strip.ts) and its way back. */
+.notes-book {
+  transform: translateX(var(--strip-pull, 0px));
+}
+
+.strip-settling .notes-book {
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .notes-book small {
