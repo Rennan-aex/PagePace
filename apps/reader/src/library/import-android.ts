@@ -58,7 +58,8 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
     library,
     text,
     async (id) => {
-      await catalog.settled(id);
+      // REV-X03: a book being extracted or recognised stops now instead of finishing first.
+      await catalog.cancel(id);
       try {
         await withFiles(() => library.remove(id));
       } finally {

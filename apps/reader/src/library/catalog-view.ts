@@ -784,6 +784,8 @@ export function mountCatalog(
     tagCount: () => tags.length,
     feedback,
     settled: (id: string) => cards.get(id)?.view.settled(),
+    /** REV-X03: stops the book's processing before it is deleted. */
+    cancel: (id: string) => cards.get(id)?.view.cancel(),
     open(id: string) {
       clearFilters();
       const entry = cards.get(id);
