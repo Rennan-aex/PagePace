@@ -64,6 +64,7 @@ class PdfViewerTest : Instrumentation() {
     private fun run(): String {
         folder.mkdirs()
         arguments.getString("show")?.let { page -> return show(page.toInt()) }
+        if (arguments.getString("ocr") == "true") return "PASS sdk=${Build.VERSION.SDK_INT} " + ocrSelection().joinToString(" ")
         arguments.getString("passage")?.let { values ->
             return passageProbe(File(folder, requireNotNull(arguments.getString("file"))), values)
         }
@@ -528,6 +529,163 @@ class PdfViewerTest : Instrumentation() {
             size = intArrayOf(child.width, child.height)
         }
         tap(button[0] + size[0] / 2f, button[1] + size[1] * 0.4f)
+    }
+
+    /**
+     * `-e ocr true` (M4-T04): a scanned page without text is selected through its saved OCR
+     * words. Page 2 has no JSON yet (the queue still runs) and selects nothing until it is
+     * saved; the highlight of a recognized word stays on it under zoom and after reopening.
+     */
+    private fun ocrSelection(): List<String> {
+        val file = File(folder, "m4-t04-scanned.pdf")
+        val ocr = checkNotNull(com.pagepace.reader.ocr.OcrPages.bookDir(targetContext.filesDir, BOOK_ID))
+        val annotations = Collections.synchronizedList(mutableListOf<Bundle>())
+        val receiverThread = HandlerThread("pdf-ocr-receiver").apply { start() }
+        val receiver = object : ResultReceiver(Handler(receiverThread.looper)) {
+            override fun onReceiveResult(code: Int, data: Bundle?) {
+                if (code == PdfViewerActivity.RESULT_ANNOTATION && data != null) annotations.add(data)
+            }
+        }
+        // Page points of the words: Primeira 60..180 x 120..150, palavra 200..310 on the same line.
+        fun pageJson(index: Int, first: String) =
+            """{"index":$index,"imageWidth":${FIXTURE_WIDTH * 2},"imageHeight":1684,"lines":[""" +
+                """{"words":[{"text":"$first","bbox":{"x0":120,"y0":240,"x1":360,"y1":300},"confidence":91},""" +
+                """{"text":"palavra","bbox":{"x0":400,"y0":240,"x1":620,"y1":300},"confidence":90}]},""" +
+                """{"words":[{"text":"sem","bbox":{"x0":0,"y0":0,"x1":0,"y1":0},"confidence":0}]}]}"""
+        val word = RectF(60f, 120f, 180f, 150f)
+        var saved = ""
+        try {
+            ocr.deleteRecursively()
+            ocr.mkdirs()
+            writeScannedPdf(file, 2)
+            File(ocr, com.pagepace.reader.ocr.OcrPages.pageName(0)).writeText(pageJson(0, "Primeira"))
+            shell("am start -W -n ${targetContext.packageName}/com.pagepace.reader.MainActivity")
+            val path = "${PdfFiles.DIRECTORY}/${file.name}"
+            val activity = launch(path, receiver = receiver)
+            try {
+                await { activity.pages.visiblePagesSharp && activity.pages.renderingIdle }
+                SystemClock.sleep(SETTLE_MS)
+                fun screen(page: Int, x: Float, y: Float): Pair<Float, Float> {
+                    val origin = IntArray(2)
+                    var point = 0f to 0f
+                    runOnMainSync {
+                        activity.pages.getLocationOnScreen(origin)
+                        val camera = checkNotNull(activity.pages.camera)
+                        point = origin[0] + camera.screenX(x, FIXTURE_WIDTH.toFloat()) to
+                            origin[1] + camera.screenY(page, y, FIXTURE_WIDTH.toFloat())
+                    }
+                    return point
+                }
+                val (x, y) = screen(0, word.centerX(), word.centerY())
+                longPress(x, y)
+                await({ "selection ${activity.pages.selection}" }) { activity.pages.selection != null }
+                val selected = readSelection(activity)
+                check(selected.ocr && selected.page == 1 && selected.text == "Primeira") { "OCR selection $selected" }
+                val marked = RectF(selected.rectangles.single())
+                check(abs(marked.left - word.left) < 0.01f && abs(marked.top - word.top) < 0.01f &&
+                    abs(marked.right - word.right) < 0.01f && abs(marked.bottom - word.bottom) < 0.01f) {
+                    "OCR bounds $marked, expected $word"
+                }
+                await { activity.selectionBar.visibility == View.VISIBLE && activity.selectionBar.translationY == 0f }
+                assertHighlight(activity, selected, marked)
+                val (_, _, width, height) = geometry(activity)
+                pinch(x, y, width, widening = true)
+                assertZoom(activity, 4f)
+                check(readSelection(activity) == selected) { "The OCR selection changed with the zoom" }
+                assertHighlight(activity, selected, marked)
+                val origin = IntArray(2)
+                runOnMainSync { activity.pages.getLocationOnScreen(origin) }
+                pinch(origin[0] + width * 0.5f, origin[1] + height * 0.5f, width, widening = false)
+                assertZoom(activity, 1f)
+                copySelection(activity, "Primeira")
+                await { activity.pages.selection == null }
+
+                // Page 2 is not recognized yet: no selection, until its JSON is saved.
+                val (x2, y2) = screen(1, word.centerX(), word.centerY())
+                check(y2 < origin[1] + height - 40) { "Page 2 is off the screen at $y2" }
+                longPress(x2, y2)
+                SystemClock.sleep(500)
+                check(readSelectionOrNull(activity) == null) { "Page 2 selected before its OCR" }
+                File(ocr, com.pagepace.reader.ocr.OcrPages.pageName(1)).writeText(pageJson(1, "Segunda"))
+                longPress(x2, y2)
+                await({ "selection ${activity.pages.selection}" }) { activity.pages.selection != null }
+                val second = readSelection(activity)
+                check(second.ocr && second.page == 2 && second.text == "Segunda") { "Page 2 selection $second" }
+                runOnMainSync { activity.pages.clearSelection() }
+
+                // Destacar saves the recognized word like a word of a text page.
+                val moved = screenOf(activity, selected, marked)
+                longPress(moved.centerX(), moved.centerY())
+                await { activity.pages.selection == selected && activity.selectionBar.translationY == 0f }
+                tapChild(activity.selectionBar, 0)
+                await { activity.picker.visibility == View.VISIBLE && activity.picker.translationY == 0f }
+                runOnMainSync {
+                    val styles = activity.picker.getChildAt(1) as android.view.ViewGroup
+                    val colors = activity.picker.getChildAt(2) as android.view.ViewGroup
+                    styles.getChildAt(2).performClick()
+                    colors.getChildAt(2).performClick()
+                }
+                tapChild(activity.picker, 3)
+                await { annotations.size == 1 && activity.pages.selection == null }
+                val highlight = annotations[0]
+                check(highlight.getString(PdfViewerActivity.RESULT_TEXT) == "Primeira" &&
+                    highlight.getInt(PdfViewerActivity.RESULT_PAGE) == 1 &&
+                    highlight.getString(PdfViewerActivity.RESULT_BOOK_ID) == BOOK_ID) { "Highlight $highlight" }
+                assertMark(activity, screenOf(activity, selected, marked)) { Color.green(it) - Color.blue(it) > 25 }
+                saved = """[{"id":"o1","page":0,"rects":[${shareOf(marked, FIXTURE_WIDTH, file)}],"style":"marker",""" +
+                    """"color":"green","note":false,"createdAt":$CREATED,"updatedAt":$CREATED,"quote":"Primeira"}]"""
+            } finally {
+                runOnMainSync { activity.finish() }
+            }
+
+            // Reopened, the mark sits on the word, also at 4x.
+            val reopened = launch(path, annotations = saved)
+            try {
+                await { reopened.pages.visiblePagesSharp && reopened.pages.renderingIdle }
+                SystemClock.sleep(SETTLE_MS)
+                val edge = PdfSelection.Edge(0, android.graphics.Point(), false)
+                val probe = PdfSelection(1, FIXTURE_WIDTH, 842, "", listOf(word), edge, edge)
+                val bounds = screenOf(reopened, probe, word)
+                assertMark(reopened, bounds) { Color.green(it) - Color.blue(it) > 25 }
+                val (_, _, width, _) = geometry(reopened)
+                pinch(bounds.centerX(), bounds.centerY(), width, widening = true)
+                assertZoom(reopened, 4f)
+                await { reopened.pages.visiblePagesSharp && reopened.pages.renderingIdle }
+                assertMark(reopened, screenOf(reopened, probe, word)) { Color.green(it) - Color.blue(it) > 25 }
+            } finally {
+                runOnMainSync { reopened.finish() }
+            }
+            return listOf("ocr=select,copy,4x", "pending=none-until-saved", "highlight=saved,reopened,4x")
+        } finally {
+            receiverThread.quitSafely()
+            file.delete()
+            ocr.deleteRecursively()
+        }
+    }
+
+    private fun readSelectionOrNull(activity: PdfViewerActivity): PdfSelection? {
+        var current: PdfSelection? = null
+        runOnMainSync { current = activity.pages.selection }
+        return current
+    }
+
+    /** Pages with no text at all, like a scan: only a grey frame is drawn. */
+    private fun writeScannedPdf(file: File, count: Int) {
+        val document = PdfDocument()
+        try {
+            val paint = Paint().apply {
+                style = Paint.Style.STROKE
+                color = Color.LTGRAY
+            }
+            for (number in 1..count) {
+                val page = document.startPage(PdfDocument.PageInfo.Builder(FIXTURE_WIDTH, 842, number).create())
+                page.canvas.drawRect(20f, 20f, FIXTURE_WIDTH - 20f, 822f, paint)
+                document.finishPage(page)
+            }
+            file.outputStream().use(document::writeTo)
+        } finally {
+            document.close()
+        }
     }
 
     /** The word's rectangle as shares of the first page, for a mark sent by the web app. */

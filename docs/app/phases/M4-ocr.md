@@ -43,7 +43,7 @@
 - **Testes:** Testes de transição de estado e cancelamento durante uma página. Conferência de texto e progresso no Redmi.
 
 ### M4-T04 · Seleção da camada de OCR
-- **Status:** `todo`
+- **Status:** `done` (2026-12-16, A-101; seleção pelas caixas do JSON de cada página)
 - **Requisitos:** A-018–A-020.
 - **Objetivo:** Selecionar o texto reconhecido no PDF original.
 - **Entradas / dependências:** M4-T02 e M3-T02; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §§2–4. Aplicar [DESIGN.md](../DESIGN.md).
