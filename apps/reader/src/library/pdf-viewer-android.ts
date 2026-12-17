@@ -156,28 +156,30 @@ const viewer = registerPlugin<{
 }>("PdfViewer");
 
 /**
- * A CSS colour of tokens.css as Android reads it: short and long hex and the functional
- * RGB notation, with or without alpha, become `#rrggbb` or `#aarrggbb`. Anything else is
- * passed on unchanged.
+ * A CSS colour of tokens.css as Android reads it (`Color.parseColor`: `#rrggbb` or
+ * `#aarrggbb`). CSS puts the alpha last (`#rgba`, `#rrggbbaa`) and the build's CSS minifier
+ * picks the shortest form, so the Meia-noite scrim (black at 60%) reaches the app as a
+ * 4-digit hex (REV-X04). Short and long hex, with or without alpha, and the functional RGB
+ * notation are converted; anything else is passed on unchanged.
  */
 export function androidColor(value: string): string {
   const css = value.trim().toLowerCase();
-  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(css);
-  if (short)
-    return `#${short
-      .slice(1)
-      .map((digit) => digit + digit)
-      .join("")}`;
+  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(css)?.[1];
+  if (hex) {
+    const long = hex.length <= 4 ? [...hex].map((digit) => digit + digit).join("") : hex;
+    const rgb = long.slice(0, 6);
+    return long.length === 8 ? `#${long.slice(6)}${rgb}` : `#${rgb}`;
+  }
   const functional =
     /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(css);
   if (!functional) return css;
-  const hex = (channel: number) =>
-    Math.round(Math.min(255, Math.max(0, channel)))
+  const channel = (value: number) =>
+    Math.round(Math.min(255, Math.max(0, value)))
       .toString(16)
       .padStart(2, "0");
   const [red, green, blue] = functional.slice(1, 4).map(Number) as [number, number, number];
-  const alpha = functional[4] === undefined ? "" : hex(Number(functional[4]) * 255);
-  return `#${alpha}${hex(red)}${hex(green)}${hex(blue)}`;
+  const alpha = functional[4] === undefined ? "" : channel(Number(functional[4]) * 255);
+  return `#${alpha}${channel(red)}${channel(green)}${channel(blue)}`;
 }
 
 /** The saved annotations in the compact form the viewer draws (M3-T03). */
