@@ -464,3 +464,16 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** (1) Gravar uma camada de texto no PDF; (2) selecionar pelas caixas do JSON de cada página, sem tocar no PDF.
 **Decisão** (2). Página com `files/ocr/<sha256>/page-NNNN.json` é selecionada pelas palavras do OCR (`OcrLayer.kt`): caixas divididas pela escala da imagem e levadas aos pontos da página; ordem de leitura do arquivo; palavra sem texto ou sem caixa fica de fora. Pressão longa precisa acertar a palavra (folga de 3 pt); a alça pega a palavra mais próxima. Página sem JSON é lida de novo a cada pressão, então as prontas já selecionam com a fila andando. Vale também no Android 8 a 14.
 **Consequências** Destaque, nota, Dinâmico e Copiar usam o mesmo `PdfSelection`, então a persistência e o desenho sob zoom não mudam. Testes: `OcrLayerTest` (projeção, ordem, caixas ausentes) e o modo `-e ocr true` do `PdfViewerTest`. "Ver original" em página escaneada segue sem texto (BACKLOG).
+
+### A-102 · Ver original de um trecho separado: bordas achadas pelo texto (REV-X03) · aceita · 2026-12-16
+
+**Contexto** Separar um trecho deixa as duas metades com o mesmo bloco de origem e a mesma caixa, então o Ver original sublinhava o bloco inteiro nas duas (A-095).
+**Alternativas** (1) Guardar no `Overlay` a posição de cada palavra; (2) mandar ao leitor as palavras da borda e achá-las no PDF.
+**Decisão** (2), sem mudar o esquema. `sourcePassage` manda as 8 primeiras palavras quando o trecho começa dentro do primeiro bloco e as 8 últimas quando termina dentro do último. O Kotlin procura com `Page.searchText` (Android 15+), fica com a caixa que melhor contém a borda, pode pular até 2 palavras de fora que o PDF não tem (número de nota colado, hífen) e recusa achados ambíguos com menos de 4 palavras. Sem achado, ou antes do Android 15, segue o bloco inteiro.
+**Consequências** Testes: `corrections.test.ts` (`sourcePassage`), `PdfMarksTest` (`trimRows`) e as sondas `passage`/`search` do `PdfViewerTest` (64 casos no Redmi, n1, n2 e n3).
+
+### A-103 · Pausa entre trechos, toque na palavra, carrossel elástico e piscada (REV-X03) · aceita · 2026-12-16
+
+**Contexto** Pedidos do PO na rodada REV-X03; a spec não traz os números.
+**Decisão** (1) "Pausa antes do próximo trecho" só aparece com Continuar: 0 a 60 s, inteiro, padrão 0; a última palavra fica na tela esse tempo. (2) Toque na palavra conta ao soltar, se o dedo ficou menos de 400 ms e dentro da folga do toque do Android; senão é arrasto e a palavra embaixo do dedo é ignorada. Na pausa simples, arrastar a tela da direita para a esquerda avança; a trilha não muda. (3) Carrossel das Notas puxa até 72 px com resistência crescente e volta em 320 ms. (4) Piscada: subida exponencial de 250 ms e saída ease-out de 1 s, sem patamar; com animações desligadas no Android fica a piscada curta antiga.
+**Consequências** Textos `dyn.gap*` em TEXTOS.md; LACUNAS registra as escolhas visuais. Testes em `playback`, `pause`, `book-reading`, `elastic-strip` e `PdfMarksTest`.
