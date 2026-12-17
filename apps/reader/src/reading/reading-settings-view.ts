@@ -3,7 +3,9 @@
 // Configurações · Leitura: speed field, segmented choice, pages to skip.
 import { button, modal, node, type Text } from "../ui";
 import {
+  clampChunkGap,
   clampSpeed,
+  MAX_CHUNK_GAP_SECONDS,
   MAX_SPEED_WPM,
   MIN_SPEED_WPM,
   normalizePages,
@@ -43,6 +45,40 @@ export function speedField(text: Text, initial: number, changed?: (value: number
     wrapper,
     get value() {
       // A value still being typed counts when the dialog closes.
+      if (input.value !== String(value)) set(Number(input.value));
+      return value;
+    },
+  };
+}
+
+/** Seconds before the next passage: typed value plus − and +, one second a press. */
+export function gapField(text: Text, initial: number) {
+  let value = clampChunkGap(initial);
+  const wrapper = node("div", undefined, "number-field");
+  const input = node("input");
+  input.type = "number";
+  input.inputMode = "numeric";
+  input.min = "0";
+  input.max = String(MAX_CHUNK_GAP_SECONDS);
+  input.value = String(value);
+  input.setAttribute("aria-label", `${text("dyn.gap")}, ${text("dyn.gap.unit")}`);
+  const set = (next: number) => {
+    value = clampChunkGap(next);
+    input.value = String(value);
+  };
+  const minus = button("−", () => set(value - 1), "number-step");
+  minus.setAttribute("aria-label", `${text("dyn.gap")} −`);
+  const plus = button("+", () => set(value + 1), "number-step");
+  plus.setAttribute("aria-label", `${text("dyn.gap")} +`);
+  input.addEventListener("change", () => set(Number(input.value)));
+  const unit = node("span", text("dyn.gap.unit"), "number-unit");
+  unit.setAttribute("aria-hidden", "true");
+  const box = node("div", undefined, "number-box");
+  box.append(input, unit);
+  wrapper.append(minus, box, plus);
+  return {
+    wrapper,
+    get value() {
       if (input.value !== String(value)) set(Number(input.value));
       return value;
     },

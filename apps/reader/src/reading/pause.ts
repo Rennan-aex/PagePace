@@ -100,3 +100,41 @@ export function trackFill(passage: Passage, position: number): number {
   if (length <= 0) return 0;
   return Math.min(1, Math.max(0, (position - passage.startWord + 1) / length));
 }
+
+/** Screen box of a word that a tap on the paused screen can jump to. */
+export interface WordBox {
+  index: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Word under a tap: a box that holds the point, grown by `pad` on every side so that a
+ * short word is easy to hit; when several do, the one whose edge is nearest (a point
+ * inside a word always picks it).
+ */
+export function wordAtPoint(
+  boxes: readonly WordBox[],
+  x: number,
+  y: number,
+  pad: number,
+): number | null {
+  let best: { index: number; distance: number } | null = null;
+  for (const box of boxes) {
+    if (box.right <= box.left || box.bottom <= box.top) continue;
+    if (x < box.left - pad || x > box.right + pad || y < box.top - pad || y > box.bottom + pad)
+      continue;
+    const dx = Math.max(box.left - x, 0, x - box.right);
+    const dy = Math.max(box.top - y, 0, y - box.bottom);
+    const distance = Math.hypot(dx, dy);
+    if (!best || distance < best.distance) best = { index: box.index, distance };
+  }
+  return best ? best.index : null;
+}
+
+/** A touch is a tap when it ends quickly and the finger stayed within the slop. */
+export function isTap(heldMs: number, moved: number, slopPx: number, longPressMs: number): boolean {
+  return heldMs < longPressMs && moved <= slopPx;
+}
