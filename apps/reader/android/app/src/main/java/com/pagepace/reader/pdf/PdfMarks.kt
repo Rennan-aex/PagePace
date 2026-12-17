@@ -164,6 +164,25 @@ internal object PdfMarks {
         }
     }
 
+    /** REV-X03 (PO): the flash of "Mostrar no livro" rises in 250 ms and fades out in 1 s. */
+    const val FLASH_RISE_MS = 250f
+    const val FLASH_FALL_MS = 1000f
+    const val FLASH_TOTAL_MS = FLASH_RISE_MS + FLASH_FALL_MS
+
+    /**
+     * Strength of the flash [elapsed] milliseconds after it starts, 0 to 1: an exponential
+     * rise (slow, then fast) to the peak, then at once an ease-out fall (fast, then slow) to 0.
+     */
+    fun flashOpacity(elapsed: Float): Float {
+        if (elapsed.isNaN() || elapsed <= 0f || elapsed >= FLASH_TOTAL_MS) return 0f
+        if (elapsed < FLASH_RISE_MS) {
+            val progress = elapsed / FLASH_RISE_MS
+            return Math.pow(2.0, 10.0 * (progress - 1.0)).toFloat()
+        }
+        val left = 1f - (elapsed - FLASH_RISE_MS) / FLASH_FALL_MS
+        return left * left * left
+    }
+
     /**
      * The lines of text inside [box] (left, top, right, bottom in points, four numbers each),
      * so the underline follows every line of the passage. A line counts when its middle is
