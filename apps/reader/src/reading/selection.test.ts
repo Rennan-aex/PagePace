@@ -46,6 +46,7 @@ const reading: BookReading = {
     passageKind: "sentence",
     letterSize: "medium",
     continueAtChunkEnd: false,
+    chunkGapSeconds: 0,
   },
   skippedPages: [],
   wordId: "p0:2",

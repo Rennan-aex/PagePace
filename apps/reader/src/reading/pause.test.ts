@@ -7,10 +7,12 @@ import {
   contextTone,
   DEFAULT_PAUSE_MODE,
   dragPosition,
+  isTap,
   neighborIndex,
   pauseModeFrom,
   trackFill,
   trackPosition,
+  wordAtPoint,
 } from "./pause";
 
 const passage = (startWord: number, endWord: number): Passage => ({
@@ -167,5 +169,36 @@ describe("drag on the paused screen (REV-X02)", () => {
     expect(dragPosition(current, 22, 900, 300)).toBe(24);
     expect(dragPosition(current, 22, -900, 300)).toBe(20);
     expect(dragPosition(current, 22, 60, 0)).toBe(22);
+  });
+});
+
+describe("tap on a word (REV-X03)", () => {
+  const boxes = [
+    { index: 3, left: 0, top: 0, right: 40, bottom: 20 },
+    { index: 4, left: 50, top: 0, right: 60, bottom: 20 },
+    { index: 9, left: 0, top: 30, right: 40, bottom: 50 },
+  ];
+
+  it("finds the word under the point, with a little room around short words", () => {
+    expect(wordAtPoint(boxes, 20, 10, 6)).toBe(3);
+    expect(wordAtPoint(boxes, 64, 10, 6)).toBe(4);
+    expect(wordAtPoint(boxes, 20, 40, 6)).toBe(9);
+    expect(wordAtPoint(boxes, 200, 10, 6)).toBeNull();
+  });
+
+  it("takes the nearest edge when the grown boxes overlap", () => {
+    expect(wordAtPoint(boxes, 44, 10, 6)).toBe(3);
+    expect(wordAtPoint(boxes, 47, 10, 6)).toBe(4);
+    expect(wordAtPoint(boxes, 20, 25, 6)).toBe(3);
+  });
+
+  it("ignores empty boxes", () => {
+    expect(wordAtPoint([{ index: 1, left: 5, top: 5, right: 5, bottom: 5 }], 5, 5, 6)).toBeNull();
+  });
+
+  it("counts a tap only when it is quick and still", () => {
+    expect(isTap(120, 3, 10, 400)).toBe(true);
+    expect(isTap(450, 0, 10, 400)).toBe(false);
+    expect(isTap(120, 14, 10, 400)).toBe(false);
   });
 });

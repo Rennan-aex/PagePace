@@ -36,17 +36,21 @@ import {
   contextParagraphs,
   contextTone,
   dragPosition,
+  isTap,
   neighborIndex,
   PAUSE_MODE_KEY,
   type PauseMode,
   pauseModeFrom,
   trackFill,
   trackPosition,
+  type WordBox,
+  wordAtPoint,
 } from "./pause";
 import { Playback, type PlaybackSession, type PlaybackSnapshot } from "./playback";
 import { passageOptions } from "./preparation-view";
 import { devicePresence, type ReadingPresence } from "./presence";
 import {
+  gapField,
   segmented,
   settingsHint,
   settingsLabel,
@@ -116,6 +120,13 @@ let lastRun: ReadingRun = { positions: [], times: [], plannedMs: [] };
 let reopen: ((options: DynamicReaderOptions) => void) | undefined;
 /** Sideways movement, in CSS pixels, before a touch on the paused screen becomes a drag. */
 const DRAG_SLOP_PX = 10;
+/**
+ * A touch held this long is no longer a tap: it turns into the drag (Android's default
+ * long-press timeout, ViewConfiguration).
+ */
+const LONG_PRESS_MS = 400;
+/** Extra room around a word that still counts as a tap on it, in CSS pixels. */
+const TAP_PAD_PX = 6;
 
 let seekWord: ((part: string) => number) | undefined;
 // Rehearsal hook (S-A7 protocol): read the last run, reopen the current book
@@ -335,6 +346,8 @@ export function openDynamicReader(
     for (const { span, offset } of neighbors) {
       const index = neighborIndex(position, offset, current);
       setText(span, index === null ? "" : (plan.words[index]?.text ?? ""));
+      if (index === null) delete span.dataset.word;
+      else span.dataset.word = String(index);
     }
     paintContext(position, current);
     selectionEnd = selection !== undefined && state === "bookEnd";
@@ -447,7 +460,25 @@ export function openDynamicReader(
   });
   // REV-X02 (PO): on the paused screen a sideways drag anywhere moves through the passage
   // as dragging the track does. Buttons, the track and the bars keep their own touch.
-  let drag: { id: number; x: number; y: number; from: number; moving: boolean } | null = null;
+  // REV-X03 (PO): a quick tap that stays still jumps to the word under the finger; it only
+  // counts when the finger lifts, so a drag or a long press never jumps. With the simple
+  // pause the drag follows the words (right to left moves forward); the track does not.
+  let drag: {
+    id: number;
+    x: number;
+    y: number;
+    from: number;
+    moving: boolean;
+    moved: number;
+    at: number;
+    timer: number;
+  } | null = null;
+  const startMoving = (pointerId: number) => {
+    if (!drag || drag.moving) return;
+    drag.moving = true;
+    window.clearTimeout(drag.timer);
+    if (screen.isConnected) screen.setPointerCapture(pointerId);
+  };
   screen.addEventListener("pointerdown", (event) => {
     if (playback.active || !event.isPrimary) return;
     if (
@@ -455,40 +486,74 @@ export function openDynamicReader(
       event.target.closest("button, .dyn-track, .dyn-bar, dialog")
     )
       return;
+    const id = event.pointerId;
     drag = {
-      id: event.pointerId,
+      id,
       x: event.clientX,
       y: event.clientY,
       from: playback.snapshot.position,
       moving: false,
+      moved: 0,
+      at: event.timeStamp,
+      // Held still past the long press: the drag starts and the lift jumps nowhere.
+      timer: window.setTimeout(() => startMoving(id), LONG_PRESS_MS),
     };
   });
   screen.addEventListener("pointermove", (event) => {
     if (!drag || event.pointerId !== drag.id || playback.active) return;
     const dx = event.clientX - drag.x;
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, event.clientY - drag.y));
     if (!drag.moving) {
       // A sideways move past the slop starts the drag; a vertical one lets it go.
       if (
         Math.abs(event.clientY - drag.y) > DRAG_SLOP_PX &&
         Math.abs(event.clientY - drag.y) > Math.abs(dx)
       ) {
+        window.clearTimeout(drag.timer);
         drag = null;
         return;
       }
       if (Math.abs(dx) < DRAG_SLOP_PX) return;
-      drag.moving = true;
-      screen.setPointerCapture(event.pointerId);
+      startMoving(event.pointerId);
     }
     const current = passages[playback.snapshot.passage];
     if (!current) return;
-    const position = dragPosition(current, drag.from, dx, track.getBoundingClientRect().width);
+    const along = pauseMode === "simple" ? -dx : dx;
+    const position = dragPosition(current, drag.from, along, track.getBoundingClientRect().width);
     if (position !== playback.snapshot.position) playback.seek(position);
   });
   const endDrag = (event: PointerEvent) => {
-    if (drag && event.pointerId === drag.id) drag = null;
+    if (!drag || event.pointerId !== drag.id) return;
+    const touch = drag;
+    drag = null;
+    window.clearTimeout(touch.timer);
+    if (event.type !== "pointerup" || touch.moving || playback.active) return;
+    if (!isTap(event.timeStamp - touch.at, touch.moved, DRAG_SLOP_PX, LONG_PRESS_MS)) return;
+    const target = tappedWord(event.clientX, event.clientY);
+    if (target !== null && target !== playback.snapshot.position) playback.seek(target);
   };
   screen.addEventListener("pointerup", endDrag);
   screen.addEventListener("pointercancel", endDrag);
+
+  /** Word shown on the paused screen under a point: a neighbor, or a word of the page. */
+  function tappedWord(x: number, y: number): number | null {
+    const boxes: WordBox[] = [];
+    const add = (element: HTMLElement, index: number) => {
+      const rect = element.getBoundingClientRect();
+      boxes.push({ index, left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
+    };
+    if (pauseMode === "context" && contextRange) {
+      const start = contextRange.startWord;
+      contextWords.forEach((word, offset) => {
+        add(word, start + offset);
+      });
+    } else {
+      for (const { span } of neighbors) {
+        if (span.dataset.word !== undefined) add(span, Number(span.dataset.word));
+      }
+    }
+    return wordAtPoint(boxes, x, y, TAP_PAD_PX);
+  }
   track.addEventListener("keydown", (event) => {
     const current = passages[playback.snapshot.passage];
     if (!current) return;
@@ -551,7 +616,19 @@ export function openDynamicReader(
         { value: "continue", label: text("dyn.continue") },
       ],
       settings.continueAtChunkEnd ? "continue" : "stop",
+      (value) => {
+        gapGroup.hidden = value !== "continue";
+      },
     );
+    // "Pausa antes do próximo trecho" only makes sense when the reading goes on by itself.
+    const gap = gapField(text, settings.chunkGapSeconds);
+    const gapGroup = node("div", undefined, "dyn-settings-group");
+    gapGroup.append(
+      settingsLabel(text("dyn.gap")),
+      gap.wrapper,
+      settingsHint(text("dyn.gap.hint")),
+    );
+    gapGroup.hidden = !settings.continueAtChunkEnd;
     const pauseChoice = segmented<PauseMode>(
       text("dyn.pause"),
       [
@@ -586,6 +663,7 @@ export function openDynamicReader(
       settingsLabel(text("dyn.endOfChunk")),
       chunkEnd.group,
       settingsHint(text("dyn.endOfChunk.hint")),
+      gapGroup,
       settingsLabel(text("dyn.pause")),
       pauseChoice.group,
       settingsHint(text("dyn.pause.hint")),
@@ -603,6 +681,7 @@ export function openDynamicReader(
           speedWpm: speed.value,
           passageKind: passage.value,
           continueAtChunkEnd: chunkEnd.value === "continue",
+          chunkGapSeconds: gap.value,
         };
         const position = playback.snapshot.position;
         const changed =
@@ -610,6 +689,11 @@ export function openDynamicReader(
           next.passageKind !== settings.passageKind ||
           next.continueAtChunkEnd !== settings.continueAtChunkEnd ||
           JSON.stringify(skip.value) !== JSON.stringify(skippedPages);
+        if (next.chunkGapSeconds !== settings.chunkGapSeconds) {
+          // The gap changes nothing on screen: the session keeps going with the new value.
+          settings.chunkGapSeconds = next.chunkGapSeconds;
+          playback.setChunkGapMs(next.chunkGapSeconds * 1000);
+        }
         if (!changed) {
           persist(position, playback.snapshot.state === "bookEnd");
           gear.focus({ preventScroll: true });
@@ -653,6 +737,7 @@ export function openDynamicReader(
     position: startPosition,
     ...(selection && { countdownSeconds: selection.countdownSeconds }),
     continueAtChunkEnd: settings.continueAtChunkEnd,
+    chunkGapMs: settings.chunkGapSeconds * 1000,
     onChange: paint,
     onWord(position, time) {
       if (newRun) lastRun = { positions: [], times: [], plannedMs: [] };

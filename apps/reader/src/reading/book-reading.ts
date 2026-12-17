@@ -14,6 +14,8 @@ export interface ReaderSettings {
   passageKind: PassageKind;
   letterSize: LetterSize;
   continueAtChunkEnd: boolean;
+  /** With `continueAtChunkEnd`: seconds before the next passage ("Pausa antes do próximo trecho"). */
+  chunkGapSeconds: number;
 }
 
 export interface BookReading {
@@ -41,6 +43,14 @@ export const DEFAULT_PASSAGE_KIND: PassageKind = "paragraph";
 export type ResumeAt = "passage" | "word";
 export const RESUME_AT_KEY = "pagepace.resumeAt";
 export const DEFAULT_RESUME_AT: ResumeAt = "passage";
+
+export const MAX_CHUNK_GAP_SECONDS = 60;
+
+/** Whole seconds from 0 to 60; anything else falls back to 0. */
+export function clampChunkGap(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.min(MAX_CHUNK_GAP_SECONDS, Math.max(0, Math.round(value)));
+}
 
 export function clampSpeed(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_SPEED_WPM;
@@ -74,6 +84,7 @@ export function defaultSettings(speed: unknown, passage: unknown): ReaderSetting
     passageKind: passageKindFrom(passage),
     letterSize: "medium",
     continueAtChunkEnd: false,
+    chunkGapSeconds: 0,
   };
 }
 
@@ -107,6 +118,10 @@ export function parseBookReading(raw: string | null, defaults: ReaderSettings): 
         typeof settings.continueAtChunkEnd === "boolean"
           ? settings.continueAtChunkEnd
           : defaults.continueAtChunkEnd,
+      chunkGapSeconds:
+        settings.chunkGapSeconds === undefined
+          ? defaults.chunkGapSeconds
+          : clampChunkGap(settings.chunkGapSeconds),
     },
     skippedPages: normalizePages(pages),
     wordId: typeof record.wordId === "string" ? record.wordId : null,

@@ -199,6 +199,9 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `dyn.stop` | Parar | Stop |
 | `dyn.continue` | Continuar | Continue |
 | `dyn.endOfChunk.hint` | Parar espera o seu toque em ▶. Continuar segue sozinho para o próximo trecho. | Stop waits for you to tap ▶. Continue moves on to the next chunk by itself. |
+| `dyn.gap` | Pausa antes do próximo trecho | Pause before the next chunk |
+| `dyn.gap.unit` | s | s |
+| `dyn.gap.hint` | A última palavra fica na tela por estes segundos antes de seguir. 0 segue na hora. | The last word stays on screen for these seconds before moving on. 0 moves on at once. |
 | `resume.label` | Retomar em | Resume at |
 | `resume.passage` | Trecho | Chunk |
 | `resume.word` | Palavra | Word |

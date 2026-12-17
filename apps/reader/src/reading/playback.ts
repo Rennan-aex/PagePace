@@ -51,6 +51,11 @@ export interface PlaybackOptions {
   /** "Ao fim de cada trecho": false stops (default), true goes on by itself. */
   continueAtChunkEnd?: boolean;
   /**
+   * With `continueAtChunkEnd`, milliseconds the last word of a passage stays on screen
+   * before the next passage starts ("Pausa antes do próximo trecho"). 0 goes on at once.
+   */
+  chunkGapMs?: number;
+  /**
    * Seconds of a numbered countdown (one number a second) on every play instead of the
    * session countdown: the selected passage of the PDF (A-028). 0 starts at once.
    */
@@ -73,6 +78,9 @@ export class Playback {
   private readonly onChange: PlaybackOptions["onChange"];
   private readonly onWord: PlaybackOptions["onWord"];
   private continueAtChunkEnd: boolean;
+  private chunkGapMs: number;
+  /** The gap at the end of the current passage was already waited. */
+  private gapWaited = false;
   private readonly countdownSeconds: number | undefined;
   private stepMs = COUNTDOWN_STEP_MS;
   private steps = FIRST_COUNTDOWN_STEPS;
@@ -94,6 +102,7 @@ export class Playback {
     this.onChange = options.onChange;
     this.onWord = options.onWord;
     this.continueAtChunkEnd = options.continueAtChunkEnd ?? false;
+    this.chunkGapMs = Math.max(0, options.chunkGapMs ?? 0);
     this.countdownSeconds = options.countdownSeconds;
     this.position = this.clamp(options.position ?? 0);
   }
@@ -119,6 +128,10 @@ export class Playback {
 
   setContinueAtChunkEnd(value: boolean): void {
     this.continueAtChunkEnd = value;
+  }
+
+  setChunkGapMs(value: number): void {
+    this.chunkGapMs = Math.max(0, value);
   }
 
   play(): void {
@@ -185,6 +198,7 @@ export class Playback {
 
   private stop(state: PlaybackState): void {
     this.cancelFrame();
+    this.gapWaited = false;
     this.state = state;
     this.countdown = null;
     this.emit();
@@ -263,11 +277,20 @@ export class Playback {
       return;
     }
     const passage = this.passages[this.passageIndex(this.position)];
-    if (passage && next >= passage.endWord && !this.continueAtChunkEnd) {
-      this.state = "chunkEnd";
-      this.emit();
-      return;
+    if (passage && next >= passage.endWord) {
+      if (!this.continueAtChunkEnd) {
+        this.state = "chunkEnd";
+        this.emit();
+        return;
+      }
+      if (this.chunkGapMs > 0 && !this.gapWaited) {
+        // The last word stays on screen for the gap; the next deadline moves the reader on.
+        this.gapWaited = true;
+        this.deadline += this.chunkGapMs;
+        return;
+      }
     }
+    this.gapWaited = false;
     this.position = next;
     this.deadline += this.durations[next] as number;
     this.onWord?.(next, time);
