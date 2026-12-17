@@ -1,0 +1,15 @@
+{
+  "name": "@pagepace/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:shell": "node scripts/prepare-shell.mjs",
+    "dev": "pnpm prepare:shell && tauri dev --config src-tauri/generated/tauri.generated.json",
+    "build": "pnpm prepare:shell && tauri build --config src-tauri/generated/tauri.generated.json",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}
