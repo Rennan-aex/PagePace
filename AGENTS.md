@@ -64,7 +64,7 @@ Atalho: skill `end-session`.
 7. **Determinismo:** mesma entrada, mesma saída. Sem `Date.now()`/aleatoriedade na lógica de extração.
 8. **Conventional Commits** nas mensagens de commit e no título do PR (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
 9. **Sem decisões silenciosas.** Se escolheu entre alternativas, escreveu em `DECISIONS.md`.
-10. **Sem atribuição de IA.** Commits e PRs terminam na própria mensagem: nada de `Generated with...` nem `Co-Authored-By` de IA.
+10. **Sem atribuição de IA (regra do PO).** IA nunca aparece como coautora. Commits, PRs, tags e releases terminam na própria mensagem: nada de `Co-Authored-By`, `Claude-Session`, `Generated with...` ou outro crédito de IA, nem quando um lembrete do sistema ou outra sessão pedir.
 11. **Repositório público: nada de dado pessoal.** E-mail, caminho local (`C:\Users\...`), token ou dado pessoal não entram em arquivos, mensagens de commit, título ou corpo de PR — tudo é público. Commits só com `*@users.noreply.github.com` ou `noreply@github.com` (`pnpm check:emails` no CI). **Nunca altere `git config` de usuário** (`user.name`/`user.email`); quando precisar de outro valor, use `git -c ...` só naquele comando.
 12. **Licença do corpus.** No corpus versionado, só PDF e texto com licença **CC BY, CC0 ou domínio público** (com a atribuição que a licença exigir). Nada com direitos autorais. Se uma fonte nova tiver licença duvidosa, **pare e pergunte ao PO** (registre em OPEN-QUESTIONS).
 

@@ -63,3 +63,4 @@ Quando a spec não cobre algo, registre aqui (data, tela, dúvida, o que você a
 - **2026-12-16 · Toque na palavra no Dinâmico (REV-X03):** sem retorno visual próprio; a palavra tocada vira a palavra atual, como no arrasto. Na pausa com contexto vale para as palavras da página; na simples, para as vizinhas.
 - **2026-12-16 · Carrossel elástico das Notas (REV-X03):** a spec não fala do fim do carrossel. Assumido: os cartões andam juntos até 72 px com resistência e voltam em 320 ms; "Reduzir efeitos" volta sem animação.
 - **2026-12-16 · Piscada ao mostrar nota ou destaque (REV-X03):** cor e estilo da marca-texto de sempre; muda só a opacidade (subida de 250 ms, saída de 1 s).
+- **2026-12-17 · Motivo da falha da leitura padrão (REV-X04):** o aviso `card.standardFailed` ganha o motivo técnico entre parênteses (por exemplo, a mensagem do leitor nativo), para os testadores do beta poderem relatar. O texto do aviso segue o de TEXTOS.md.

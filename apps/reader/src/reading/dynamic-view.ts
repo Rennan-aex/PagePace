@@ -461,8 +461,9 @@ export function openDynamicReader(
   // REV-X02 (PO): on the paused screen a sideways drag anywhere moves through the passage
   // as dragging the track does. Buttons, the track and the bars keep their own touch.
   // REV-X03 (PO): a quick tap that stays still jumps to the word under the finger; it only
-  // counts when the finger lifts, so a drag or a long press never jumps. With the simple
-  // pause the drag follows the words (right to left moves forward); the track does not.
+  // counts when the finger lifts, so a drag or a long press never jumps. The screen drag
+  // follows the words in both pauses (right to left moves forward, REV-X03 for the simple
+  // pause, REV-X04 for the context one); the track keeps left to right.
   let drag: {
     id: number;
     x: number;
@@ -518,7 +519,7 @@ export function openDynamicReader(
     }
     const current = passages[playback.snapshot.passage];
     if (!current) return;
-    const along = pauseMode === "simple" ? -dx : dx;
+    const along = -dx;
     const position = dragPosition(current, drag.from, along, track.getBoundingClientRect().width);
     if (position !== playback.snapshot.position) playback.seek(position);
   });

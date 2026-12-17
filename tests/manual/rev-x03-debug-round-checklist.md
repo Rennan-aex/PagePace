@@ -29,3 +29,7 @@ No Redmi (Android 15), com o app principal atualizado.
 ## Excluir durante o processamento
 - [ ] Importe um PDF escaneado e, enquanto aparece "Processando texto", abra o ⋮ e toque em Excluir: o livro some em poucos segundos e a notificação do OCR some.
 - [ ] Faça o mesmo com um PDF comum grande enquanto ele ainda extrai o texto.
+
+## REV-X04 (Beta 0.28.42)
+- [ ] Na pausa com contexto, arrastar a tela da direita para a esquerda avança; a barrinha de baixo continua avançando para a direita.
+- [ ] Em Configurações, escolha cada tema (Dia, Tarde, Noite, Meia-noite) e abra a leitura padrão de um livro: abre em todos.
