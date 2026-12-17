@@ -25,9 +25,8 @@
 - Conferir o fechamento da REV nos 3 livros (`tests/manual/rev-t13-closing-checklist.md`).
 - Conferir Parar e Continuar do OCR no card e no leitor (`tests/manual/m4-t03-ocr-controls-checklist.md`).
 - Conferir a seleção no PDF escaneado (`tests/manual/m4-t04-ocr-selection-checklist.md`).
-- Conferir a rodada REV-X03 (`tests/manual/rev-x03-debug-round-checklist.md`).
+- Conferir as rodadas REV-X03 e REV-X04 (`tests/manual/rev-x03-debug-round-checklist.md`).
 - Conferir o programa do Windows (`tests/manual/m5-t01-windows-shell-checklist.md`).
-- Confirmar a conta da versão beta e criar a chave de assinatura do APK (passo a passo na mensagem final da sessão).
 
 ## Log
 
