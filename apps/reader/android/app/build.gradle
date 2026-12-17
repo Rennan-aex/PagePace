@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "com.pagepace.reader"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // A-104: "Beta 0.A.B" (A planned steps of the M phases, B extras); code = A * 100 + B.
+        versionCode 2840
+        versionName "Beta 0.28.40"
         // The only device test is the PDF viewer test, which runs in the viewer process.
         testInstrumentationRunner "com.pagepace.reader.pdf.PdfViewerTest"
         aaptOptions {
@@ -23,8 +24,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // A-104: the release key stays with the PO, outside the repository. The build reads it
+    // from environment variables (scripts/build-beta.ps1 asks for the passwords); without
+    // them the release APK comes out unsigned, as before.
+    def releaseStore = System.getenv("PAGEPACE_KEYSTORE")
+    signingConfigs {
+        if (releaseStore) {
+            release {
+                storeFile file(releaseStore)
+                storePassword System.getenv("PAGEPACE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("PAGEPACE_KEY_ALIAS") ?: "pagepace"
+                keyPassword System.getenv("PAGEPACE_KEY_PASSWORD") ?: System.getenv("PAGEPACE_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseStore) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
