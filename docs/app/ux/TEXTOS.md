@@ -150,6 +150,8 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `focus.later` | Você pode mudar isso depois em Configurações. | You can change this later in Settings. |
 | **Menu do livro** | | |
 | `menu.mode` | Modo de leitura | Reading mode |
+| `menu.mode.dynamic` | Dinâmica | Dynamic |
+| `menu.mode.standard` | Padrão | Standard |
 | `menu.highlights` | Destaques | Highlights |
 | `menu.cover` | Trocar capa | Change cover |
 | `menu.rename` | Renomear | Rename |

@@ -633,15 +633,11 @@ input[type="radio"] {
   min-inline-size: 0;
 }
 
-.book-card summary {
+.book-entry {
   display: grid;
   min-block-size: var(--tap);
   align-content: start;
   cursor: pointer;
-}
-
-.book-card summary::-webkit-details-marker {
-  display: none;
 }
 
 .book-title {
@@ -843,6 +839,24 @@ dialog.book-popover {
 
 .book-popover button:not(.danger-text) {
   color: var(--ink);
+}
+
+/* Frame 7: reading lines of the book menu, with the current value at the right. */
+.book-popover .menu-value-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.menu-value-label {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.menu-value {
+  flex: none;
+  color: var(--ink2);
+  font-size: 0.8125rem;
 }
 
 .popover-divider {
@@ -2233,6 +2247,71 @@ dialog.dyn-settings {
   margin-block-start: var(--s4);
 }
 
+/* Frames 70–72: the book's mode, speed and passage, one short dialog each. */
+.book-reading-options {
+  display: grid;
+}
+
+.book-reading-option {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-block-size: 64px;
+  padding: 0;
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  text-align: start;
+}
+
+.book-reading-radio {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--radio);
+  block-size: var(--radio);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.book-reading-option[aria-checked="true"] .book-reading-radio {
+  background: var(--hot);
+}
+
+.book-reading-option-text {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.book-reading-option-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Frames 8 and 70–72 title these dialogs at 24 px. */
+.open-dialog h2,
+.book-reading-dialog h2 {
+  font-size: 1.5rem;
+}
+
+.book-reading-option-desc {
+  color: var(--ink2);
+  font-size: 0.8125rem;
+}
+
+.book-reading-dialog .dialog-body > .primary {
+  inline-size: 100%;
+  min-block-size: 52px;
+  margin-block-start: var(--s5);
+  font-weight: 600;
+}
+
+.book-reading-dialog h2:focus {
+  outline: none;
+}
+
 /* "Como você quer ler?" (TELAS-biblioteca §5; frames 9 and 15). Mode and focus cards:
    preview on the page colour at the left, title and description at the right. */
 .open-book-title {
@@ -2314,6 +2393,82 @@ dialog.dyn-settings {
   color: var(--ink2);
   font-size: 0.8125rem;
   line-height: 1.4;
+}
+
+/* Frame 8: the two modes before the panel; unselected cards have a line border. */
+.open-modes {
+  display: grid;
+  gap: var(--s3);
+}
+
+.open-modes[hidden],
+.open-panel[hidden] {
+  display: none;
+}
+
+.open-mode {
+  inline-size: 100%;
+  border-color: var(--line);
+}
+
+.open-mode-standard {
+  grid-template-columns: 126px minmax(0, 1fr);
+  min-block-size: 120px;
+}
+
+.open-mini-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+  box-sizing: border-box;
+  block-size: 98px;
+  padding: 11px;
+}
+
+.open-mini-page i {
+  display: block;
+  block-size: 5px;
+  border-radius: 2px;
+}
+
+.open-mini-page .mini-heading {
+  inline-size: 80%;
+  background: var(--on-paper);
+  opacity: 0.45;
+}
+
+.open-mini-page .mini-short {
+  inline-size: 50%;
+}
+
+.open-mini-page .mini-lines {
+  inline-size: 100%;
+  margin-block-start: var(--s1);
+  block-size: 34px;
+  border-radius: 0;
+  background: repeating-linear-gradient(var(--on-paper) 0 2px, transparent 2px 7px);
+  opacity: 0.3;
+}
+
+.open-mini-page .mini-mark {
+  position: absolute;
+  inset-block-start: 49px;
+  inset-inline-start: 11px;
+  inline-size: 56%;
+  background: var(--amber);
+  opacity: 0.8;
+}
+
+.open-other {
+  inline-size: 100%;
+  margin-block-start: var(--s1);
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .open-focus {

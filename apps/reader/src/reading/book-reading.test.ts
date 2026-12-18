@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  changeBookReading,
   clampSpeed,
   DEFAULT_PASSAGE_KIND,
   DEFAULT_RESUME_AT,
   defaultSettings,
+  lastReadingMode,
   MAX_SPEED_WPM,
   MIN_SPEED_WPM,
+  newBookReading,
   pageSnippets,
   parseBookReading,
   readingProgress,
@@ -115,6 +118,33 @@ describe("stored reading", () => {
       skippedPages: [],
       wordId: null,
     });
+  });
+});
+
+describe("reading mode of a book", () => {
+  it("keeps the standard mode and reads anything else as dynamic", () => {
+    expect(parseBookReading(JSON.stringify({ mode: "standard" }), defaults)?.mode).toBe("standard");
+    expect(parseBookReading(JSON.stringify({ mode: "x" }), defaults)?.mode).toBe("dynamic");
+  });
+
+  it("opens in the last mode, in the PDF when only the PDF was read, else asks", () => {
+    const dynamic = newBookReading("dynamic", defaults);
+    expect(lastReadingMode(dynamic, true)).toBe("dynamic");
+    expect(lastReadingMode({ ...dynamic, mode: "standard" }, false)).toBe("standard");
+    expect(lastReadingMode(null, true)).toBe("standard");
+    expect(lastReadingMode(null, false)).toBeNull();
+  });
+
+  it("changes mode, speed and passage of one book and keeps the rest", () => {
+    const saved = { ...newBookReading("dynamic", defaults), skippedPages: [2], wordId: "p1:4" };
+    const next = changeBookReading(saved, defaults, { speedWpm: 5000, passageKind: "page" });
+    expect(next).toEqual({
+      ...saved,
+      settings: { ...saved.settings, speedWpm: MAX_SPEED_WPM, passageKind: "page" },
+    });
+    expect(changeBookReading(null, defaults, { mode: "standard" })).toEqual(
+      newBookReading("standard", defaults),
+    );
   });
 });
 

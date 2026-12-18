@@ -4,13 +4,17 @@ import type { Annotation, Book } from "@pagepace/schema";
 import { openHighlights } from "../notes/highlights-view";
 import {
   type BookReading,
+  changeBookReading,
   DEFAULT_PASSAGE_KEY,
   DEFAULT_SPEED_KEY,
   defaultSettings,
+  lastReadingMode,
+  newBookReading,
   parseBookReading,
+  type ReadingMode,
 } from "../reading/book-reading";
 import { openDynamicReader } from "../reading/dynamic-view";
-import { buildReadingPlan, segmentLang } from "../reading/passages";
+import { buildReadingPlan, type PassageKind, segmentLang } from "../reading/passages";
 import { openPreparation } from "../reading/preparation-view";
 import {
   locateSelection,
@@ -77,8 +81,24 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
     }
   }
 
+  /**
+   * Changes the saved reading of a book (mode, speed or passage) without moving its
+   * progress: the library opens it in its last mode (A-116).
+   */
+  async function changeReading(
+    id: string,
+    change: { mode?: ReadingMode; speedWpm?: number; passageKind?: PassageKind },
+  ) {
+    const [reading, target] = await Promise.all([storedReading(id), record(id)]);
+    if (!target) return;
+    if (reading && change.mode === reading.mode && Object.keys(change).length === 1) return;
+    const next = changeBookReading(reading, defaults(), change);
+    await library.saveReading(id, JSON.stringify(next), target.progress);
+  }
+
   /** The standard reading, at the saved position, at a page or at an annotation. */
   function openStandard(target: BookRecord, opening: Omit<ViewerOpening, "locale"> = {}) {
+    void changeReading(target.id, { mode: "standard" }).catch(() => undefined);
     return openOriginal(target, text, library, {
       dynamicAvailable: target.pageCount > 0,
       ...opening,
@@ -89,7 +109,12 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
    * The dynamic reading of a book. The first opening asks "Como você quer ler?"; later
    * ones resume at the saved word, or start at a page or word of a mode switch (A-029).
    */
-  async function openDynamic(target: BookRecord, book: Book, start?: DynamicStart) {
+  async function openDynamic(
+    target: BookRecord,
+    book: Book,
+    start?: DynamicStart,
+    standard?: () => void,
+  ) {
     const reading = await storedReading(target.id);
     const save = (next: BookReading, percent: number, page: number | null) => {
       void library.saveReading(target.id, JSON.stringify(next), percent).catch(() => undefined);
@@ -104,39 +129,46 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
         )
         .catch(() => undefined);
     };
-    const open = (state: BookReading, at: DynamicStart) =>
-      openDynamicReader(book, target.title, text, {
-        reading: state,
+    const open = (state: BookReading, at: DynamicStart) => {
+      if (state.mode !== "dynamic") void changeReading(target.id, { mode: "dynamic" });
+      return openDynamicReader(book, target.title, text, {
+        reading: { ...state, mode: "dynamic" },
         pageCount: target.pageCount,
         save,
         closed: notify,
         ...(at && "page" in at ? { startPage: at.page } : {}),
         ...(at && "word" in at ? { startWord: at.word } : {}),
       });
+    };
     if (reading) {
       open(reading, start);
       return;
     }
     if (start) {
       // A mode switch keeps the point, so it skips the first-opening dialog.
-      const first: BookReading = {
-        mode: "dynamic",
-        settings: defaults(),
-        skippedPages: [],
-        wordId: null,
-      };
-      open(first, start);
+      open(newBookReading("dynamic", defaults()), start);
       return;
     }
+    prepare(target, book, open, standard);
+  }
+
+  /** "Como você quer ler?"; with `standard`, it starts on the two mode cards (frame 8). */
+  function prepare(
+    target: BookRecord,
+    book: Book,
+    open: (state: BookReading, at: DynamicStart) => unknown,
+    standard?: () => void,
+  ) {
     openPreparation(text, {
       title: target.title,
       plan: buildReadingPlan(book),
       pageCount: target.pageCount,
       defaults: defaults(),
       start(next) {
-        save(next, 0, null);
+        void library.saveReading(target.id, JSON.stringify(next), 0).catch(() => undefined);
         open(next, undefined);
       },
+      ...(standard ? { standard } : {}),
     });
   }
 
@@ -262,10 +294,46 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
     if (book) await openDynamic(target, book);
   }
 
+  /**
+   * A tap on a book in the library (TELAS-biblioteca §5): its last mode, or "Como você
+   * quer ler?" the first time. Without extracted text only the PDF can open.
+   */
+  async function openBook(target: BookRecord) {
+    if (target.pageCount === 0) return openStandard(target);
+    const reading = await storedReading(target.id);
+    const position = reading ? null : await library.readPdfPosition(target.id).catch(() => null);
+    const mode = lastReadingMode(reading, position !== null);
+    if (mode === "standard") return openStandard(target);
+    const book = await bookOf(target.id);
+    if (!book) return openStandard(target);
+    if (mode === "dynamic") return openDynamic(target, book);
+    return openDynamic(
+      target,
+      book,
+      undefined,
+      () => void openStandard(target).catch(() => undefined),
+    );
+  }
+
+  /** What the book menu shows (frame 7): mode, speed and passage of the book. */
+  async function readingSummary(target: BookRecord) {
+    const reading = await storedReading(target.id);
+    const position = reading ? null : await library.readPdfPosition(target.id).catch(() => null);
+    const settings = reading?.settings ?? defaults();
+    return {
+      mode: lastReadingMode(reading, position !== null) ?? "dynamic",
+      speedWpm: settings.speedWpm,
+      passageKind: settings.passageKind,
+    };
+  }
+
   return {
     openStandard,
     openDynamic,
     readDynamic,
+    openBook,
+    readingSummary,
+    changeReading,
     showHighlights,
     openCorrections,
     goTo,

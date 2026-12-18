@@ -1,9 +1,10 @@
 # STATE: app
 
 - **Fase atual:** M5D (telas do PC e fidelidade do celular). M5D-T01 concluída (plano em `ux/TELAS-pc.md`, A-112 e A-113). Antes: M5 (A-106, A-107, A-110, A-111).
-- **Próxima tarefa:** M5D-T03 (rodadas visuais do celular, `phases/M5D-telas-pc.md`), em andamento: grupo 1 (abertura e leitura dinâmica) feito; falta a pergunta 27 e os grupos PDF, notas, importação e revisão final. Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
+- **Próxima tarefa:** M5D-T03 (rodadas visuais do celular, `phases/M5D-telas-pc.md`), em andamento: grupo 1 (abertura e leitura dinâmica, com a pergunta 27, A-116) feito; faltam os grupos PDF, notas, importação e revisão final. Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **M5D-T03 · pergunta 27 (2026-12-18, A-116):** o card abre pelo `flow.openBook` (`reading-flow.ts`): último modo, guardado no `mode` da leitura do livro (`book-reading.ts`: `lastReadingMode`, `changeBookReading`), ou "Como você quer ler?" com os dois cartões (`preparation-view.ts`, opção `standard`). Linhas e diálogos do ⋮ em `library/book-reading-menu.ts`. Conferido no Redmi (instalação `.m5dt03`, scripts `r*.sh` em `.pagepace-cache/m5dt03/`, topo do WebView em 0).
 - **M5D-T03 (2026-12-18):** grupo 1 (quadros 9, 15–20, 79) no app: CSS em `style.css` (leitor, rótulos, segmentado, campo numérico, cartões de modo e foco) e ícones em `dynamic-view.ts`/`reading-settings-view.ts`. Comparado no emulador (Redmi desligado): `.pagepace-cache/m5dt03/` tem `cdp.cjs` (Edge headless, quadros do protótipo servido em `127.0.0.1:8765`), `e.cjs`/`tap.sh`/`shot.sh` (WebView do emulador, porta 9444), `rebuild.sh` (sync + APK `.m5dt03`, 16 s) e `grid.cjs`. O WebView 113 do emulador não roda o PDF.js: livro extraído no PC (`pnpm pagepace extract`) e copiado por `run-as` para `files/books/<id>.0.json`. Quadros 8 e 70–72 não existem no app: pergunta 27.
 - **M5D-T02 (2026-12-18):** protótipo aprovado pelo PO (A-115) em `ux/prototipos/PagePace-pc.html` (fora do git, como o do celular): 49 quadros, seletor de tema, idioma, janela (640 × 480 a 1920 × 1080) e Reduzir efeitos; `?only=<id>&theme=&lang=&size=&noanim=1` abre um quadro só, para capturas (`.pagepace-cache/prints/pc/`). Textos `pc.*` em TEXTOS; escolhas na LACUNAS (M5D-T02). Dinâmico do PC: três formas de pausa (A-115), a implementar na M5D-T07.
 - **M5D-T01 (2026-12-18):** `ux/TELAS-pc.md` tem o plano com as respostas do PO (A-113): interface do PC sempre no Windows, com regras visuais próprias em `DESIGN-pc.md` (A-114: cantos até 8 px, sem sombras, controles de 32 px), adaptada às faixas estreita (640 a 899), média e larga (≥ 1280), sem virar a do celular; barra lateral; uma página no PDF com "Duas páginas" no ⋮; painel do leitor e Notas lado a lado; grade de capas com informações que deslizam de trás da capa (§3.1). Menores: A-112. A M5D-T02 desenha cada tela também na faixa estreita.
@@ -14,7 +15,7 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Responder a pergunta 27 (abrir o livro como nos quadros 8 e 70–72) e olhar o leitor dinâmico novo no Redmi (rodada M5D-T03, grupo 1).
+- Olhar no Redmi a abertura nova do livro e o leitor dinâmico (M5D-T03, grupo 1, A-116).
 - Conferir a M2-T04 no Redmi e o checklist manual do M2 (passo a passo na mensagem final da sessão).
 - Conferir a seleção da M3-T02 no Redmi (`tests/manual/m3-t02-selection-checklist.md`).
 - Conferir destaques e notas da M3-T03 no Redmi (`tests/manual/m3-t03-annotations-checklist.md`).
@@ -32,6 +33,6 @@
 
 ## Log
 
-- **2026-12-18 · M5D-T03 Rodada visual: abertura e leitura dinâmica.** Leitor, "Como você quer ler?", ajustes e fim do livro ajustados aos quadros 9, 15–20 e 79, conferidos no emulador nos quatro temas e em inglês. Pergunta 27 (quadros 8 e 70–72) ao PO.
+- **2026-12-18 · M5D-T03 Abrir o livro como no protótipo (pergunta 27, A-116).** Card abre no último modo ou nos dois cartões; ⋮ com Modo, Velocidade e Trecho do livro; conferido no Redmi nos quatro temas e em inglês.
 
-- **2026-12-18 · M5D-T02 Protótipos das telas do PC.** Protótipo local com 49 quadros nos quatro temas, dois idiomas e quatro tamanhos de janela; aprovado pelo PO com três formas de pausa no Dinâmico do PC (A-115). Próximo: M5D-T03.
+- **2026-12-18 · M5D-T03 Rodada visual: abertura e leitura dinâmica.** Leitor, "Como você quer ler?", ajustes e fim do livro ajustados aos quadros 9, 15–20 e 79, conferidos no emulador nos quatro temas e em inglês. Pergunta 27 (quadros 8 e 70–72) ao PO.
