@@ -1,23 +1,60 @@
 // Hide the extra console window in release builds on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod import;
+mod library;
 mod probe;
 
 use tauri::webview::PageLoadEvent;
+use tauri::Manager;
 
 fn main() {
-    let probe_output = probe::output_from_args(std::env::args());
-    let probing = probe_output.is_some();
+    let args: Vec<String> = std::env::args().collect();
+    let probe_options = probe::options_from_args(&args);
+    let probing = probe_options.is_some();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![probe::probe_report])
+        .plugin(tauri_plugin_dialog::init())
+        .manage(library::Database::default())
+        .manage(import::Importer::default())
+        .invoke_handler(tauri::generate_handler![
+            probe::probe_report,
+            probe::probe_active,
+            library::library_data_dir,
+            library::library_open,
+            library::library_query,
+            library::library_run,
+            library::library_read_text,
+            library::library_write_text,
+            library::library_remove_file,
+            library::library_file_size,
+            import::import_pick,
+            import::import_copy_next,
+            import::import_finish,
+            import::import_cancel,
+        ])
         .on_page_load(move |webview, payload| {
             if probing && payload.event() == PageLoadEvent::Finished {
                 let _ = webview.eval(probe::PAGE_SCRIPT);
             }
         })
         .setup(move |app| {
-            if let Some(path) = probe_output.clone() {
-                probe::arm(app, path)?;
+            // The probe works in a folder of its own and never touches the user's library.
+            let root = match probe_options
+                .as_ref()
+                .and_then(|options| options.data.clone())
+            {
+                Some(data) => data,
+                None => app.path().app_data_dir()?,
+            };
+            // The PDF of each book is read by the page (PDF.js) through the asset protocol.
+            app.asset_protocol_scope()
+                .allow_directory(root.join("pdfs"), true)?;
+            app.manage(library::DataRoot(root));
+            if let Some(options) = probe_options.clone() {
+                if let Some(pdf) = options.import.clone() {
+                    app.state::<import::Importer>().enqueue([pdf]);
+                }
+                probe::arm(app, options)?;
             }
             Ok(())
         })
