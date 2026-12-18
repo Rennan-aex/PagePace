@@ -508,5 +508,10 @@ Ver `OPEN-QUESTIONS.md`.
 ### A-108 · Fase M5D: telas próprias do PC · aceita · 2026-12-18
 
 **Contexto** O plano só adaptava as telas do celular à janela do Windows; nenhum quadro do protótipo foi feito para computador. O PO pediu telas próprias para o PC, com planejamento, protótipos e implementação, depois do M5.
-**Decisão** Nova fase M5D entre M5 e M6 (o nome mantém a ordem sem renumerar o M6): planejar (T01), prototipar e aprovar com o PO (T02), implementar biblioteca, leitores e notas (T03–T06) e conferir numa rodada visual própria (T07). O layout depende da largura da janela, não da plataforma; tokens, TEXTOS e DESIGN valem igual. A rodada "Biblioteca e leitores no Windows" após a M5-T03 passa a conferir só uso e ajuste das telas do celular na janela.
+**Decisão** Nova fase M5D entre M5 e M6 (o nome mantém a ordem sem renumerar o M6): planejar (T01), prototipar e aprovar com o PO (T02), implementar biblioteca, leitores e notas (T03–T06) e conferir numa rodada visual própria (T07); números trocados pela A-109. O layout depende da largura da janela, não da plataforma; tokens, TEXTOS e DESIGN valem igual. A rodada "Biblioteca e leitores no Windows" após a M5-T03 passa a conferir só uso e ajuste das telas do celular na janela.
 **Consequências** M5-T03 e M5-T04 seguem como estão. Protótipo e capturas ficam fora do git, como o do celular.
+
+### A-109 · Fidelidade visual do celular dentro da M5D · aceita · 2026-12-18
+
+**Contexto** Só a primeira rodada visual do Android foi feita (M1). Quatro grupos já cumpriram o marco (dinâmico, PDF e seleção, notas, importação e OCR) sem virar tarefa. O PO pediu que voltem depois do planejamento visual do PC, por serem menos telas.
+**Decisão** Na M5D, depois de M5D-T01 (planejar) e M5D-T02 (protótipos do PC): M5D-T03 deixa todas as telas existentes do celular o mais próximo do protótipo; M5D-T04 desenha em HTML, no estilo dos quadros, as telas sem protótipo, pede a aprovação do PO e só então implementa. A implementação do PC vira M5D-T05 a M5D-T08 e a rodada do PC, M5D-T09. Entendi "planejamento visual do PC" como planejar e prototipar (T01 e T02).
