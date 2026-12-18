@@ -14,7 +14,7 @@
 ## Tarefas
 
 ### M5D-T01 · Planejar as telas do PC
-- **Status:** `todo`
+- **Status:** `blocked` (plano em `ux/TELAS-pc.md`, A-112; aguarda o PO responder as perguntas 22 a 26 de OPEN-QUESTIONS)
 - **Objetivo:** Listar todas as telas e estados do PC e decidir a estrutura comum.
 - **Entradas / dependências:** M5-T04; `RODADAS-VISUAIS.md` (inventário de 92 quadros); `TELAS-*.md`; `DESIGN.md`.
 - **Passos sugeridos:** Inventariar telas e estados do celular e dizer o equivalente no PC · decidir larguras de quebra, navegação (barra lateral ou superior), painéis lado a lado, menus de clique direito, atalhos e foco do teclado · listar o que é exclusivo do PC (duas páginas no PDF, nota ao passar o ponteiro, arrastar PDF para a janela).
