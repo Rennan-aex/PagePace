@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { desktopFileUrl, isDesktop } from "./desktop";
+import { INLINE_PDFJS_WORKER } from "./pdfjs-inline";
 import type { TitleRequest, TitleResponse } from "./title-protocol";
 
 /**
@@ -12,6 +13,16 @@ import type { TitleRequest, TitleResponse } from "./title-protocol";
 export const QUICK_TITLE_WAIT_MS = 1000;
 
 let warm: Worker | undefined;
+
+function titleWorker() {
+  // Vite needs each worker's options written out to bundle it.
+  return isDesktop()
+    ? new Worker(new URL("./title.worker.ts", import.meta.url), {
+        type: "module",
+        name: INLINE_PDFJS_WORKER,
+      })
+    : new Worker(new URL("./title.worker.ts", import.meta.url), { type: "module" });
+}
 let dataUri: Promise<string> | undefined;
 
 /** The app's data folder as a URI, asked once: each bridge call costs tens of ms. */
@@ -24,7 +35,7 @@ function dataFolder(): Promise<string> {
 
 /** Starts the title worker before the file arrives (when the picker opens). */
 export function warmQuickTitle() {
-  warm ??= new Worker(new URL("./title.worker.ts", import.meta.url), { type: "module" });
+  warm ??= titleWorker();
   if (!isDesktop()) void dataFolder().catch(() => (dataUri = undefined));
 }
 
@@ -61,8 +72,7 @@ export function readQuickTitle(
         );
     url
       .then((url) => {
-        worker =
-          warm ?? new Worker(new URL("./title.worker.ts", import.meta.url), { type: "module" });
+        worker = warm ?? titleWorker();
         warm = undefined;
         worker.onmessage = ({ data }: MessageEvent<TitleResponse>) => done(data);
         worker.onerror = () => done({});

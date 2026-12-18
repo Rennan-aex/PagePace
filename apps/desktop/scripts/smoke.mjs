@@ -99,5 +99,13 @@ for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? "OK  " : "F
 console.log(
   `Notes: load ${notes.loadMs} ms, search ${notes.searchMs} ms, filter ${notes.filterMs} ms`,
 );
-rmSync(work, { recursive: true, force: true });
-if (Object.values(checks).some((ok) => !ok)) process.exit(1);
+if (Object.values(checks).some((ok) => !ok)) {
+  console.log(`Reports and the test library were kept in ${work}`);
+  process.exit(1);
+}
+// WebView2 may hold its profile folder for a moment after the shell exits.
+try {
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+} catch {
+  console.log(`Could not remove ${work}; Windows cleans the temporary folder later.`);
+}

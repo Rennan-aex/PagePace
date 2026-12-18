@@ -8,6 +8,7 @@ import type {
   ExtractionResponse,
   ExtractionUpdate,
 } from "./extraction-protocol";
+import { INLINE_PDFJS_WORKER } from "./pdfjs-inline";
 import type { BookRecord } from "./storage";
 
 export class PdfExtractionError extends Error {
@@ -27,7 +28,13 @@ export async function extractPrivatePdf(
     : Capacitor.convertFileSrc(
         (await Filesystem.getUri({ directory: Directory.Data, path: record.pdfPath })).uri,
       );
-  const worker = new Worker(new URL("./extraction.worker.ts", import.meta.url), { type: "module" });
+  // Vite needs each worker's options written out to bundle it.
+  const worker = isDesktop()
+    ? new Worker(new URL("./extraction.worker.ts", import.meta.url), {
+        type: "module",
+        name: INLINE_PDFJS_WORKER,
+      })
+    : new Worker(new URL("./extraction.worker.ts", import.meta.url), { type: "module" });
 
   try {
     return await new Promise((resolve, reject) => {
