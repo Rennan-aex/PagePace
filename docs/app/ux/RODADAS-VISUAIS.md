@@ -146,6 +146,18 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [x] **Escolher o modo · 8 e Modo, Velocidade e Trecho do livro · 70–72.** Feito no PR próprio da pergunta 27 (A-116): o card abre no último modo ou nos dois cartões; o ⋮ tem as três linhas com valor.
 - [x] **Redmi.** Conferido no Redmi (fonte em 90%) com instalação separada: quadros 7, 8, 16, 20 e 70–72 nos quatro temas e em inglês. Evidência em `.pagepace-cache/m5dt03/`: `cmp08.png`, `cmp07-70.png`, `cmp71-72.png`, `cmp-redmi-16-20.png`, `rthemes-escolha.png`, `rthemes-menu.png`.
 
+## PDF original e seleção (M5D-T03)
+
+**Comparação · 2026-12-18.** No Redmi (fonte em 90%), com a instalação separada `com.pagepace.reader.m5dt03` e o artigo do SciELO do corpus público importado pelo seletor do Android. Quadros 21–24 e 65–69 capturados em 390 × 844. Evidência local em `.pagepace-cache/m5dt03/`: `cmp21.png` e `cmp66.png` (quadro, antes e depois), `cmp23-24-antes.png` e `cmp23-24.png` (barras de baixo, quadro e app), `pthemes-menu.png`, `pthemes-sel.png` e `pthemes-picker.png` (Dia, Tarde, Noite, Meia-noite e inglês).
+
+- [x] **Barra de cima · 21.** Botões a 8 dp das bordas; campo de página curto (56 × 40) em `--card`, número em 600; "/ 11" em 15 sp/500 `--ink2`; os dois juntos no meio da barra.
+- [x] **Barra de seleção · 23.** Fundo `--bg` com filete `--line`; ícones de linha do quadro (marcador, lápis e raio) sem círculo; legendas 12 sp/500.
+- [x] **Seletor de destaque · 24.** Fundo `--bg`, como a barra de onde sai; o resto já batia (título, ×, estilos, cores e Aplicar destaque).
+- [x] **Menu ⋮ · 66.** Popover de 262 dp sobre escurecimento, sem sombra, borda de 1 dp, itens de 48 dp em 15 sp/500, logo abaixo da barra.
+- [x] **Erro de página · 68.** Mensagem em 15 sp negrito e "Tentar de novo" com 44 dp e 13 sp (toque de 48 dp). Não reproduzido no aparelho: conferido no código.
+- [ ] **Alça lateral e balão (22), busca (65), Sumário (69), Ajustes de página (67) e Detalhes no ⋮.** Ainda não existem no app (A-110 e o S-A8 para a alça). Ficam para a M5D-T04 ou para tarefa própria.
+- [x] **Páginas.** Seguem coladas e na largura toda, como o PO pediu na M3 (LACUNAS 2026-12-12); o quadro 21 mostra margens.
+
 ## Limites das referências
 
 - Os quadros estáticos orientam a forma e a composição. A preferência de reduzir movimento do Android, a persistência, as transições e as combinações de busca precisam ser conferidas no app.
