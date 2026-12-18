@@ -13,6 +13,7 @@ import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -116,11 +117,17 @@ internal class PdfPagesView(
     private val density = resources.displayMetrics.density
     private val paper = Paint().apply { color = paperColor }
     private val imagePaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    // Frame 68: the message in bold 15 sp and a small outlined "Try again" in 13 sp.
     private val messagePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = paperInk
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15f, resources.displayMetrics)
+        typeface = Typeface.DEFAULT_BOLD
     }
-    private val buttonText = TextPaint(messagePaint).apply { textAlign = Paint.Align.CENTER }
+    private val buttonText = TextPaint(messagePaint).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
     private val buttonBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = paperInk
         style = Paint.Style.STROKE
@@ -1109,8 +1116,8 @@ internal class PdfPagesView(
         val message = StaticLayout.Builder.obtain(pageErrorLabel, 0, pageErrorLabel.length, messagePaint, textWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .build()
-        val buttonHeight = 52 * density
-        val buttonWidth = minOf(textWidth.toFloat(), buttonText.measureText(retryLabel) + 48 * density)
+        val buttonHeight = 44 * density
+        val buttonWidth = minOf(textWidth.toFloat(), buttonText.measureText(retryLabel) + 32 * density)
         val gap = 16 * density
         val blockHeight = message.height + gap + buttonHeight
         val centerX = (maxOf(page.left, 0f) + minOf(page.right, width.toFloat())) / 2f
@@ -1123,11 +1130,12 @@ internal class PdfPagesView(
             centerX - buttonWidth / 2f, blockTop + message.height + gap,
             centerX + buttonWidth / 2f, blockTop + blockHeight,
         )
-        val radius = 26 * density
+        val radius = 22 * density
         canvas.drawRoundRect(button, radius, radius, buttonBorder)
         val baseline = button.centerY() - (buttonText.descent() + buttonText.ascent()) / 2f
         canvas.drawText(retryLabel, button.centerX(), baseline, buttonText)
-        retryButtons[index] = button
+        // Drawn at 44 dp like the frame; touched over 48 dp (DESIGN §3).
+        retryButtons[index] = RectF(button).apply { inset(0f, -2 * density) }
     }
 
     private fun clearImages() {
