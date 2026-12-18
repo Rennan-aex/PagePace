@@ -6,12 +6,12 @@ import { WebPlugin } from "@capacitor/core";
 import { HIGHLIGHT_COLORS, type HighlightColor, type HighlightStyle } from "@pagepace/schema";
 import {
   getDocument,
+  type PDFDocumentLoadingTask,
   type PDFDocumentProxy,
   type PDFPageProxy,
   type RenderTask,
   TextLayer,
 } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { shortDate } from "./details-format";
 import { button, icon, modal, node, popover, toast, vectorIcon } from "../ui";
 import { desktopFileUrl } from "./desktop";
 import {
@@ -28,6 +28,7 @@ import {
   typedPage,
   viewerKey,
 } from "./desktop-viewer-geometry";
+import { shortDate } from "./details-format";
 import type { PageRect, PdfViewerOptions } from "./pdf-viewer-android";
 import { warmPdfjs } from "./pdfjs-worker-adapter";
 
@@ -114,6 +115,7 @@ class ViewerSession {
   private readonly balloon = node("div", undefined, "pdfv-balloon");
   private readonly app = document.querySelector("main");
   private readonly returnFocus = document.activeElement as HTMLElement | null;
+  private loading?: PDFDocumentLoadingTask;
   private doc?: PDFDocumentProxy;
   private pages: PageState[] = [];
   private tops: number[] = [];
@@ -224,18 +226,15 @@ class ViewerSession {
     await warmPdfjs();
     const url = await desktopFileUrl(this.options.path);
     const assets = new URL(`${import.meta.env.BASE_URL}pdfjs/`, location.origin);
-    const doc = await getDocument({
+    this.loading = getDocument({
       url,
-      isEvalSupported: false,
       standardFontDataUrl: new URL("standard_fonts/", assets).href,
       cMapUrl: new URL("cmaps/", assets).href,
       cMapPacked: true,
       wasmUrl: new URL("wasm/", assets).href,
-    }).promise;
-    if (this.closed) {
-      void doc.destroy();
-      return;
-    }
+    });
+    const doc = await this.loading.promise;
+    if (this.closed) return;
     this.doc = doc;
     const start = this.options.start;
     const focus = this.marks.find((mark) => mark.id === this.options.focusId);
@@ -266,11 +265,19 @@ class ViewerSession {
     for (const state of this.pages.keys()) this.drawMarks(state);
     this.drawPassage(passage);
     if (focus) this.centerOn(focus.page, focus.rects);
-    else if (passage[0]) this.centerOn(passage[0].page, passage.filter((box) => box.page === passage[0]?.page));
+    else if (passage[0])
+      this.centerOn(
+        passage[0].page,
+        passage.filter((box) => box.page === passage[0]?.page),
+      );
     else if (start) this.scrollToPosition(target, start.offset);
     this.update();
     if (focus) this.flash(focus.page, focus.rects);
-    else if (passage[0]) this.flash(passage[0].page, passage.filter((box) => box.page === passage[0]?.page));
+    else if (passage[0])
+      this.flash(
+        passage[0].page,
+        passage.filter((box) => box.page === passage[0]?.page),
+      );
   }
 
   private async measure(index: number) {
@@ -356,7 +363,8 @@ class ViewerSession {
     // The top bar leaves when the page scrolls down and comes back when it scrolls up.
     const down = scrollTop > this.lastScroll + 2;
     const up = scrollTop < this.lastScroll - 2;
-    if (down && scrollTop > 64 && !this.pageField.matches(":focus")) this.top.classList.add("pdfv-away");
+    if (down && scrollTop > 64 && !this.pageField.matches(":focus"))
+      this.top.classList.add("pdfv-away");
     else if (up) this.top.classList.remove("pdfv-away");
     this.lastScroll = scrollTop;
     if (!this.pinned) this.hideBalloon();
@@ -429,7 +437,8 @@ class ViewerSession {
     try {
       await task.promise;
     } catch (error) {
-      if ((error as { name?: string })?.name !== "RenderingCancelledException") this.pageError(index);
+      if ((error as { name?: string })?.name !== "RenderingCancelledException")
+        this.pageError(index);
       return;
     }
     if (generation !== state.generation || this.closed) return;
@@ -584,7 +593,11 @@ class ViewerSession {
     const box = start.getBoundingClientRect();
     const lines = lineRects(
       [...range.getClientRects()].filter(
-        (rect) => rect.right > box.left && rect.left < box.right && rect.bottom > box.top && rect.top < box.bottom,
+        (rect) =>
+          rect.right > box.left &&
+          rect.left < box.right &&
+          rect.bottom > box.top &&
+          rect.top < box.bottom,
       ),
     );
     const rects = pagePoints(lines, box, state.width, state.height);
@@ -660,7 +673,7 @@ class ViewerSession {
     const header = node("div", undefined, "pdfv-picker-header");
     const close = icon(labels.close, "", () => this.endSelection(), "icon pdfv-icon");
     close.append(vectorIcon(CLOSE_PATH));
-    header.append(node("h2", labels.highlight), close);
+    header.append(node("h2", labels.highlight, "pdfv-picker-title"), close);
     const styles = this.choices(
       labels.marking,
       PICKER_STYLES.map((style) => ({ value: style, label: this.styleLabel(style) })),
@@ -803,7 +816,12 @@ class ViewerSession {
 
   private styleLabel(style: HighlightStyle) {
     const { labels } = this;
-    return { underline: labels.underline, half: labels.half, marker: labels.marker, none: labels.none }[style];
+    return {
+      underline: labels.underline,
+      half: labels.half,
+      marker: labels.marker,
+      none: labels.none,
+    }[style];
   }
 
   private choices<T extends string>(
@@ -869,7 +887,9 @@ class ViewerSession {
     this.preview = this.markElement({
       id: "preview",
       page: selected.page - 1,
-      rects: selected.rects.map((rect) => this.share(selected.page - 1, { ...rect, page: selected.page - 1 })),
+      rects: selected.rects.map((rect) =>
+        this.share(selected.page - 1, { ...rect, page: selected.page - 1 }),
+      ),
       quote: selected.text,
       style: picker.style,
       color: picker.color,
@@ -897,12 +917,19 @@ class ViewerSession {
     const state = this.pages[mark.page];
     if (!state) return;
     const shown = this.marks.map((other) => (other.id === mark.id ? mark : other));
-    this.paintMarks(state, shown.filter((other) => other.page === mark.page));
+    this.paintMarks(
+      state,
+      shown.filter((other) => other.page === mark.page),
+    );
   }
 
   private drawMarks(page: number) {
     const state = this.pages[page];
-    if (state) this.paintMarks(state, this.marks.filter((mark) => mark.page === page));
+    if (state)
+      this.paintMarks(
+        state,
+        this.marks.filter((mark) => mark.page === page),
+      );
   }
 
   private paintMarks(state: PageState, marks: readonly DesktopMark[]) {
@@ -1013,7 +1040,9 @@ class ViewerSession {
   private dated(template: string, time: number) {
     const locale = this.options.locale;
     const date = shortDate(locale, time);
-    const clock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(time);
+    const clock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
+      time,
+    );
     return template.replace("{date}", date).replace("{time}", clock);
   }
 
@@ -1162,7 +1191,7 @@ class ViewerSession {
     cancelAnimationFrame(this.frame);
     for (const undo of this.cleanup) undo();
     for (const state of this.pages) this.release(state);
-    void this.doc?.destroy();
+    void this.loading?.destroy();
     this.root.remove();
     if (this.app) this.app.inert = false;
     this.returnFocus?.focus({ preventScroll: true });

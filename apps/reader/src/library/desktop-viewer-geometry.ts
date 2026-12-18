@@ -52,11 +52,17 @@ export function pagePoints(
   const shownWidth = page.right - page.left;
   const shownHeight = page.bottom - page.top;
   if (shownWidth <= 0 || shownHeight <= 0) return [];
-  const x = (value: number) => Math.min(width, Math.max(0, ((value - page.left) / shownWidth) * width));
+  const x = (value: number) =>
+    Math.min(width, Math.max(0, ((value - page.left) / shownWidth) * width));
   const y = (value: number) =>
     Math.min(height, Math.max(0, ((value - page.top) / shownHeight) * height));
   return rects
-    .map((rect) => ({ left: x(rect.left), top: y(rect.top), right: x(rect.right), bottom: y(rect.bottom) }))
+    .map((rect) => ({
+      left: x(rect.left),
+      top: y(rect.top),
+      right: x(rect.right),
+      bottom: y(rect.bottom),
+    }))
     .filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
 }
 

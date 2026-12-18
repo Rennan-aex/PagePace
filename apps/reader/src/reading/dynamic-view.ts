@@ -5,6 +5,7 @@
 
 import { registerPlugin } from "@capacitor/core";
 import type { Book } from "@pagepace/schema";
+import { isDesktop } from "../library/desktop";
 import { button, icon, modal, node, switchRow, type Text, vectorIcon } from "../ui";
 import {
   type BookReading,
@@ -21,6 +22,13 @@ import {
   resumeAtFrom,
   resumePosition,
 } from "./book-reading";
+import {
+  BELOW_CONTEXT_KEY,
+  belowContextFrom,
+  belowScroll,
+  belowTone,
+  readerKey,
+} from "./desktop-reading";
 import { focusParts } from "./focus";
 import {
   buildReadingPlan,
@@ -247,6 +255,23 @@ export function openDynamicReader(
   let contextRange: Passage | null = null;
   let contextWords: HTMLSpanElement[] = [];
 
+  // M5-T03 (A-110): on the Windows program the PagePace page sits in the lower half, read
+  // words in ink and the rest dimmed; a click moves the reading (READING-MODES "PC").
+  const desktop = isDesktop();
+  let belowOn = desktop && belowContextFrom(localStorage.getItem(BELOW_CONTEXT_KEY));
+  const below = node("div", undefined, "dyn-below-panel");
+  let belowRange: Passage | null = null;
+  let belowWords: HTMLSpanElement[] = [];
+  let belowShown = -1;
+  screen.classList.toggle("dyn-below", belowOn);
+  below.addEventListener("pointerdown", (event) => event.stopPropagation());
+  below.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const word =
+      event.target instanceof Element ? event.target.closest<HTMLElement>("[data-word]") : null;
+    if (word) playback.seek(Number(word.dataset.word));
+  });
+
   const countdown = node("div", undefined, "dyn-countdown");
   countdown.hidden = true;
 
@@ -298,7 +323,7 @@ export function openDynamicReader(
     step("5›", "dyn.fwd5", 5),
   );
   bottom.append(label, trackRow, steps);
-  screen.append(context, top, passage, countdown, bottom);
+  screen.append(context, below, top, passage, countdown, bottom);
   const controls: HTMLElement[] = [...screen.querySelectorAll("button"), track];
 
   let endDialog: HTMLDialogElement | null = null;
@@ -324,9 +349,11 @@ export function openDynamicReader(
     const { state, position } = snapshot;
     screen.dataset.state = state;
     paintWord(position);
+    paintBelow(position);
     void presence.setActive(playback.active);
     countdown.hidden = snapshot.countdown === null;
     if (state === "reading") return;
+    if (belowOn) screen.style.setProperty("--dyn-controls", `${bottom.offsetHeight}px`);
     if (state === "countdown") newRun = true;
 
     for (const control of controls) control.inert = playback.active;
@@ -430,6 +457,46 @@ export function openDynamicReader(
       if (word.dataset.tone !== tone) word.dataset.tone = tone;
     });
     centerContext(position);
+  }
+
+  function paintBelow(position: number) {
+    if (!belowOn) return;
+    const range = contextPage(plan, position);
+    if (range.startWord !== belowRange?.startWord || range.endWord !== belowRange.endWord) {
+      belowRange = range;
+      belowWords = [];
+      belowShown = -1;
+      const paragraphs = contextParagraphs(plan, range).map(([from, to]) => {
+        const paragraph = node("p", undefined, "dyn-below-paragraph");
+        for (let index = from; index < to; index += 1) {
+          const word = node("span", plan.words[index]?.text ?? "");
+          word.dataset.word = String(index);
+          belowWords.push(word);
+          paragraph.append(word, index + 1 < to ? " " : "");
+        }
+        return paragraph;
+      });
+      below.replaceChildren(...paragraphs);
+    }
+    // Only the words between the last painted one and the current one change tone.
+    const start = range.startWord;
+    const from = belowShown < 0 ? start : Math.min(belowShown, position);
+    const to = belowShown < 0 ? range.endWord - 1 : Math.max(belowShown, position);
+    for (let index = Math.max(start, from); index <= Math.min(range.endWord - 1, to); index += 1) {
+      const word = belowWords[index - start];
+      const tone = belowTone(index, position);
+      if (word && word.dataset.tone !== tone) word.dataset.tone = tone;
+    }
+    belowShown = position;
+    const word = belowWords[position - start];
+    if (word) {
+      below.scrollTop = belowScroll(
+        word.offsetTop,
+        word.offsetHeight,
+        below.scrollTop,
+        below.clientHeight,
+      );
+    }
   }
 
   function centerContext(position: number) {
@@ -639,6 +706,22 @@ export function openDynamicReader(
       pauseMode,
       setPauseMode,
     );
+    const belowRow = switchRow(
+      text("dyn.below"),
+      belowOn,
+      (value) => {
+        belowOn = value;
+        localStorage.setItem(BELOW_CONTEXT_KEY, String(value));
+        screen.classList.toggle("dyn-below", value);
+        belowRange = null;
+        below.replaceChildren();
+        paint(playback.snapshot);
+      },
+      text("dyn.below.hint"),
+    );
+    belowRow.classList.add("dyn-settings-switch");
+    // Only the Windows program has room for it (READING-MODES "PC: contexto abaixo").
+    belowRow.hidden = !desktop;
     const resume = segmented<ResumeAt>(
       text("resume.label"),
       [
@@ -668,6 +751,7 @@ export function openDynamicReader(
       settingsLabel(text("dyn.pause")),
       pauseChoice.group,
       settingsHint(text("dyn.pause.hint")),
+      belowRow,
       settingsLabel(text("resume.label")),
       resume.group,
       settingsHint(text("resume.hint")),
@@ -790,6 +874,31 @@ export function openDynamicReader(
     if (event.target instanceof Element && event.target.closest("button")) return;
     if (playback.active) pause();
   });
+  // M5-T03: keyboard of the Windows program (and of a keyboard on Android).
+  const onKey = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+    const key = readerKey(event);
+    if (!key) return;
+    event.preventDefault();
+    if (key.kind === "toggle") {
+      if (playback.active) pause();
+      else if (selectionEnd) leave();
+      else if (!play.disabled) playback.play();
+    } else if (key.kind === "step") playback.step(key.delta);
+    else if (key.direction < 0) playback.passageStart();
+    else next.click();
+  };
+  // Space on a focused button would press it as well when the key goes up.
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (
+      event.key === " " &&
+      event.target instanceof HTMLButtonElement &&
+      screen.contains(event.target)
+    )
+      event.preventDefault();
+  };
   const onResize = () => {
     if (pauseMode === "context" && !playback.active) centerContext(playback.snapshot.position);
   };
@@ -797,6 +906,8 @@ export function openDynamicReader(
   window.addEventListener("blur", pause);
   window.addEventListener("resize", onResize);
   window.addEventListener("pagepace-back", onBack);
+  window.addEventListener("keydown", onKey);
+  window.addEventListener("keyup", onKeyUp);
 
   // Back from a selected passage returns to the PDF it came from.
   function leave() {
@@ -812,6 +923,8 @@ export function openDynamicReader(
     window.removeEventListener("blur", pause);
     window.removeEventListener("resize", onResize);
     window.removeEventListener("pagepace-back", onBack);
+    window.removeEventListener("keydown", onKey);
+    window.removeEventListener("keyup", onKeyUp);
     endDialog?.close();
     screen.remove();
     if (app) app.inert = false;
