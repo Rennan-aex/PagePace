@@ -42,6 +42,17 @@ function percentile(values: number[], share: number) {
   return Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0);
 }
 
+/** The element once it shows up (selectionchange reaches the page a little later). */
+async function until<T extends Element>(selector: string, ms = 3000): Promise<T | null> {
+  const started = performance.now();
+  while (performance.now() - started < ms) {
+    const found = document.querySelector<T>(selector);
+    if (found) return found;
+    await sleep(25);
+  }
+  return null;
+}
+
 async function selectSpan(index: number): Promise<boolean> {
   const spans = [
     ...document.querySelectorAll<HTMLElement>(".pdfv-page-box[data-page='0'] .textLayer span"),
@@ -105,16 +116,22 @@ async function standardReader(library: LibraryStorage, record: CatalogBook) {
   viewer.scrollTo(0);
   await viewer.idle();
   const scroller = document.querySelector<HTMLElement>(".pdfv-scroll");
+  const textSpans = document.querySelectorAll(
+    ".pdfv-page-box[data-page='0'] .textLayer span",
+  ).length;
   await selectSpan(0);
+  await until(".pdfv-bar:not([hidden]) .pdfv-action");
   const actions = document.querySelectorAll<HTMLButtonElement>(".pdfv-bar .pdfv-action");
   const selectionBar = actions.length === 3;
   actions[0]?.click();
   const picker = document.querySelector(".pdfv-bar.pdfv-picker") !== null;
   document.querySelector<HTMLButtonElement>(".pdfv-bar .primary")?.click();
   await sleep(400);
+  await until(".pdfv-bar[hidden]");
   await selectSpan(1);
+  await until(".pdfv-bar:not([hidden]):not(.pdfv-picker) .pdfv-action");
   document.querySelectorAll<HTMLButtonElement>(".pdfv-bar .pdfv-action")[1]?.click();
-  const field = document.querySelector<HTMLTextAreaElement>(".pdfv-note-dialog textarea");
+  const field = await until<HTMLTextAreaElement>(".pdfv-note-dialog textarea");
   if (field) {
     field.value = NOTE_TEXT;
     field.dispatchEvent(new Event("input"));
@@ -168,6 +185,7 @@ async function standardReader(library: LibraryStorage, record: CatalogBook) {
   }
   return {
     firstPageMs: viewer.firstPageMs,
+    textSpans,
     heapMb: { before: heapBefore, firstPage: heapFirstPage, afterScroll: heapAfterScroll },
     scroll,
     selectionBar,

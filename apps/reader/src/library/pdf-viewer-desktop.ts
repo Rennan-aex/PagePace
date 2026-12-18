@@ -39,6 +39,8 @@ const PAGE_GAP = 12;
 /** Canvas pixels of one page at most: keeps memory flat at 4× on a large screen. */
 const MAX_PAGE_PIXELS = 12_000_000;
 const LINE_PX = 48;
+/** The top bar (64) and the space above the first page: where a page "starts" on screen. */
+const TOP_INSET = 80;
 const PICKER_STYLES: HighlightStyle[] = ["underline", "half", "marker"];
 const NOTE_STYLES: HighlightStyle[] = ["underline", "half", "marker", "none"];
 const DEFAULT_STYLE: HighlightStyle = "half";
@@ -292,7 +294,7 @@ class ViewerSession {
 
   /** Sizes of every page box at the current zoom; keeps the page at the top in place. */
   private layout(keep: boolean) {
-    const before = keep ? topPosition(this.tops, this.heights, this.scroller.scrollTop) : undefined;
+    const before = keep ? topPosition(this.tops, this.heights, this.viewTop()) : undefined;
     const reference = this.pages[0]?.width ?? 612;
     const width = fitWidth(this.scroller.clientWidth, READING_WIDTH, PAGE_MARGIN);
     this.baseScale = width / reference;
@@ -314,7 +316,12 @@ class ViewerSession {
 
   private scrollToPosition(page: number, offset: number) {
     const top = this.tops[page] ?? 0;
-    this.scroller.scrollTop = top + (this.heights[page] ?? 0) * offset;
+    this.scroller.scrollTop = top + (this.heights[page] ?? 0) * offset - TOP_INSET;
+  }
+
+  /** The point of the content just under the top bar. */
+  private viewTop() {
+    return this.scroller.scrollTop + TOP_INSET;
   }
 
   private goToPage(page: number) {
@@ -396,7 +403,7 @@ class ViewerSession {
 
   private showPage() {
     if (this.pageField.matches(":focus")) return;
-    const { page } = topPosition(this.tops, this.heights, this.scroller.scrollTop + 1);
+    const { page } = topPosition(this.tops, this.heights, this.viewTop() + 1);
     this.pageField.value = String(page + 1);
   }
 
@@ -520,7 +527,7 @@ class ViewerSession {
     if (!key) return;
     event.preventDefault();
     const height = this.scroller.clientHeight;
-    const { page } = topPosition(this.tops, this.heights, this.scroller.scrollTop + 1);
+    const { page } = topPosition(this.tops, this.heights, this.viewTop() + 1);
     switch (key.kind) {
       case "scroll":
         this.scroller.scrollBy({
@@ -1139,7 +1146,7 @@ class ViewerSession {
   private openMenu(anchor: HTMLElement) {
     const { labels } = this;
     const items: HTMLElement[] = [];
-    const page = topPosition(this.tops, this.heights, this.scroller.scrollTop + 1).page;
+    const page = topPosition(this.tops, this.heights, this.viewTop() + 1).page;
     if (this.options.dynamicAvailable) {
       items.push(
         button(labels.menuDynamic, () => {
@@ -1159,7 +1166,7 @@ class ViewerSession {
 
   private savePosition() {
     if (!this.doc || this.pages.length === 0) return;
-    const position = topPosition(this.tops, this.heights, this.scroller.scrollTop);
+    const position = topPosition(this.tops, this.heights, this.viewTop());
     this.emit("positionChanged", { bookId: this.options.bookId, ...position });
   }
 
@@ -1174,7 +1181,11 @@ class ViewerSession {
       firstPageMs: this.firstPageMs,
       pageCount: this.pages.length,
       rendered: () => this.pages.filter((state) => state.canvas).length,
-      scrollTo: (page) => this.goToPage(page),
+      // The scroll event comes a frame later: the pages are asked for at once.
+      scrollTo: (page) => {
+        this.goToPage(page);
+        this.update();
+      },
       idle: async () => {
         await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
         while (this.renders.size > 0) await Promise.allSettled([...this.renders]);

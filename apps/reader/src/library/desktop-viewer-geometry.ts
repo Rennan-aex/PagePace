@@ -28,7 +28,8 @@ export function lineRects(rects: readonly ScreenRect[]): ScreenRect[] {
       return overlap > smaller / 2;
     });
     if (!line) {
-      lines.push({ ...rect });
+      // A DOMRect keeps its sides as getters: spreading it would copy nothing.
+      lines.push({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
       continue;
     }
     line.left = Math.min(line.left, rect.left);
