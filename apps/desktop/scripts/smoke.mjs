@@ -7,20 +7,12 @@
 // probe.ts): first page, scroll, memory, selection, note under the pointer and shortcuts.
 // M5-T04: back up the first library, change it, restore the backup and open it again; and
 // during every run, list the TCP connections of the program and its WebView2 processes.
-import { execFile, spawn } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
+import { runProbe, samplePdf } from "./probe-tools.mjs";
 
 const NOTES = 5000;
 const LIMIT_MS = 100;
@@ -33,38 +25,6 @@ const exe =
   fileURLToPath(new URL("../src-tauri/target/release/pagepace-desktop.exe", import.meta.url));
 const work = mkdtempSync(join(tmpdir(), "pagepace-smoke-"));
 const data = join(work, "library");
-
-/** A small PDF with a text layer, written byte by byte with its cross-reference table. */
-function samplePdf() {
-  const lines = [
-    "Capitulo 1",
-    "O PagePace guarda uma copia deste livro na pasta do programa.",
-    "Depois de mover o arquivo original, o livro continua na biblioteca.",
-    "Este texto existe so para o teste de abertura no Windows.",
-  ];
-  const text = lines
-    .map((line, index) => `BT /F1 ${index ? 12 : 18} Tf 72 ${720 - index * 28} Td (${line}) Tj ET`)
-    .join("\n");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
-    "<< /Title (Livro de teste do Windows) /Author (PagePace) >>",
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offsets = objects.map((body, index) => {
-    const offset = pdf.length;
-    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
-    return offset;
-  });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return pdf;
-}
 
 /**
  * A 300-page book: twenty lines of text and a 600 x 400 picture on every page, so the
@@ -143,59 +103,16 @@ function bookPdf(pages) {
   return Buffer.concat([header, body, Buffer.from(xref, "latin1")]);
 }
 
-/** Remote TCP endpoints of a process and its children (the WebView2 processes). */
-const CONNECTIONS = `
-$root = [int]$args[0]
-$all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId
-$ids = @($root)
-do {
-  $count = $ids.Count
-  $ids = @($ids + ($all | Where-Object { $ids -contains $_.ParentProcessId -and $ids -notcontains $_.ProcessId } | ForEach-Object ProcessId))
-} while ($ids.Count -gt $count)
-Get-NetTCPConnection -ErrorAction SilentlyContinue |
-  Where-Object { $ids -contains $_.OwningProcess -and @('0.0.0.0', '::', '127.0.0.1', '::1') -notcontains $_.RemoteAddress } |
-  ForEach-Object { "$($_.RemoteAddress):$($_.RemotePort)" }
-`;
 const network = new Set();
 
-function connectionsOf(pid) {
-  return new Promise((resolve) => {
-    execFile(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", `& {${CONNECTIONS}} ${pid}`],
-      { timeout: 20_000 },
-      (_error, stdout) =>
-        resolve(
-          String(stdout ?? "")
-            .split(/\r?\n/)
-            .filter(Boolean),
-        ),
-    );
-  });
-}
-
 async function probe(name, folder, ...args) {
-  const out = join(work, `${name}.json`);
-  const started = performance.now();
-  const child = spawn(exe, ["--probe", out, "--probe-data", folder, ...args], { stdio: "ignore" });
-  const exited = new Promise((resolve) => child.on("exit", resolve));
-  const killer = setTimeout(() => child.kill(), 280_000);
-  let running = true;
-  void exited.then(() => {
-    running = false;
-  });
-  while (running) {
-    for (const endpoint of await connectionsOf(child.pid)) network.add(`${name} ${endpoint}`);
-    await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 1000))]);
-  }
-  clearTimeout(killer);
-  const code = await exited;
-  if (code !== 0) console.error(`The shell exited with code ${code}`);
-  const seconds = ((performance.now() - started) / 1000).toFixed(1);
-  const report = JSON.parse(readFileSync(out, "utf8"));
-  console.log(`--- ${name} (${seconds} s)`);
-  console.log(JSON.stringify(report, null, 2));
-  return report;
+  return runProbe(
+    exe,
+    join(work, `${name}.json`),
+    ["--probe-data", folder, ...args],
+    name,
+    network,
+  );
 }
 
 const source = join(work, "Downloads", "Livro de teste.pdf");
