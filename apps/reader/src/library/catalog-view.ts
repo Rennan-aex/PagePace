@@ -15,6 +15,7 @@ import {
 import { libraryDocumentIcon, libraryTopography } from "./artwork";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
+import { desktopFileSize, isDesktop } from "./desktop";
 import { languageName, megabytes, shortDate } from "./details-format";
 import { within } from "./quick-title";
 import type { ReadingFlow } from "./reading-flow";
@@ -24,9 +25,10 @@ const motionPreferences = registerPlugin<{ get(): Promise<{ reduced: boolean }> 
   "MotionPreferences",
 );
 
-// The private copy's size; null when it cannot be read (for example outside Android).
+// The private copy's size; null when it cannot be read (for example in a browser).
 async function fileSize(path: string) {
   if (!path) return null;
+  if (isDesktop()) return desktopFileSize(path);
   try {
     const { size } = await Filesystem.stat({ directory: Directory.Data, path });
     return size;

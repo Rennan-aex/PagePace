@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
+import { desktopFileUrl, isDesktop } from "./desktop";
 import type { TitleRequest, TitleResponse } from "./title-protocol";
 
 /**
@@ -24,7 +25,7 @@ function dataFolder(): Promise<string> {
 /** Starts the title worker before the file arrives (when the picker opens). */
 export function warmQuickTitle() {
   warm ??= new Worker(new URL("./title.worker.ts", import.meta.url), { type: "module" });
-  void dataFolder().catch(() => (dataUri = undefined));
+  if (!isDesktop()) void dataFolder().catch(() => (dataUri = undefined));
 }
 
 /**
@@ -52,15 +53,20 @@ export function readQuickTitle(
       resolve(response);
     };
     const timer = setTimeout(() => done({}), limitMs);
-    dataFolder()
-      .then((folder) => {
-        const uri = `${folder}/${pdfPath.replace(/^\/+/, "")}`;
+    // Windows (M5-T02): the shell serves the private copy through its asset protocol.
+    const url = isDesktop()
+      ? desktopFileUrl(pdfPath)
+      : dataFolder().then((folder) =>
+          Capacitor.convertFileSrc(`${folder}/${pdfPath.replace(/^\/+/, "")}`),
+        );
+    url
+      .then((url) => {
         worker =
           warm ?? new Worker(new URL("./title.worker.ts", import.meta.url), { type: "module" });
         warm = undefined;
         worker.onmessage = ({ data }: MessageEvent<TitleResponse>) => done(data);
         worker.onerror = () => done({});
-        const request: TitleRequest = { url: Capacitor.convertFileSrc(uri), fileName };
+        const request: TitleRequest = { url, fileName };
         worker.postMessage(request);
       })
       .catch(() => done({}));

@@ -12,8 +12,14 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let probe_options = probe::options_from_args(&args);
     let probing = probe_options.is_some();
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let mut builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    if let Some(data) = probe_options
+        .as_ref()
+        .and_then(|options| options.data.as_ref())
+    {
+        builder = builder.plugin(probe::isolate(data));
+    }
+    builder
         .manage(library::Database::default())
         .manage(import::Importer::default())
         .invoke_handler(tauri::generate_handler![

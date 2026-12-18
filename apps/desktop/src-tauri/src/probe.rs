@@ -71,6 +71,21 @@ pub struct ProbeOptions {
 
 pub struct ProbeTarget(pub ProbeOptions);
 
+/// With `--probe-data`, the page gets a WebView profile of its own in that folder (its
+/// localStorage never mixes with the user's) and starts past the first use, without the
+/// title dialog, so the import runs alone.
+pub fn isolate<R: Runtime>(data: &std::path::Path) -> tauri::plugin::TauriPlugin<R> {
+    // Read by WebView2 when the window's environment is created, after this.
+    std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", data.join("webview"));
+    tauri::plugin::Builder::new("pagepace-probe")
+        .js_init_script(
+            r#"localStorage.setItem("pagepace.onboarded", "true");
+localStorage.setItem("pagepace.askTitle", "false");"#
+                .to_string(),
+        )
+        .build()
+}
+
 fn value_after<'a>(args: &'a [String], flag: &str) -> Option<&'a String> {
     args.iter()
         .position(|arg| arg == flag)

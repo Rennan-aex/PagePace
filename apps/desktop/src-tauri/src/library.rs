@@ -154,11 +154,7 @@ pub fn query(
         .map(sql_value)
         .collect::<Result<Vec<_>, _>>()?;
     let mut statement = db.prepare(sql)?;
-    let names: Vec<String> = statement
-        .column_names()
-        .into_iter()
-        .map(String::from)
-        .collect();
+    let names: Vec<String> = statement.column_names().map(String::from).collect();
     let mut rows = statement.query(params_from_iter(params))?;
     let mut result = Vec::new();
     while let Some(row) = rows.next()? {
