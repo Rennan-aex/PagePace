@@ -548,3 +548,9 @@ Ver `OPEN-QUESTIONS.md`.
 **Contexto** O PO pediu telas do PC com interface e regras próprias, não adaptadas do celular, e sem cara de programa feito às pressas (bordas muito arredondadas e afins). Ficam a paleta e as regras de marca, como o primário com o gradiente amarelo e laranja (`--hot`).
 **Decisão** Novo arquivo quente `DESIGN-pc.md`, lido junto com `DESIGN.md`. Herda paleta, temas, `--hot` com ruído, fontes, ornamento, textos e regras de leitura. Troca: cantos de 0 a 8 px (nada de pílula), separação por linhas e fundos sem sombras, escurecimento sem desfoque, controles de 32 px, painéis no lugar de folhas, listas suspensas no lugar de diálogos curtos, dica com atalho no lugar do marquee, faixa gradiente no item ativo. Janela mínima 640 × 480.
 **Consequências** Os valores são a proposta para o protótipo da M5D-T02, onde o PO aprova ou pede ajuste. O celular não muda.
+
+### A-115 · Protótipos do PC aprovados e três formas de pausa no Dinâmico do PC (M5D-T02) · aceita (PO) · 2026-12-18
+
+**Contexto** O PO aprovou os 47 quadros da M5D-T02 com um adendo: a tela dividida do Dinâmico (palavra em cima, página embaixo) já faz o papel da pausa com contexto, e ele quer também a forma do celular.
+**Decisão** No PC, "Pausa" nos Ajustes de leitura tem três opções: Simples (só a linha da palavra), Contexto abaixo (tela dividida, padrão) e Com contexto (a página em volta da palavra, centrada, como no celular). O interruptor "Contexto abaixo" sai e vira essa opção. Quadros PC 35 a 37.
+**Consequências** M5D-T07 implementa as três formas; texto novo `pc.pauseHint`. O celular não muda. Escolhas menores do protótipo seguem na LACUNAS (M5D-T02).
