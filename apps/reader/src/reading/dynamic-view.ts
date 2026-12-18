@@ -353,7 +353,6 @@ export function openDynamicReader(
     void presence.setActive(playback.active);
     countdown.hidden = snapshot.countdown === null;
     if (state === "reading") return;
-    if (belowOn) screen.style.setProperty("--dyn-controls", `${bottom.offsetHeight}px`);
     if (state === "countdown") newRun = true;
 
     for (const control of controls) control.inert = playback.active;
@@ -405,6 +404,8 @@ export function openDynamicReader(
     next.setAttribute("aria-label", text(selectionEnd ? "dyn.continueHere" : "dyn.nextChunk"));
     next.disabled = selectionEnd && !selection?.continueInBook;
     persist(position, state === "bookEnd");
+    // The context below ends where the controls start, measured once they hold their text.
+    if (belowOn) screen.style.setProperty("--dyn-controls", `${bottom.offsetHeight}px`);
     if (state === "bookEnd" && !selection) showEnd();
   }
 

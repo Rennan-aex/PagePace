@@ -3130,7 +3130,7 @@ body:has(> .pdfv) .toast {
 .dyn-reader.dyn-below .dyn-below-panel {
   /* Paused, the controls keep their own band below the page; reading, they slide away. */
   position: absolute;
-  inset: 50% 0 var(--dyn-controls, 0px);
+  inset: 50% 0 calc(var(--dyn-controls, 0px) + var(--s2));
   box-sizing: border-box;
   display: block;
   overflow: auto;
