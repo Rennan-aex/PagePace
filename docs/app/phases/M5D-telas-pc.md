@@ -22,7 +22,7 @@
 - **Fora de escopo:** Desenho final e código.
 
 ### M5D-T02 · Protótipos das telas do PC
-- **Status:** `todo`
+- **Status:** `done` (aprovado pelo PO em 2026-12-18, A-115)
 - **Objetivo:** Desenhar cada tela da M5D-T01 em HTML, nos quatro temas e nos dois idiomas.
 - **Entradas / dependências:** M5D-T01.
 - **Passos sugeridos:** Protótipo local em 1280 × 800 e 1920 × 1080, mais a largura mínima · reaproveitar ícones e curvas do protótipo do celular · entregar ao PO capturas por tela para aprovar.

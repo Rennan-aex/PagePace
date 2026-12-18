@@ -48,7 +48,7 @@ Diálogo largo com os dois cartões lado a lado e as prévias animadas. Dinâmic
 - **Escaneado:** faixa de estado no pé da área da página. **Erro de página:** igual ao celular.
 
 ## 7. Leitor dinâmico (16–20, 79)
-Palavra no centro da metade de cima; "contexto abaixo" embaixo (A-110). Controles numa faixa no pé, tipo tocador: ⏮ ‹5 ‹1 ▶ 1› 5› ⏭, trilha na largura da faixa, velocidade editável e trecho como lista suspensa. Ajustes de leitura num painel à direita, não em diálogo. Lendo: só a palavra; clique ou Espaço pausa; mover o ponteiro não mostra nada. Fim do livro: diálogo do celular com a forma do PC.
+Pausa em três formas, escolhidas em Ajustes de leitura (A-115): **Simples** (só a linha da palavra, na tela toda), **Contexto abaixo** (palavra na metade de cima e a página embaixo, padrão) e **Com contexto** (a página em volta da palavra, que fica no centro, como no celular). Controles numa faixa no pé, tipo tocador: ⏮ ‹5 ‹1 ▶ 1› 5› ⏭, trilha na largura da faixa, velocidade editável e trecho como lista suspensa. Ajustes de leitura num painel à direita, não em diálogo. Lendo: só a palavra; clique ou Espaço pausa; mover o ponteiro não mostra nada. Fim do livro: diálogo do celular com a forma do PC.
 
 ## 8. Notas e destaques (29–37)
 - **Larga:** três colunas: livros (Todos + capas pequenas com contagem), notas (Hoje, Esta semana, Mais antigas; trecho e nota), nota aberta (editável no lugar, cor, datas, "Ir para o trecho", Excluir). Busca na barra de ferramentas.
@@ -72,7 +72,10 @@ Duas colunas: índice à esquerda (Leitura, Biblioteca, Aparência, Aplicativo, 
 ## 11. Exclusivo do PC
 Arrastar PDF para a janela (fora dos leitores: camada `--scrim` com "Solte para adicionar"; não PDF = aviso), duas páginas, nota por ponteiro (A-110), contexto abaixo (A-110), tela cheia, painéis, dicas com atalho, zoom por Ctrl+roda.
 
-## 12. Depois
+## 12. Protótipo aprovado (M5D-T02)
+Aprovado pelo PO em 2026-12-18 (A-115). Local, fora do git: `prototipos/PagePace-pc.html`, quadros PC 1 a PC 49 (quatro temas, dois idiomas, 640 a 1920 px); capturas em `.pagepace-cache/prints/pc/`. O desenho de cada seção acima é o do quadro correspondente; escolhas menores em LACUNAS (M5D-T02).
+
+## 13. Depois
 Desenho, medidas finas e textos novos (dicas, "Solte para adicionar", "clique" no lugar de "toque"): M5D-T02. Código: M5D-T05 a T08. Seleção de vários livros, janelas e abas: BACKLOG.
 
 ## Aceite (M5D-T01)
