@@ -2,7 +2,7 @@ import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
 import { libraryTopography } from "./library/artwork";
-import { desktopImporter, isDesktop, openDesktopLibrary } from "./library/desktop";
+import { desktopImporter, escapeAsBack, isDesktop, openDesktopLibrary } from "./library/desktop";
 import {
   DEFAULT_PASSAGE_KEY,
   DEFAULT_SPEED_KEY,
@@ -257,6 +257,7 @@ async function start(container: HTMLElement) {
   let tagCount = () => 0;
   let refreshNotes: (() => Promise<void>) | undefined;
   const desktop = isDesktop();
+  if (desktop) escapeAsBack();
   if (Capacitor.getPlatform() === "android" || desktop) {
     try {
       const [{ mountPdfImport, androidPlatform }, { mountNotes }] = await Promise.all([

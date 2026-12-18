@@ -111,3 +111,16 @@ export function openDesktopLibrary(): Promise<LibraryStorage> {
   });
   return opening;
 }
+
+/**
+ * M5-T03: Esc is the back of the Windows program, as the back gesture on Android (the same
+ * `pagepace-back` event). An open dialog closes by itself on Esc, so it is left alone.
+ */
+export function escapeAsBack(target: Window = window) {
+  target.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return;
+    if (target.document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    target.dispatchEvent(new Event("pagepace-back", { cancelable: true }));
+  });
+}

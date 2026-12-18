@@ -153,7 +153,10 @@ type ViewerEvent =
 const viewer = registerPlugin<{
   open(options: PdfViewerOptions): Promise<void>;
   addListener(event: ViewerEvent, listener: (data: unknown) => void): Promise<Listener>;
-}>("PdfViewer");
+}>("PdfViewer", {
+  // M5-T03 (A-110): the Windows program draws the same viewer in the page with PDF.js.
+  web: () => import("./pdf-viewer-desktop").then(({ DesktopPdfViewer }) => new DesktopPdfViewer()),
+});
 
 /**
  * A CSS colour of tokens.css as Android reads it (`Color.parseColor`: `#rrggbb` or
