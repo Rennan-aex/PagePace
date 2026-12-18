@@ -3,6 +3,7 @@ import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
 import { libraryTopography } from "./library/artwork";
 import { desktopImporter, escapeAsBack, isDesktop, openDesktopLibrary } from "./library/desktop";
+import { backupActions } from "./library/desktop-backup";
 import {
   DEFAULT_PASSAGE_KEY,
   DEFAULT_SPEED_KEY,
@@ -346,6 +347,14 @@ async function start(container: HTMLElement) {
     dialog.showModal();
   });
   paletteRow.value.textContent = text(selectedTheme.label);
+  // M5-T04 (A-111): only the Windows program keeps its own backup of the library.
+  const backupRows = () => {
+    const { backup, restore } = backupActions(text);
+    return [
+      linkRow(text("set.backup"), () => void backup()).row,
+      linkRow(text("set.restore"), () => void restore()).row,
+    ];
+  };
   const languageRow = linkRow(text("set.language"), () => {
     const { dialog, body } = choiceDialog(text("set.language"));
     body.append(
@@ -487,7 +496,12 @@ async function start(container: HTMLElement) {
         text("set.reduce.hint"),
       ),
     ),
-    ...settingsGroup("settings-app", text("set.group.app"), languageRow.row),
+    ...settingsGroup(
+      "settings-app",
+      text("set.group.app"),
+      languageRow.row,
+      ...(desktop ? backupRows() : []),
+    ),
   );
 
   const nav = node("nav", undefined, "app-nav");

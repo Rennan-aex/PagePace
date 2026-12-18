@@ -3,8 +3,9 @@
 //! M5-T02: `--probe-data <folder>` puts the library in that folder (never the user's),
 //! `--probe-import <file.pdf>` imports a PDF at start and `--probe-notes <n>` measures the
 //! Notes search with n notes. M5-T03: `--probe-reader` opens both readers on the first book
-//! as soon as it is imported and measures them (desktop-probe.ts). Without `--probe` nothing
-//! here runs.
+//! as soon as it is imported and measures them (desktop-probe.ts). M5-T04: `--probe-backup
+//! <folder>` writes a backup there and then changes the library; `--probe-restore <folder>`
+//! restores that backup. Without `--probe` nothing here runs.
 
 use std::fs;
 use std::path::PathBuf;
@@ -70,6 +71,10 @@ pub struct ProbeOptions {
     pub import: Option<PathBuf>,
     pub notes: u32,
     pub reader: bool,
+    /// M5-T04: write a backup in this folder, then change the library.
+    pub backup: Option<PathBuf>,
+    /// M5-T04: restore the backup in this folder.
+    pub restore: Option<PathBuf>,
 }
 
 pub struct ProbeTarget(pub ProbeOptions);
@@ -104,6 +109,8 @@ pub fn options_from_args(args: &[String]) -> Option<ProbeOptions> {
             .and_then(|n| n.parse().ok())
             .unwrap_or(0),
         reader: args.iter().any(|arg| arg == "--probe-reader"),
+        backup: value_after(args, "--probe-backup").map(PathBuf::from),
+        restore: value_after(args, "--probe-restore").map(PathBuf::from),
     })
 }
 
@@ -139,6 +146,8 @@ pub fn probe_active<R: Runtime>(app: AppHandle<R>) -> Value {
             "importing": target.0.import.is_some(),
             "notes": target.0.notes,
             "reader": target.0.reader,
+            "backup": target.0.backup.as_ref().map(|dir| dir.display().to_string()),
+            "restore": target.0.restore.as_ref().map(|dir| dir.display().to_string()),
         }),
         None => Value::Null,
     }
@@ -195,6 +204,10 @@ mod tests {
             "--probe-notes",
             "5000",
             "--probe-reader",
+            "--probe-backup",
+            "out",
+            "--probe-restore",
+            "out/copy",
         ]))
         .unwrap();
         assert_eq!(options.output, PathBuf::from("out.json"));
@@ -202,9 +215,12 @@ mod tests {
         assert_eq!(options.import, Some(PathBuf::from("a.pdf")));
         assert_eq!(options.notes, 5000);
         assert!(options.reader);
+        assert_eq!(options.backup, Some(PathBuf::from("out")));
+        assert_eq!(options.restore, Some(PathBuf::from("out/copy")));
         let plain = options_from_args(&args(&["app", "--probe", "out.json"])).unwrap();
         assert_eq!((plain.data, plain.import, plain.notes), (None, None, 0));
         assert!(!plain.reader);
+        assert_eq!((plain.backup, plain.restore), (None, None));
     }
 
     #[test]

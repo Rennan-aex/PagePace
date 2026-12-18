@@ -5,12 +5,14 @@
 // and filter with 5,000 notes. M5-T03: in a third folder it imports a 300-page book with an
 // image on every page and, while the text is extracted, opens both readers (desktop-reader-
 // probe.ts): first page, scroll, memory, selection, note under the pointer and shortcuts.
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+// M5-T04: back up the first library, change it, restore the backup and open it again; and
+// during every run, list the TCP connections of the program and its WebView2 processes.
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
+import { runProbe, samplePdf } from "./probe-tools.mjs";
 
 const NOTES = 5000;
 const LIMIT_MS = 100;
@@ -23,38 +25,6 @@ const exe =
   fileURLToPath(new URL("../src-tauri/target/release/pagepace-desktop.exe", import.meta.url));
 const work = mkdtempSync(join(tmpdir(), "pagepace-smoke-"));
 const data = join(work, "library");
-
-/** A small PDF with a text layer, written byte by byte with its cross-reference table. */
-function samplePdf() {
-  const lines = [
-    "Capitulo 1",
-    "O PagePace guarda uma copia deste livro na pasta do programa.",
-    "Depois de mover o arquivo original, o livro continua na biblioteca.",
-    "Este texto existe so para o teste de abertura no Windows.",
-  ];
-  const text = lines
-    .map((line, index) => `BT /F1 ${index ? 12 : 18} Tf 72 ${720 - index * 28} Td (${line}) Tj ET`)
-    .join("\n");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
-    "<< /Title (Livro de teste do Windows) /Author (PagePace) >>",
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offsets = objects.map((body, index) => {
-    const offset = pdf.length;
-    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
-    return offset;
-  });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return pdf;
-}
 
 /**
  * A 300-page book: twenty lines of text and a 600 x 400 picture on every page, so the
@@ -133,37 +103,42 @@ function bookPdf(pages) {
   return Buffer.concat([header, body, Buffer.from(xref, "latin1")]);
 }
 
-function probe(name, folder, ...args) {
-  const out = join(work, `${name}.json`);
-  const started = performance.now();
-  try {
-    execFileSync(exe, ["--probe", out, "--probe-data", folder, ...args], { timeout: 280_000 });
-  } catch (error) {
-    console.error(`The shell exited with an error: ${error.message}`);
-  }
-  const seconds = ((performance.now() - started) / 1000).toFixed(1);
-  const report = JSON.parse(readFileSync(out, "utf8"));
-  console.log(`--- ${name} (${seconds} s)`);
-  console.log(JSON.stringify(report, null, 2));
-  return report;
+const network = new Set();
+
+async function probe(name, folder, ...args) {
+  return runProbe(
+    exe,
+    join(work, `${name}.json`),
+    ["--probe-data", folder, ...args],
+    name,
+    network,
+  );
 }
 
 const source = join(work, "Downloads", "Livro de teste.pdf");
 mkdirSync(join(work, "Downloads"));
 writeFileSync(source, samplePdf(), "latin1");
 
-const first = probe("import", data, "--probe-import", source);
+const first = await probe("import", data, "--probe-import", source);
 // The original leaves its folder (and the machine has no network: the CSP blocks it).
 const moved = join(work, "Moved.pdf");
 renameSync(source, moved);
 rmSync(moved);
-const second = probe("reopen", data, "--probe-notes", String(NOTES));
+const second = await probe("reopen", data, "--probe-notes", String(NOTES));
 
 // M5-T03: the readers, in a library of their own, while a long book is imported.
 const longBook = join(work, "Downloads", "Livro longo.pdf");
 writeFileSync(longBook, bookPdf(BOOK_PAGES));
 const readerData = join(work, "reader-library");
-const third = probe("reader", readerData, "--probe-import", longBook, "--probe-reader");
+const third = await probe("reader", readerData, "--probe-import", longBook, "--probe-reader");
+
+// M5-T04: back up the first library, change it, restore the backup, open it again.
+const backups = join(work, "Backups");
+mkdirSync(backups);
+const backedUp = await probe("backup", data, "--probe-backup", backups);
+const copy = backedUp.page?.library?.backup?.saved?.path ?? join(backups, "missing");
+const restoring = await probe("restore", data, "--probe-restore", copy);
+const restored = (await probe("restored", data)).page?.library ?? {};
 
 const page = second.page ?? {};
 const library = page.library ?? {};
@@ -210,6 +185,21 @@ Object.assign(checks, {
   "click on a word below": dynamic.clickedWord === true,
   "Esc closes the dynamic reader": dynamic.escapeCloses === true,
 });
+const backup = backedUp.page?.library ?? {};
+Object.assign(checks, {
+  "backup written": backup.backup?.saved?.books === 1 && backup.backup.saved.annotations === NOTES,
+  "library changed after the backup":
+    backup.backup?.titleAfterChange === "Changed after the backup" &&
+    backup.backup?.notesAfterChange === NOTES - 1,
+  "backup restored": restoring.page?.library?.restore?.restored === true,
+  "title back from the backup": restored.title === "Livro de teste do Windows",
+  "notes back from the backup": restored.annotations === NOTES,
+  "PDF position back from the backup": restored.pdfPosition?.offset === 0.42,
+  "settings back from the backup": restored.defaultSpeed === "321",
+  "PDF and Book back from the backup": restored.pdfMatches === true && restored.bookBlocks > 0,
+  "library of before kept": existsSync(join(data, "before-restore", "pagepace_library.db")),
+  "no network connection in any run": network.size === 0,
+});
 for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? "OK  " : "FAIL"} ${name}`);
 console.log(
   `Notes: load ${notes.loadMs} ms, search ${notes.searchMs} ms, filter ${notes.filterMs} ms`,
@@ -220,6 +210,7 @@ console.log(
     `(p50 ${scroll.p50Ms}, p95 ${scroll.p95Ms}, max ${scroll.maxMs} ms, ${scroll.maxCanvases} canvases, ` +
     `${scroll.longTasks} long tasks up to ${scroll.longestTaskMs} ms); JS heap MB ${JSON.stringify(standard.heapMb)}`,
 );
+if (network.size) console.log(`Connections: ${[...network].join(", ")}`);
 if (Object.values(checks).some((ok) => !ok)) {
   console.log(`Reports and the test library were kept in ${work}`);
   process.exit(1);

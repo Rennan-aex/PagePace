@@ -310,6 +310,20 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `set.reduce` | Reduzir efeitos | Reduce effects |
 | `set.reduce.hint` | Remove efeitos desnecessários, tornando o aplicativo mais limpo | Removes unnecessary effects, making the app cleaner |
 | `set.language` | Idioma | Language |
+| `set.backup` | Fazer cópia de segurança | Back up the library |
+| `set.restore` | Restaurar cópia de segurança | Restore a backup |
+| `backup.folder` | PagePace cópia {date} | PagePace backup {date} |
+| `backup.saved` | Cópia salva em {path} | Backup saved in {path} |
+| `backup.failed` | Não foi possível fazer a cópia. Tente de novo. | Couldn't make the backup. Try again. |
+| `backup.noSpace` | Não há espaço livre para a cópia nessa pasta. | There's no free space for the backup in that folder. |
+| `restore.title` | Restaurar esta cópia? | Restore this backup? |
+| `restore.body` | A cópia tem {books} livros e {notes} notas. Ela substitui a biblioteca de agora, que fica guardada na pasta do programa. | The backup has {books} books and {notes} notes. It replaces the current library, which stays saved in the program folder. |
+| `restore.confirm` | Restaurar | Restore |
+| `restore.notBackup` | Esta pasta não é uma cópia do PagePace. | This folder isn't a PagePace backup. |
+| `restore.tooNew` | Esta cópia veio de uma versão mais nova do PagePace. Atualize o programa e tente de novo. | This backup comes from a newer PagePace. Update the program and try again. |
+| `restore.corrupt` | Esta cópia está danificada e não pode ser restaurada. | This backup is damaged and cannot be restored. |
+| `restore.busy` | Espere a importação terminar e tente de novo. | Wait for the import to finish and try again. |
+| `restore.failed` | Não foi possível restaurar a cópia. Nada foi mudado. | Couldn't restore the backup. Nothing was changed. |
 | `set.about` | Sobre | About |
 | `about.version` | Versão {v} | Version {v} |
 | `about.tagline` | Um leitor de PDF para leitura profunda. | A PDF reader for deep reading. |

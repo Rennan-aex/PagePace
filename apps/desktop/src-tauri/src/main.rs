@@ -1,6 +1,7 @@
 // Hide the extra console window in release builds on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod backup;
 mod import;
 mod library;
 mod probe;
@@ -37,6 +38,9 @@ fn main() {
             import::import_copy_next,
             import::import_finish,
             import::import_cancel,
+            backup::backup_create,
+            backup::backup_inspect,
+            backup::backup_restore,
         ])
         .on_page_load(move |webview, payload| {
             if probing && payload.event() == PageLoadEvent::Finished {

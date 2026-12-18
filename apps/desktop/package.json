@@ -7,7 +7,8 @@
     "prepare:shell": "node scripts/prepare-shell.mjs",
     "dev": "pnpm prepare:shell && tauri dev --config src-tauri/generated/tauri.generated.json",
     "build": "pnpm prepare:shell && tauri build --config src-tauri/generated/tauri.generated.json",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "update-check": "node scripts/update-check.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1"
