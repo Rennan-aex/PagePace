@@ -1728,7 +1728,7 @@ input.settings-switch:checked {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  font: 40px / 1.25 var(--f-read);
+  font: 600 40px / 1.25 var(--f-read);
   white-space: nowrap;
 }
 
@@ -1770,7 +1770,7 @@ input.settings-switch:checked {
 .dyn-bar {
   position: absolute;
   inset-inline: 0;
-  padding: var(--s2);
+  padding: var(--s5);
   transition: transform 250ms ease-out;
 }
 
@@ -1780,11 +1780,11 @@ input.settings-switch:checked {
 }
 
 .dyn-back {
-  border: 0;
   background: none;
 }
 
 .dyn-back svg,
+.dyn-control svg,
 .dyn-end-arrow {
   inline-size: var(--s6);
   block-size: var(--s6);
@@ -1803,25 +1803,28 @@ input.settings-switch:checked {
 }
 
 .dyn-progress-label {
-  margin-block: var(--s1);
+  margin-block: var(--s1) var(--s3);
   color: var(--ink2);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 500;
   text-align: center;
 }
 
 .dyn-track-row,
 .dyn-steps {
   display: flex;
-  gap: var(--s1);
+  gap: var(--s3);
   align-items: center;
-  max-inline-size: 100%;
-}
-
-.dyn-track-row {
   inline-size: 100%;
 }
 
-/* Interactive track (M2-T03): 3 px line inside a 48 dp touch target. */
+/* Frame 16: the word steps spread over the width, ▶ in the middle. */
+.dyn-steps {
+  justify-content: space-between;
+  margin-block-start: var(--s2);
+}
+
+/* Interactive track (M2-T03): 4 px line with a round marker (frame 16) inside a 48 dp target. */
 .dyn-track {
   position: relative;
   flex: 1;
@@ -1832,9 +1835,10 @@ input.settings-switch:checked {
 .dyn-track::before,
 .dyn-track-fill {
   position: absolute;
-  inset-block-start: calc(50% - 1.5px);
+  inset-block-start: calc(50% - 2px);
   inset-inline-start: 0;
-  block-size: 3px;
+  block-size: 4px;
+  border-radius: 2px;
   content: "";
 }
 
@@ -1846,6 +1850,19 @@ input.settings-switch:checked {
 .dyn-track-fill {
   inline-size: calc(var(--fill, 0) * 100%);
   background: var(--amber);
+}
+
+.dyn-track-fill::after {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-end: -9px;
+  box-sizing: border-box;
+  inline-size: 18px;
+  block-size: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--amber);
+  content: "";
 }
 
 .dyn-gear {
@@ -1912,16 +1929,21 @@ input.settings-switch:checked {
   padding-block-end: calc(var(--s5) + var(--dyn-bottom-inset));
 }
 
-/* Reading settings (TELAS §3). Segmented: ink border, selected flat amber. */
+/* Reading settings (TELAS §3; frames 9 and 20). Small capital labels, segmented with
+   the field corner: ink border, selected flat amber. */
 .dyn-settings-label {
-  margin-block: 0 var(--s2);
+  margin-block: var(--s4) var(--s2);
+  color: var(--ink2);
+  font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .dyn-settings-hint {
-  margin-block: var(--s2) var(--s4);
+  margin-block: var(--s2) 0;
   color: var(--ink2);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
 }
 
 .segmented {
@@ -1930,7 +1952,7 @@ input.settings-switch:checked {
   grid-auto-flow: column;
   overflow: hidden;
   border: 1.5px solid var(--ink);
-  border-radius: var(--r-btn);
+  border-radius: var(--r-field);
 }
 
 .segmented-option {
@@ -1940,6 +1962,8 @@ input.settings-switch:checked {
   border-radius: 0;
   background: none;
   color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .segmented-option + .segmented-option {
@@ -1953,6 +1977,7 @@ input.settings-switch:checked {
 
 .dyn-control,
 .dyn-play {
+  flex: none;
   box-sizing: border-box;
   display: grid;
   place-items: center;
@@ -1963,6 +1988,13 @@ input.settings-switch:checked {
   border-radius: var(--r-btn);
   background: var(--bg);
   color: var(--ink);
+}
+
+/* Word steps (frame 16): 56 dp pills with bold labels. */
+.dyn-step {
+  inline-size: 56px;
+  font: 700 0.9375rem / 1 var(--f-read);
+  white-space: nowrap;
 }
 
 .dyn-play {
@@ -2002,17 +2034,19 @@ input.settings-switch:checked {
   clip-path: polygon(10% 50%, 45% 15%, 45% 40%, 90% 40%, 90% 60%, 45% 60%, 45% 85%);
 }
 
+/* Frame 17: 102 dp amber ring, bold number in the reading font. */
 .dyn-countdown {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  inline-size: 52px;
-  block-size: 52px;
+  box-sizing: border-box;
+  inline-size: 102px;
+  block-size: 102px;
   margin: auto;
-  border: 2px solid var(--amber);
+  border: 3px solid var(--amber);
   border-radius: 50%;
-  font-size: 1.5rem;
+  font: 700 2.75rem / 1 var(--f-read);
 }
 
 .dyn-reader:is([data-state="countdown"], [data-state="reading"]) .dyn-top {
@@ -2038,10 +2072,20 @@ input.settings-switch:checked {
   }
 }
 
+.dyn-end-text {
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
 .dyn-end-actions {
   display: grid;
   gap: var(--s3);
-  margin-block-start: var(--s4);
+  margin-block-start: var(--s2);
+}
+
+.dyn-end-actions button {
+  min-block-size: 52px;
+  font-weight: 600;
 }
 
 .dyn-end-actions .primary {
@@ -2049,7 +2093,6 @@ input.settings-switch:checked {
   gap: var(--s2);
   align-items: center;
   justify-content: center;
-  min-block-size: 52px;
 }
 
 /* M2-T04: letter sizes of the dynamic reader (DESIGN §3; Medium is 40 px). */
@@ -2074,7 +2117,8 @@ dialog.dyn-settings {
 .dyn-settings .dialog-body > .primary {
   inline-size: 100%;
   min-block-size: 52px;
-  margin-block-start: var(--s4);
+  margin-block-start: var(--s5);
+  font-weight: 600;
 }
 
 .segmented-compact .segmented-option {
@@ -2082,31 +2126,42 @@ dialog.dyn-settings {
   font-size: 0.875rem;
 }
 
-/* Numeric field: typed value plus − and + (DESIGN §4: field 52 dp, ink 1.5). */
+/* Numeric field (frame 9): −, a short typed box, + and the unit beside them
+   (DESIGN §4: field 52 dp, ink 1.5). */
 .number-field {
   display: grid;
-  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
+  grid-template-columns: var(--tap) 92px var(--tap) minmax(0, 1fr);
   align-items: center;
   gap: var(--s2);
 }
 
 .number-step {
+  display: grid;
+  place-items: center;
   inline-size: var(--tap);
   padding: 0;
-  font-size: 1.25rem;
+  background: none;
+}
+
+.number-step svg {
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
 }
 
 .number-box {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
-  gap: var(--s2);
   box-sizing: border-box;
   min-block-size: 52px;
-  padding: var(--s2) var(--s3);
+  padding: var(--s1);
   border: 1.5px solid var(--ink);
   border-radius: var(--r-field);
-  background: var(--card);
+  background: var(--bg);
 }
 
 .number-box:focus-within {
@@ -2115,14 +2170,13 @@ dialog.dyn-settings {
 }
 
 .number-field .number-box input {
-  inline-size: 5ch;
+  inline-size: 100%;
   min-inline-size: 0;
   padding: 0;
   border: 0;
   background: none;
-  font-size: 1.25rem;
-  font-weight: 600;
-  text-align: end;
+  font: 700 1.625rem / 1.2 var(--f-title);
+  text-align: center;
   appearance: textfield;
 }
 
@@ -2137,11 +2191,11 @@ dialog.dyn-settings {
 }
 
 .number-unit {
-  overflow: hidden;
+  padding-inline-start: var(--s1);
   color: var(--ink2);
   font-size: 0.8125rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 /* Rows inside the settings dialogs (skip pages, focus letter switch). */
@@ -2179,38 +2233,54 @@ dialog.dyn-settings {
   margin-block-start: var(--s4);
 }
 
-/* "Como você quer ler?" (TELAS-biblioteca §5). */
+/* "Como você quer ler?" (TELAS-biblioteca §5; frames 9 and 15). Mode and focus cards:
+   preview on the page colour at the left, title and description at the right. */
 .open-book-title {
   margin-block: calc(-1 * var(--s2)) var(--s4);
   overflow: hidden;
   color: var(--ink2);
+  font-size: 0.875rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.open-card {
+.open-card,
+.open-focus-option {
   display: grid;
+  grid-template-columns: 106px minmax(0, 1fr);
+  align-items: center;
   gap: var(--s3);
-  margin-block-end: var(--s4);
-  padding: var(--s3);
-  border: 1.5px solid var(--ink);
+  min-block-size: 100px;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1.5px solid var(--line);
   border-radius: var(--r-card);
+  background: var(--bg);
+  color: var(--ink);
+  text-align: start;
+}
+
+.open-card,
+.open-focus-option[aria-checked="true"] {
+  border-color: var(--ink);
 }
 
 .open-preview {
   display: grid;
   place-items: center;
-  min-block-size: 72px;
-  border-radius: var(--r-field);
-  background: var(--bg);
+  block-size: 78px;
   overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page);
+  color: var(--on-paper);
 }
 
 .open-preview-word {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   inline-size: 100%;
-  font: 28px / 1.25 var(--f-read);
+  font: 600 20px / 1.25 var(--f-read);
   white-space: nowrap;
 }
 
@@ -2236,13 +2306,14 @@ dialog.dyn-settings {
 
 .open-card-title {
   margin: 0;
-  font-weight: 600;
+  font: 700 1rem / 1.3 var(--f-title);
 }
 
 .open-card-desc {
   margin: 0;
   color: var(--ink2);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 .open-focus {
@@ -2250,24 +2321,8 @@ dialog.dyn-settings {
   gap: var(--s2);
 }
 
-.open-focus-option {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--s3);
-  padding: var(--s2) var(--s3);
-  border-radius: var(--r-card);
-  background: none;
-}
-
-.open-focus-option[aria-checked="true"] {
-  border-color: var(--amber-ink);
-  outline: 1.5px solid var(--amber-ink);
-  outline-offset: -3px;
-}
-
-.open-focus-option .open-preview-word {
-  font-size: 20px;
+.open-focus-option .open-preview {
+  inline-size: 100%;
 }
 
 /* The title takes the focus when these dialogs open, without a ring. */

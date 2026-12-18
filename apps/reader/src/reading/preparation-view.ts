@@ -93,7 +93,9 @@ export function openPreparation(text: Text, options: PreparationOptions) {
         node("span", text(value ? "focus.title" : "focus.whole"), "open-card-title"),
         node("span", text(value ? "focus.letter.desc" : "focus.whole.desc"), "open-card-desc"),
       );
-      choice.append(word.element, label);
+      const box = node("div", undefined, "open-preview");
+      box.append(word.element);
+      choice.append(box, label);
       return choice;
     });
     group.append(...choices);

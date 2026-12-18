@@ -283,10 +283,12 @@ export function openDynamicReader(
   track.tabIndex = 0;
   track.setAttribute("aria-labelledby", label.id);
   track.append(node("span", undefined, "dyn-track-fill"));
-  const previous = button("⏮", () => playback.passageStart(), "dyn-control");
+  // Frame 16: outline icons for the start of the passage and the next passage.
+  const previous = button("", () => playback.passageStart(), "dyn-control");
+  previous.append(vectorIcon("M6 5v14M19 5l-9 7 9 7z"));
   previous.setAttribute("aria-label", text("dyn.prevChunk"));
   const next = button(
-    "⏭",
+    "",
     () => {
       if (selectionEnd && selection?.continueInBook) {
         close();
@@ -295,11 +297,12 @@ export function openDynamicReader(
     },
     "dyn-control",
   );
+  next.append(vectorIcon("M18 5v14M5 5l9 7-9 7z"));
   next.setAttribute("aria-label", text("dyn.nextChunk"));
   const trackRow = node("div", undefined, "dyn-track-row");
   trackRow.append(previous, track, next);
   const step = (glyph: string, key: string, delta: number) => {
-    const control = button(glyph, () => playback.step(delta), "dyn-control");
+    const control = button(glyph, () => playback.step(delta), "dyn-control dyn-step");
     control.setAttribute("aria-label", text(key));
     return control;
   };
@@ -316,11 +319,11 @@ export function openDynamicReader(
   play.append(playIcon);
   const steps = node("div", undefined, "dyn-steps");
   steps.append(
-    step("‹5", "dyn.back5", -5),
-    step("‹1", "dyn.back1", -1),
+    step("‹ 5", "dyn.back5", -5),
+    step("‹ 1", "dyn.back1", -1),
     play,
-    step("1›", "dyn.fwd1", 1),
-    step("5›", "dyn.fwd5", 5),
+    step("1 ›", "dyn.fwd1", 1),
+    step("5 ›", "dyn.fwd5", 5),
   );
   bottom.append(label, trackRow, steps);
   screen.append(context, below, top, passage, countdown, bottom);
@@ -856,7 +859,10 @@ export function openDynamicReader(
     });
     const choices = node("div", undefined, "dyn-end-actions");
     choices.append(toLibrary, restart);
-    body.append(node("p", text("book.end.body").replace("{title}", title)), choices);
+    body.append(
+      node("p", text("book.end.body").replace("{title}", title), "dyn-end-text"),
+      choices,
+    );
     dialog.addEventListener("close", () => (endDialog = null), { once: true });
     dialog.showModal();
   }
