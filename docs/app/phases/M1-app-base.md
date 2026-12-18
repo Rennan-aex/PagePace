@@ -101,7 +101,7 @@
 | Abertura do livro e leitura dinâmica | Após M2-T04, quando abrir, ler, pausar e retomar forem verificáveis no Redmi. |
 | PDF original, seleção, notas e destaques | Após M3-T02 para visualizador e barra de seleção. Após M3-T04 para aba Notas, destaques e troca de modo. Rodar cada grupo assim que cumprir seu marco. |
 | Importação, progresso e estados do OCR | Após M4-T03 e M4-T04, com reconhecimento, cancelamento, retomada e texto reconhecido disponíveis. |
-| Biblioteca e leitores no Windows | Após M5-T03, com navegação, redimensionamento e atalhos testáveis no desktop. Usar as telas desenhadas como referência onde houver correspondência. |
+| Biblioteca e leitores no Windows | Após M5-T03, com navegação, redimensionamento e atalhos testáveis no desktop. Usar as telas desenhadas como referência onde houver correspondência. Telas próprias do PC: fase M5D (A-108). |
 | Voz, variações de leitura e exportação | Após M6-T04 para os controles de leitura aprovados. Após M6-T05 para a exportação. Planejar uma rodada própria para qualquer interface de sincronização quando o fluxo estiver implementado. |
 
 Considerar o grupo estável quando o fluxo principal e seus estados relevantes puderem ser reproduzidos no aparelho e os problemas que impedem o uso estiverem resolvidos. Corrigir durante a implementação o que bloqueia o uso ou a acessibilidade. Agrupar os demais ajustes de aparência por rodada.
