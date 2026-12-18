@@ -132,6 +132,20 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [x] **Diálogo Idioma · 75, Configurações §3.** Conferir seleção, espaçamento e texto dos dois idiomas. Trocar, fechar o diálogo e conferir os rótulos da biblioteca e da navegação. Reabrir e conferir a preferência.
 - [x] **Gerenciar tags · 92, Configurações §4.** Conferir contagem de livros, ícones de editar e excluir, Nova tag e retorno à navegação. Testar criar, renomear e excluir uma tag com livro associado. O livro permanece. Para os diálogos de criar, renomear e confirmar a exclusão de tag, usar o desenho comum e a especificação.
 
+## Abertura do livro e leitura dinâmica (M5D-T03)
+
+**Comparação · 2026-12-18.** O Redmi não estava ligado ao PC. A comparação usou o emulador Android do PC (API 34, 1080 × 2400, densidade 440, fonte em 90%: 393 × 776 px CSS, quase a largura do Redmi) com uma instalação separada (`com.pagepace.reader.m5dt03`) e o artigo do SciELO do corpus público. O WebView do emulador (Chrome 113) não roda o PDF.js do extrator; o livro foi extraído no PC e copiado para a instalação de teste. Quadros do protótipo capturados em 390 × 844, sem a moldura da galeria. Evidência local em `.pagepace-cache/m5dt03/`: `cmp09.png`, `cmp16.png`, `cmp17.png`, `cmp20.png`, `cmp79.png` (quadro, depois e, no 16, antes) e `themes-leitor.png`, `themes-preparo.png`, `themes-preparo-escuro.png`, `themes-ajustes.png` (Dia, Tarde, Noite, Meia-noite e inglês).
+
+- [x] **Como você quer ler? · 9, Biblioteca §5.** Cartão da leitura dinâmica deitado (prévia de 106 × 78 no papel, título em Playfair, descrição), rótulos pequenos em maiúsculas, campo de velocidade curto com o número em Playfair, − e + com ícones e a unidade ao lado, segmentado com o canto do campo, Começar a ler em 600.
+- [x] **Letra de foco · 15, Leitor dinâmico §4.** As duas opções usam o mesmo cartão do quadro, com a prévia no papel; a escolhida tem borda `--ink`. Segue dentro de "Como você quer ler?" (LACUNAS).
+- [x] **Parado · 16, Leitor dinâmico §§1–2.** Voltar e ajustes em círculos de contorno a 20 dp das bordas, palavra em Arial 600, legenda 12 px/500, ⏮ e ⏭ com os ícones de contorno, trilha de 4 px com marcador redondo, passos ‹ 5 ‹ 1 1 › 5 › em pílulas de 56 dp espalhadas na largura.
+- [x] **Contagem · 17 e Lendo · 18.** Anel âmbar de 102 dp com o número em Arial 700; lendo, só a palavra.
+- [x] **Fim do trecho · 19.** Legenda e ▶ com o ícone de pular, sem mudança além das do quadro 16.
+- [x] **Ajustes · 20, Leitor dinâmico §3.** Mesmos rótulos, campo e segmentados do quadro 9; Pronto em 600.
+- [x] **Fim do livro · 79, Leitor dinâmico §1.5.** Texto em `--ink2` 14 px, botões de 52 dp em 600 logo abaixo.
+- [ ] **Escolher o modo · 8 e Modo, Velocidade e Trecho do livro · 70–72.** Não existem no app: o card ainda abre a entrada provisória com Leitura padrão, Leitura dinâmica e o sumário (LACUNAS 2026-12-11 e 2026-12-12). Pergunta 27 ao PO.
+- [ ] **Redmi.** Repetir a comparação no Redmi, nos quatro temas e nos dois idiomas, quando ele estiver ligado ao PC.
+
 ## Limites das referências
 
 - Os quadros estáticos orientam a forma e a composição. A preferência de reduzir movimento do Android, a persistência, as transições e as combinações de busca precisam ser conferidas no app.

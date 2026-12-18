@@ -1,7 +1,7 @@
 // M2-T04: controls shared by the preparation dialog ("Como você quer ler?",
 // TELAS-biblioteca §5), the reading settings (TELAS-leitor-dinamico §3) and
 // Configurações · Leitura: speed field, segmented choice, pages to skip.
-import { button, modal, node, type Text } from "../ui";
+import { button, modal, node, type Text, vectorIcon } from "../ui";
 import {
   clampChunkGap,
   clampSpeed,
@@ -15,7 +15,17 @@ import {
 import { focusParts } from "./focus";
 import type { ReadingPlan } from "./passages";
 
-/** Numeric field: typed value plus − and + (DESIGN §4). */
+const MINUS_PATH = "M5 12h14";
+const PLUS_PATH = "M12 5v14M5 12h14";
+
+/** − and + of a numeric field: outline circles with the icons of frame 9. */
+function stepButton(action: () => void, path: string) {
+  const control = button("", action, "number-step");
+  control.append(vectorIcon(path));
+  return control;
+}
+
+/** Numeric field (frame 9): − , typed value, + and the unit beside them (DESIGN §4). */
 export function speedField(text: Text, initial: number, changed?: (value: number) => void) {
   let value = clampSpeed(initial);
   const wrapper = node("div", undefined, "number-field");
@@ -31,16 +41,16 @@ export function speedField(text: Text, initial: number, changed?: (value: number
     input.value = String(value);
     changed?.(value);
   };
-  const minus = button("−", () => set(stepSpeed(value, -1)), "number-step");
+  const minus = stepButton(() => set(stepSpeed(value, -1)), MINUS_PATH);
   minus.setAttribute("aria-label", `${text("speed.label")} −`);
-  const plus = button("+", () => set(stepSpeed(value, 1)), "number-step");
+  const plus = stepButton(() => set(stepSpeed(value, 1)), PLUS_PATH);
   plus.setAttribute("aria-label", `${text("speed.label")} +`);
   input.addEventListener("change", () => set(Number(input.value)));
   const unit = node("span", text("speed.unit"), "number-unit");
   unit.setAttribute("aria-hidden", "true");
   const box = node("div", undefined, "number-box");
-  box.append(input, unit);
-  wrapper.append(minus, box, plus);
+  box.append(input);
+  wrapper.append(minus, box, plus, unit);
   return {
     wrapper,
     get value() {
@@ -66,16 +76,16 @@ export function gapField(text: Text, initial: number) {
     value = clampChunkGap(next);
     input.value = String(value);
   };
-  const minus = button("−", () => set(value - 1), "number-step");
+  const minus = stepButton(() => set(value - 1), MINUS_PATH);
   minus.setAttribute("aria-label", `${text("dyn.gap")} −`);
-  const plus = button("+", () => set(value + 1), "number-step");
+  const plus = stepButton(() => set(value + 1), PLUS_PATH);
   plus.setAttribute("aria-label", `${text("dyn.gap")} +`);
   input.addEventListener("change", () => set(Number(input.value)));
   const unit = node("span", text("dyn.gap.unit"), "number-unit");
   unit.setAttribute("aria-hidden", "true");
   const box = node("div", undefined, "number-box");
-  box.append(input, unit);
-  wrapper.append(minus, box, plus);
+  box.append(input);
+  wrapper.append(minus, box, plus, unit);
   return {
     wrapper,
     get value() {
