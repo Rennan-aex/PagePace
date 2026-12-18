@@ -272,7 +272,8 @@ const backup = backedUp.page?.library ?? {};
 Object.assign(checks, {
   "backup written": backup.backup?.saved?.books === 1 && backup.backup.saved.annotations === NOTES,
   "library changed after the backup":
-    backup.title === "Changed after the backup" && backup.backup?.notesAfterChange === NOTES - 1,
+    backup.backup?.titleAfterChange === "Changed after the backup" &&
+    backup.backup?.notesAfterChange === NOTES - 1,
   "backup restored": restoring.page?.library?.restore?.restored === true,
   "title back from the backup": restored.title === "Livro de teste do Windows",
   "notes back from the backup": restored.annotations === NOTES,

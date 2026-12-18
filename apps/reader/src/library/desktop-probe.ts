@@ -104,7 +104,11 @@ async function backupAndChange(library: LibraryStorage, bookId: string, folder: 
   if (notes[0]) await library.removeAnnotation(notes[0].id);
   await library.savePdfPosition(bookId, { page: 0, offset: 0.9 }, 1);
   localStorage.setItem("pagepace.defaultSpeed", "500");
-  return { saved, notesAfterChange: (await library.listAllAnnotations()).length };
+  return {
+    saved,
+    titleAfterChange: (await library.read(bookId))?.record.title ?? null,
+    notesAfterChange: (await library.listAllAnnotations()).length,
+  };
 }
 
 async function restoreFrom(folder: string) {

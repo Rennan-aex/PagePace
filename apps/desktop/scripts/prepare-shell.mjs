@@ -35,6 +35,13 @@ const config = {
         minHeight: 560,
         center: true,
         backgroundColor: token("brand-launch"),
+        // M5-T04 (A-111): Tauri's own flags plus no background networking, so WebView2
+        // makes no connection of its own (update checks, field trials) while reading.
+        additionalBrowserArgs: [
+          "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection",
+          "--disable-background-networking",
+          "--disable-component-update",
+        ].join(" "),
       },
     ],
   },
