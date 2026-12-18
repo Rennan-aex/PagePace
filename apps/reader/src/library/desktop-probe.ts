@@ -3,6 +3,7 @@
 import type { Annotation } from "@pagepace/schema";
 import { noteBooks, selectNotes } from "../notes/notes";
 import { type DesktopProbe, desktopFileSize, desktopFileUrl, invoke } from "./desktop";
+import { inspectBackup, makeBackup, restoreBackup } from "./desktop-backup";
 import type { LibraryStorage } from "./storage";
 
 const WAIT_MS = 150_000;
@@ -81,15 +82,49 @@ async function measureNotes(library: LibraryStorage, bookId: string, count: numb
   };
 }
 
+const PROBE_SPEED = "321";
+const PROBE_POSITION = { page: 0, offset: 0.42 };
+
+/**
+ * M5-T04: saves a position and a setting, writes a backup in `folder` and then changes the
+ * title, a note and the setting, so the restore run can show the backup's values came back.
+ */
+async function backupAndChange(library: LibraryStorage, bookId: string, folder: string) {
+  await library.savePdfPosition(bookId, PROBE_POSITION, 0.5);
+  localStorage.setItem("pagepace.defaultSpeed", PROBE_SPEED);
+  const saved = await makeBackup(() => "PagePace probe {date}", folder);
+  const record = (await library.read(bookId))?.record;
+  if (record)
+    await library.edit(bookId, {
+      title: "Changed after the backup",
+      author: record.author,
+      tagIds: [],
+    });
+  const notes = await library.listAnnotations(bookId);
+  if (notes[0]) await library.removeAnnotation(notes[0].id);
+  await library.savePdfPosition(bookId, { page: 0, offset: 0.9 }, 1);
+  localStorage.setItem("pagepace.defaultSpeed", "500");
+  return { saved, notesAfterChange: (await library.listAllAnnotations()).length };
+}
+
+async function restoreFrom(folder: string) {
+  const found = await inspectBackup(folder);
+  if (!found) return { restored: false };
+  await restoreBackup(found.path);
+  return { restored: true, found };
+}
+
 export async function runProbe(library: LibraryStorage, probe: DesktopProbe) {
   // M5-T03: the readers open as soon as the copy is in the library, while the text is
   // still being extracted ("com importação").
   const reader = probe.reader
     ? await import("./desktop-reader-probe").then((m) => m.runReaderProbe(library))
     : null;
+  const restore = probe.restore ? await restoreFrom(probe.restore) : null;
   const books = await extractedBooks(library, probe.importing);
   const first = books[0];
-  if (!first) return { books: 0 };
+  if (!first) return { books: 0, restore };
+  const backup = probe.backup ? await backupAndChange(library, first.id, probe.backup) : null;
   const stored = await library.read(first.id);
   const response = await fetch(await desktopFileUrl(first.pdfPath));
   const bytes = await response.arrayBuffer();
@@ -104,5 +139,10 @@ export async function runProbe(library: LibraryStorage, probe: DesktopProbe) {
     pdfMatches: response.ok && pdfHash === first.id,
     notes: probe.notes > 0 ? await measureNotes(library, first.id, probe.notes) : null,
     reader,
+    annotations: (await library.listAllAnnotations()).length,
+    pdfPosition: await library.readPdfPosition(first.id),
+    defaultSpeed: localStorage.getItem("pagepace.defaultSpeed"),
+    backup,
+    restore,
   };
 }

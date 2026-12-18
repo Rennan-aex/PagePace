@@ -5,8 +5,18 @@
 // and filter with 5,000 notes. M5-T03: in a third folder it imports a 300-page book with an
 // image on every page and, while the text is extracted, opens both readers (desktop-reader-
 // probe.ts): first page, scroll, memory, selection, note under the pointer and shortcuts.
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+// M5-T04: back up the first library, change it, restore the backup and open it again; and
+// during every run, list the TCP connections of the program and its WebView2 processes.
+import { execFile, spawn } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -133,14 +143,54 @@ function bookPdf(pages) {
   return Buffer.concat([header, body, Buffer.from(xref, "latin1")]);
 }
 
-function probe(name, folder, ...args) {
+/** Remote TCP endpoints of a process and its children (the WebView2 processes). */
+const CONNECTIONS = `
+$root = [int]$args[0]
+$all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId
+$ids = @($root)
+do {
+  $count = $ids.Count
+  $ids = @($ids + ($all | Where-Object { $ids -contains $_.ParentProcessId -and $ids -notcontains $_.ProcessId } | ForEach-Object ProcessId))
+} while ($ids.Count -gt $count)
+Get-NetTCPConnection -ErrorAction SilentlyContinue |
+  Where-Object { $ids -contains $_.OwningProcess -and @('0.0.0.0', '::', '127.0.0.1', '::1') -notcontains $_.RemoteAddress } |
+  ForEach-Object { "$($_.RemoteAddress):$($_.RemotePort)" }
+`;
+const network = new Set();
+
+function connectionsOf(pid) {
+  return new Promise((resolve) => {
+    execFile(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-Command", `& {${CONNECTIONS}} ${pid}`],
+      { timeout: 20_000 },
+      (_error, stdout) =>
+        resolve(
+          String(stdout ?? "")
+            .split(/\r?\n/)
+            .filter(Boolean),
+        ),
+    );
+  });
+}
+
+async function probe(name, folder, ...args) {
   const out = join(work, `${name}.json`);
   const started = performance.now();
-  try {
-    execFileSync(exe, ["--probe", out, "--probe-data", folder, ...args], { timeout: 280_000 });
-  } catch (error) {
-    console.error(`The shell exited with an error: ${error.message}`);
+  const child = spawn(exe, ["--probe", out, "--probe-data", folder, ...args], { stdio: "ignore" });
+  const exited = new Promise((resolve) => child.on("exit", resolve));
+  const killer = setTimeout(() => child.kill(), 280_000);
+  let running = true;
+  void exited.then(() => {
+    running = false;
+  });
+  while (running) {
+    for (const endpoint of await connectionsOf(child.pid)) network.add(`${name} ${endpoint}`);
+    await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 1000))]);
   }
+  clearTimeout(killer);
+  const code = await exited;
+  if (code !== 0) console.error(`The shell exited with code ${code}`);
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   const report = JSON.parse(readFileSync(out, "utf8"));
   console.log(`--- ${name} (${seconds} s)`);
@@ -152,18 +202,26 @@ const source = join(work, "Downloads", "Livro de teste.pdf");
 mkdirSync(join(work, "Downloads"));
 writeFileSync(source, samplePdf(), "latin1");
 
-const first = probe("import", data, "--probe-import", source);
+const first = await probe("import", data, "--probe-import", source);
 // The original leaves its folder (and the machine has no network: the CSP blocks it).
 const moved = join(work, "Moved.pdf");
 renameSync(source, moved);
 rmSync(moved);
-const second = probe("reopen", data, "--probe-notes", String(NOTES));
+const second = await probe("reopen", data, "--probe-notes", String(NOTES));
 
 // M5-T03: the readers, in a library of their own, while a long book is imported.
 const longBook = join(work, "Downloads", "Livro longo.pdf");
 writeFileSync(longBook, bookPdf(BOOK_PAGES));
 const readerData = join(work, "reader-library");
-const third = probe("reader", readerData, "--probe-import", longBook, "--probe-reader");
+const third = await probe("reader", readerData, "--probe-import", longBook, "--probe-reader");
+
+// M5-T04: back up the first library, change it, restore the backup, open it again.
+const backups = join(work, "Backups");
+mkdirSync(backups);
+const backedUp = await probe("backup", data, "--probe-backup", backups);
+const copy = backedUp.page?.library?.backup?.saved?.path ?? join(backups, "missing");
+const restoring = await probe("restore", data, "--probe-restore", copy);
+const restored = (await probe("restored", data)).page?.library ?? {};
 
 const page = second.page ?? {};
 const library = page.library ?? {};
@@ -210,6 +268,20 @@ Object.assign(checks, {
   "click on a word below": dynamic.clickedWord === true,
   "Esc closes the dynamic reader": dynamic.escapeCloses === true,
 });
+const backup = backedUp.page?.library ?? {};
+Object.assign(checks, {
+  "backup written": backup.backup?.saved?.books === 1 && backup.backup.saved.annotations === NOTES,
+  "library changed after the backup":
+    backup.title === "Changed after the backup" && backup.backup?.notesAfterChange === NOTES - 1,
+  "backup restored": restoring.page?.library?.restore?.restored === true,
+  "title back from the backup": restored.title === "Livro de teste do Windows",
+  "notes back from the backup": restored.annotations === NOTES,
+  "PDF position back from the backup": restored.pdfPosition?.offset === 0.42,
+  "settings back from the backup": restored.defaultSpeed === "321",
+  "PDF and Book back from the backup": restored.pdfMatches === true && restored.bookBlocks > 0,
+  "library of before kept": existsSync(join(data, "before-restore", "pagepace_library.db")),
+  "no network connection in any run": network.size === 0,
+});
 for (const [name, ok] of Object.entries(checks)) console.log(`${ok ? "OK  " : "FAIL"} ${name}`);
 console.log(
   `Notes: load ${notes.loadMs} ms, search ${notes.searchMs} ms, filter ${notes.filterMs} ms`,
@@ -220,6 +292,7 @@ console.log(
     `(p50 ${scroll.p50Ms}, p95 ${scroll.p95Ms}, max ${scroll.maxMs} ms, ${scroll.maxCanvases} canvases, ` +
     `${scroll.longTasks} long tasks up to ${scroll.longestTaskMs} ms); JS heap MB ${JSON.stringify(standard.heapMb)}`,
 );
+if (network.size) console.log(`Connections: ${[...network].join(", ")}`);
 if (Object.values(checks).some((ok) => !ok)) {
   console.log(`Reports and the test library were kept in ${work}`);
   process.exit(1);

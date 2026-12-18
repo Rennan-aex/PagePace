@@ -16,6 +16,10 @@ export interface DesktopProbe {
   notes: number;
   /** M5-T03: open both readers on the first book while it is imported, and measure. */
   reader?: boolean;
+  /** M5-T04: write a backup in this folder, then change the library. */
+  backup?: string | null;
+  /** M5-T04: restore the backup in this folder. */
+  restore?: string | null;
 }
 
 declare global {
