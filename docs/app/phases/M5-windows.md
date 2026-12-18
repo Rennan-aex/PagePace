@@ -28,7 +28,7 @@
 - **Testes:** Integração com arquivos, banco e falha de disco. Medição local no Windows.
 
 ### M5-T03 · Leitores e controles de desktop
-- **Status:** `todo`
+- **Status:** `done` (2026-12-18, A-110; `pnpm --filter @pagepace/desktop smoke` abre os dois leitores durante a importação de 300 páginas; checklist `tests/manual/m5-t03-windows-readers-checklist.md`)
 - **Requisitos:** A-017, A-019, A-050, A-053.
 - **Objetivo:** Abrir o original e a leitura dinâmica com controles adequados ao Windows.
 - **Entradas / dependências:** M5-T02 e M3; [TELAS-leitor-pdf.md](../ux/TELAS-leitor-pdf.md) §§1–3; [TELAS-leitor-dinamico.md](../ux/TELAS-leitor-dinamico.md) §§1–3; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §1. Aplicar [DESIGN.md](../DESIGN.md).

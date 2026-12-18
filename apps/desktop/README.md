@@ -1,6 +1,6 @@
 # Programa do PagePace para Windows (M5)
 
-Casca local do PagePace no Windows feita com [Tauri 2](https://v2.tauri.app/) (A-053, A-106). A janela mostra a mesma interface do app Android (`apps/reader/dist`) no motor web do sistema, o WebView2 (Edge). Desde a M5-T02 (A-107) ela importa PDFs, guarda a biblioteca, o texto extraído e as notas no PC e funciona sem internet. Os leitores (PDF original e Dinâmico) chegam na M5-T03 e o OCR no Windows tem validação própria.
+Casca local do PagePace no Windows feita com [Tauri 2](https://v2.tauri.app/) (A-053, A-106). A janela mostra a mesma interface do app Android (`apps/reader/dist`) no motor web do sistema, o WebView2 (Edge). Desde a M5-T02 (A-107) ela importa PDFs, guarda a biblioteca, o texto extraído e as notas no PC e funciona sem internet. Desde a M5-T03 (A-110) abre os dois leitores: o PDF original, desenhado na própria página com o PDF.js (seleção, destaques, notas com balão ao passar o ponteiro, atalhos de teclado), e o Dinâmico com o "contexto abaixo". O OCR no Windows tem validação própria.
 
 ## O que é preciso no PC (uma vez)
 
@@ -36,6 +36,6 @@ O Rust (`src-tauri/src/library.rs` e `import.rs`) só leva SQL e arquivos ao dis
 pnpm --filter @pagepace/desktop smoke
 ```
 
-Abre o programa compilado com `--probe` duas vezes, numa pasta de teste descartável (nunca na biblioteca do usuário). Na primeira, importa um PDF gerado pelo próprio teste. Depois apaga o original e abre de novo. Confere: versão do WebView2, leitor desenhado na janela, `localStorage`, página servida de dentro do programa (`http://tauri.localhost`), endereços de fora bloqueados pela CSP, livro, metadados, texto extraído e PDF de volta, e a busca e o filtro das Notas com 5.000 notas em até 100 ms. Os testes do Rust: `cargo test` em `apps/desktop/src-tauri`.
+Abre o programa compilado com `--probe` duas vezes, numa pasta de teste descartável (nunca na biblioteca do usuário). Na primeira, importa um PDF gerado pelo próprio teste. Depois apaga o original e abre de novo. Confere: versão do WebView2, leitor desenhado na janela, `localStorage`, página servida de dentro do programa (`http://tauri.localhost`), endereços de fora bloqueados pela CSP, livro, metadados, texto extraído e PDF de volta, e a busca e o filtro das Notas com 5.000 notas em até 100 ms. Por fim, numa terceira pasta, importa um livro de 300 páginas com uma imagem em cada uma e, ainda durante a importação, abre os leitores (`desktop-reader-probe.ts`): primeira página em até 2 s, rolagem por todas as páginas com no máximo 8 páginas desenhadas, seleção, destaque, nota, balão da nota por ponteiro, atalhos, Esc, "Ir para o trecho" e o Dinâmico com o contexto abaixo. Os testes do Rust: `cargo test` em `apps/desktop/src-tauri`.
 
 Checklist manual em máquina limpa: [`tests/manual/m5-t01-windows-shell-checklist.md`](../../tests/manual/m5-t01-windows-shell-checklist.md).

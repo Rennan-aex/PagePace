@@ -2,7 +2,9 @@
 //! shell, waits for the reader page, writes what the shell saw and exits.
 //! M5-T02: `--probe-data <folder>` puts the library in that folder (never the user's),
 //! `--probe-import <file.pdf>` imports a PDF at start and `--probe-notes <n>` measures the
-//! Notes search with n notes. Without `--probe` nothing here runs.
+//! Notes search with n notes. M5-T03: `--probe-reader` opens both readers on the first book
+//! as soon as it is imported and measures them (desktop-probe.ts). Without `--probe` nothing
+//! here runs.
 
 use std::fs;
 use std::path::PathBuf;
@@ -11,7 +13,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use tauri::{App, AppHandle, Manager, Runtime};
 
-const TIMEOUT: Duration = Duration::from_secs(120);
+const TIMEOUT: Duration = Duration::from_secs(240);
 
 /// Collected in the page after it loads; `main` holds the reader once it booted.
 pub const PAGE_SCRIPT: &str = r#"
@@ -51,7 +53,7 @@ setTimeout(async () => {
     remoteBlocked,
     // M5-T02: what the desktop library saw (desktop-probe.ts), once it finished.
     library: await (async () => {
-      for (let waited = 0; !window.__pagepaceProbe && waited < 15000; waited += 100) {
+      for (let waited = 0; !window.__pagepaceProbe && waited < 30000; waited += 100) {
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       return window.__pagepaceProbe ? await window.__pagepaceProbe.catch(String) : null;
@@ -67,6 +69,7 @@ pub struct ProbeOptions {
     pub data: Option<PathBuf>,
     pub import: Option<PathBuf>,
     pub notes: u32,
+    pub reader: bool,
 }
 
 pub struct ProbeTarget(pub ProbeOptions);
@@ -100,6 +103,7 @@ pub fn options_from_args(args: &[String]) -> Option<ProbeOptions> {
         notes: value_after(args, "--probe-notes")
             .and_then(|n| n.parse().ok())
             .unwrap_or(0),
+        reader: args.iter().any(|arg| arg == "--probe-reader"),
     })
 }
 
@@ -134,6 +138,7 @@ pub fn probe_active<R: Runtime>(app: AppHandle<R>) -> Value {
         Some(target) => json!({
             "importing": target.0.import.is_some(),
             "notes": target.0.notes,
+            "reader": target.0.reader,
         }),
         None => Value::Null,
     }
@@ -189,14 +194,17 @@ mod tests {
             "a.pdf",
             "--probe-notes",
             "5000",
+            "--probe-reader",
         ]))
         .unwrap();
         assert_eq!(options.output, PathBuf::from("out.json"));
         assert_eq!(options.data, Some(PathBuf::from("lib")));
         assert_eq!(options.import, Some(PathBuf::from("a.pdf")));
         assert_eq!(options.notes, 5000);
+        assert!(options.reader);
         let plain = options_from_args(&args(&["app", "--probe", "out.json"])).unwrap();
         assert_eq!((plain.data, plain.import, plain.notes), (None, None, 0));
+        assert!(!plain.reader);
     }
 
     #[test]

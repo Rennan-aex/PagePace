@@ -5,7 +5,7 @@ import { noteBooks, selectNotes } from "../notes/notes";
 import { type DesktopProbe, desktopFileSize, desktopFileUrl, invoke } from "./desktop";
 import type { LibraryStorage } from "./storage";
 
-const WAIT_MS = 60_000;
+const WAIT_MS = 150_000;
 const NOTE_WORDS = ["capítulo", "memória", "voltar", "citação", "ideia", "rever", "nota"];
 
 function hex(buffer: ArrayBuffer) {
@@ -82,6 +82,11 @@ async function measureNotes(library: LibraryStorage, bookId: string, count: numb
 }
 
 export async function runProbe(library: LibraryStorage, probe: DesktopProbe) {
+  // M5-T03: the readers open as soon as the copy is in the library, while the text is
+  // still being extracted ("com importação").
+  const reader = probe.reader
+    ? await import("./desktop-reader-probe").then((m) => m.runReaderProbe(library))
+    : null;
   const books = await extractedBooks(library, probe.importing);
   const first = books[0];
   if (!first) return { books: 0 };
@@ -98,5 +103,6 @@ export async function runProbe(library: LibraryStorage, probe: DesktopProbe) {
     pdfSize: await desktopFileSize(first.pdfPath),
     pdfMatches: response.ok && pdfHash === first.id,
     notes: probe.notes > 0 ? await measureNotes(library, first.id, probe.notes) : null,
+    reader,
   };
 }

@@ -2773,3 +2773,402 @@ dialog.dyn-settings {
   grid-template-columns: auto 1fr;
   gap: var(--s2);
 }
+
+/* M5-T03 (A-110): the standard reading of the Windows program (TELAS-leitor-pdf §§1-3). */
+.pdfv {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body:has(> .pdfv) .toast {
+  z-index: 11;
+  inset-block-end: calc(var(--s5) + 88px);
+}
+
+.pdfv-top {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+  block-size: 64px;
+  padding-inline: var(--s2);
+  border-block-end: 1px solid var(--line);
+  background: var(--bg);
+  transition: transform 250ms ease-out;
+}
+
+.pdfv-top.pdfv-away {
+  transform: translateY(-100%);
+}
+
+.pdfv-icon {
+  border: 0;
+  background: none;
+}
+
+.pdfv-icon svg,
+.pdfv-action svg {
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pdfv-page {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: var(--s1);
+  font-variant-numeric: tabular-nums;
+}
+
+.pdfv-page-field {
+  box-sizing: border-box;
+  inline-size: 5ch;
+  block-size: 40px;
+  padding-inline: var(--s2);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-field);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+}
+
+.pdfv-page-total {
+  color: var(--ink2);
+}
+
+.pdfv-scroll {
+  overflow: auto;
+  padding-block: calc(64px + var(--s4)) calc(88px + var(--s4));
+  outline: none;
+}
+
+.pdfv-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: min-content;
+}
+
+/* Pages stay white paper in every theme (TELAS-leitor-pdf). */
+.pdfv-page-box {
+  position: relative;
+  flex: none;
+  background: var(--brand-paper);
+  outline: 1px solid var(--line);
+  --scale-factor: var(--total-scale-factor, 1);
+}
+
+.pdfv-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.pdfv-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pdfv-mark-rect,
+.pdfv-passage,
+.pdfv-flash {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.pdfv-marker .pdfv-mark-rect {
+  background: var(--hl);
+  mix-blend-mode: multiply;
+}
+
+.pdfv-half .pdfv-mark-rect {
+  background: linear-gradient(to top, var(--hl) 50%, transparent 50%);
+  mix-blend-mode: multiply;
+}
+
+.pdfv-underline .pdfv-mark-rect {
+  border-block-end: 3px solid var(--hl);
+  mix-blend-mode: multiply;
+}
+
+/* A note keeps a darker edge in its colour (REV-X02). */
+.pdfv-noted .pdfv-mark-rect {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hl) 68%, var(--on-paper));
+}
+
+.pdfv-note-dot {
+  position: absolute;
+  inset-inline-start: 96.5%;
+  inline-size: 12px;
+  min-inline-size: 12px;
+  block-size: 12px;
+  min-block-size: 12px;
+  padding: 0;
+  border: 1px solid var(--swatch-outline);
+  border-radius: 50%;
+  background: var(--hl);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.pdfv-passage {
+  border-block-end: 2px solid var(--amber);
+}
+
+.pdfv-flash {
+  z-index: 1;
+  background: var(--amber);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+  animation: pdfv-flash 1250ms forwards;
+}
+
+@keyframes pdfv-flash {
+  0% {
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  20% {
+    opacity: 0.7;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.pdfv-over-note .textLayer span {
+  cursor: pointer;
+}
+
+/* The PDF.js text layer, only for the selection (pdf_viewer.css, Apache-2.0, trimmed). */
+.pdfv .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.pdfv .textLayer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.pdfv .textLayer > :not(.markedContent),
+.pdfv .textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.pdfv .textLayer .markedContent {
+  display: contents;
+}
+
+.pdfv .textLayer ::selection {
+  background: color-mix(in srgb, var(--hl-blue) 45%, transparent);
+  color: transparent;
+}
+
+.pdfv .textLayer br::selection {
+  background: transparent;
+}
+
+.pdfv .textLayer .endOfContent {
+  position: absolute;
+  inset: 100% 0 0;
+  display: block;
+  user-select: none;
+  cursor: default;
+}
+
+.pdfv-page-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: var(--s3);
+  padding: var(--s4);
+  color: var(--on-paper);
+  text-align: center;
+}
+
+.pdfv-open-error {
+  position: static;
+  color: var(--ink);
+}
+
+.pdfv-bar {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  gap: var(--s4);
+  min-block-size: 88px;
+  padding: var(--s3) var(--s4);
+  border-block-start: 1.5px solid var(--ink);
+  border-radius: var(--r-dlg) var(--r-dlg) 0 0;
+  background: var(--card);
+}
+
+.pdfv-action {
+  display: grid;
+  justify-items: center;
+  gap: var(--s1);
+  min-inline-size: 88px;
+  padding: var(--s2);
+  border: 0;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.pdfv-bar.pdfv-picker {
+  display: grid;
+  justify-content: stretch;
+  gap: var(--s3);
+  max-inline-size: 30rem;
+  margin-inline: auto;
+}
+
+.pdfv-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pdfv-picker-title {
+  margin: 0;
+}
+
+.pdfv-note-actions,
+.pdfv-balloon-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+
+.pdfv-balloon {
+  position: fixed;
+  z-index: 4;
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--s2);
+  inline-size: min(320px, calc(100vw - 16px));
+  padding: var(--s3);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.pdfv-balloon:not(.pdfv-pinned) {
+  pointer-events: none;
+}
+
+.pdfv-balloon-note {
+  margin: 0;
+  max-block-size: 40vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pdfv-balloon-dates {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 0.75rem;
+}
+
+/* M5-T03 (A-110): context below on the Windows program (READING-MODES "PC: contexto
+   abaixo"). The word moves to the upper half; the page fills the lower half. */
+.dyn-below-panel {
+  display: none;
+}
+
+/* The word (the only grid item in the flow) takes the upper row. */
+.dyn-reader.dyn-below {
+  grid-template-rows: 1fr 1fr;
+}
+
+.dyn-reader.dyn-below .dyn-below-panel {
+  /* Paused, the controls keep their own band below the page; reading, they slide away. */
+  position: absolute;
+  inset: 50% 0 calc(var(--dyn-controls, 0px) + var(--s2));
+  box-sizing: border-box;
+  display: block;
+  overflow: auto;
+  padding: var(--s3) max(var(--s6), calc((100% - 44rem) / 2));
+  border-block-start: 1px solid var(--line);
+  font: 1.125rem / 1.6 var(--f-read);
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+
+.dyn-reader.dyn-below:is([data-state="reading"], [data-state="countdown"]) .dyn-below-panel {
+  inset-block-end: 0;
+}
+
+/* The countdown clears the screen (TELAS-leitor-dinamico §1.2); the context pause has its own page. */
+.dyn-reader.dyn-below[data-state="countdown"] .dyn-below-panel,
+.dyn-reader.dyn-below[data-pause="context"]:is(
+    [data-state="paused"],
+    [data-state="chunkEnd"],
+    [data-state="bookEnd"]
+  )
+  .dyn-below-panel {
+  visibility: hidden;
+}
+
+.dyn-below-paragraph {
+  margin: 0 0 var(--s3);
+}
+
+.dyn-below-panel [data-word] {
+  cursor: pointer;
+}
+
+.dyn-below-panel [data-tone="unread"] {
+  color: var(--ink2);
+}
+
+.dyn-below-panel [data-tone="current"] {
+  color: var(--amber-ink);
+  font-weight: 700;
+}

@@ -150,10 +150,22 @@ type ViewerEvent =
   | "positionChanged"
   | "viewerAction";
 
+let desktopViewer: Promise<import("./pdf-viewer-desktop").DesktopPdfViewer> | undefined;
+
 const viewer = registerPlugin<{
   open(options: PdfViewerOptions): Promise<void>;
   addListener(event: ViewerEvent, listener: (data: unknown) => void): Promise<Listener>;
-}>("PdfViewer");
+}>("PdfViewer", {
+  // M5-T03 (A-110): the Windows program draws the same viewer in the page with PDF.js.
+  // Capacitor calls this once per listener added before the first one resolves: one
+  // shared viewer, or the events would reach only the listeners of the last one.
+  web: () => {
+    desktopViewer ??= import("./pdf-viewer-desktop").then(
+      ({ DesktopPdfViewer }) => new DesktopPdfViewer(),
+    );
+    return desktopViewer;
+  },
+});
 
 /**
  * A CSS colour of tokens.css as Android reads it (`Color.parseColor`: `#rrggbb` or

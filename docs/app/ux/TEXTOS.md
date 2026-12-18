@@ -191,6 +191,8 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `dyn.pause.simple` | Simples | Simple |
 | `dyn.pause.context` | Com contexto | With context |
 | `dyn.pause.hint` | Simples mostra as palavras vizinhas na mesma linha. Com contexto mostra a página em volta da palavra. | Simple shows the nearby words on the same line. With context shows the page around the word. |
+| `dyn.below` | Contexto abaixo | Context below |
+| `dyn.below.hint` | No computador, mostra a página embaixo da palavra. Clique numa palavra para ir até ela. | On the computer, shows the page below the word. Click a word to go to it. |
 | `size.small` | Pequeno | Small |
 | `size.medium` | Médio | Medium |
 | `size.large` | Grande | Large |
