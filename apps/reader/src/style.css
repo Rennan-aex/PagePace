@@ -3122,12 +3122,9 @@ body:has(> .pdfv) .toast {
   display: none;
 }
 
+/* The word (the only grid item in the flow) takes the upper row. */
 .dyn-reader.dyn-below {
   grid-template-rows: 1fr 1fr;
-}
-
-.dyn-reader.dyn-below .dyn-passage {
-  grid-row: 1;
 }
 
 .dyn-reader.dyn-below .dyn-below-panel {
@@ -3163,7 +3160,7 @@ body:has(> .pdfv) .toast {
   margin: 0 0 var(--s3);
 }
 
-.dyn-below-panel span {
+.dyn-below-panel [data-word] {
   cursor: pointer;
 }
 

@@ -14,6 +14,8 @@ interface TauriBridge {
 export interface DesktopProbe {
   importing: boolean;
   notes: number;
+  /** M5-T03: open both readers on the first book while it is imported, and measure. */
+  reader?: boolean;
 }
 
 declare global {
