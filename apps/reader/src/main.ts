@@ -2,6 +2,7 @@ import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
 import { libraryTopography } from "./library/artwork";
+import { desktopImporter, isDesktop, openDesktopLibrary } from "./library/desktop";
 import {
   DEFAULT_PASSAGE_KEY,
   DEFAULT_SPEED_KEY,
@@ -246,7 +247,7 @@ async function start(container: HTMLElement) {
   const home = node("div");
   const settings = node("section", undefined, "settings");
   settings.hidden = true;
-  // Notes tab (TELAS-notas-config §1): filled once the library opens on Android.
+  // Notes tab (TELAS-notas-config §1): filled once the library opens (Android, Windows).
   const notes = node("section", undefined, "settings notes");
   notes.hidden = true;
   container.append(home, notes, settings);
@@ -255,13 +256,18 @@ async function start(container: HTMLElement) {
   let tags: ((host: HTMLElement) => Promise<void>) | undefined;
   let tagCount = () => 0;
   let refreshNotes: (() => Promise<void>) | undefined;
-  if (Capacitor.getPlatform() === "android") {
+  const desktop = isDesktop();
+  if (Capacitor.getPlatform() === "android" || desktop) {
     try {
-      const [{ mountPdfImport }, { mountNotes }] = await Promise.all([
+      const [{ mountPdfImport, androidPlatform }, { mountNotes }] = await Promise.all([
         import("./library/import-android"),
         import("./notes/notes-view"),
       ]);
-      const mounted = await mountPdfImport(home, text, ask);
+      // M5-T02: on Windows the shell copies the PDFs and keeps the library (A-107).
+      const platform = desktop
+        ? { importer: desktopImporter, openLibrary: openDesktopLibrary }
+        : androidPlatform;
+      const mounted = await mountPdfImport(home, text, ask, platform);
       ({ manageTags: tags, tagCount } = mounted);
       const view = mountNotes(notes, {
         library: mounted.library,

@@ -3,6 +3,18 @@ import type { BookRecord, LibraryStorage } from "./storage";
 
 export type CopiedPdf = Pick<BookRecord, "id" | "title" | "pdfPath" | "fileName">;
 
+/** Copies picked PDFs into the app's private folder: Android plugin or Windows shell. */
+export interface PdfImporter {
+  addListener(
+    event: "sourcesAvailable",
+    listener: () => void,
+  ): Promise<{ remove(): Promise<void> }>;
+  pick(): Promise<void>;
+  copyNext(): Promise<CopiedPdf | undefined>;
+  finish(options: { id: string; keep: boolean }): Promise<void>;
+  cancel(): Promise<void>;
+}
+
 export async function registerCopiedPdf(
   source: CopiedPdf,
   openLibrary: () => Promise<LibraryStorage>,

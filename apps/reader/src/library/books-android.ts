@@ -1,5 +1,6 @@
 import type { Book } from "@pagepace/schema";
 import { button, node, type Text, toast } from "../ui";
+import { isDesktop } from "./desktop";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
 import type { ExtractionFailure } from "./extraction-protocol";
@@ -310,6 +311,8 @@ export function mountBooks(
             ({ book, extractionMs } = await extract());
           } catch (error) {
             if (!(error instanceof PdfExtractionError && error.reason === "scanned")) throw error;
+            // OCR on Windows has a validation of its own (M5): the card says there is no text.
+            if (isDesktop()) throw error;
             book = await recognize(null);
           }
         }

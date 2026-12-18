@@ -18,7 +18,7 @@
 - **Testes:** Teste de abertura no Windows e checklist em máquina limpa.
 
 ### M5-T02 · Ligar arquivos e banco locais
-- **Status:** `todo`
+- **Status:** `done` (2026-12-17, A-107; `pnpm --filter @pagepace/desktop smoke` importa, apaga a fonte, reabre e mede 5.000 notas; checklist `tests/manual/m5-t02-windows-library-checklist.md`)
 - **Requisitos:** A-031, A-053, A-056.
 - **Objetivo:** Abrir e guardar livros e anotações na pasta de dados do Windows.
 - **Entradas / dependências:** M5-T01 e M1-T02–T05; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§2, 4–6; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §1. Aplicar [DESIGN.md](../DESIGN.md).

@@ -1,22 +1,24 @@
-import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
+import { registerPlugin } from "@capacitor/core";
 import { button, icon, node, type Text } from "../ui";
 import { openAndroidLibrary } from "./android";
 import { mountCatalog } from "./catalog-view";
 import { fileTitle } from "./file-title";
-import { type CopiedPdf, registerCopiedPdf } from "./import";
+import { type CopiedPdf, type PdfImporter, registerCopiedPdf } from "./import";
 import { readQuickTitle, warmQuickTitle } from "./quick-title";
 import { createReadingFlow } from "./reading-flow";
+import type { LibraryStorage } from "./storage";
 import type { TitleResponse } from "./title-protocol";
 
-interface PdfImportPlugin {
-  addListener(event: "sourcesAvailable", listener: () => void): Promise<PluginListenerHandle>;
-  pick(): Promise<void>;
-  copyNext(): Promise<CopiedPdf | undefined>;
-  finish(options: { id: string; keep: boolean }): Promise<void>;
-  cancel(): Promise<void>;
+/** Where the PDFs are copied and the library is kept: Android by default, Windows in M5. */
+export interface LibraryPlatform {
+  importer: PdfImporter;
+  openLibrary(): Promise<LibraryStorage>;
 }
 
-const importer = registerPlugin<PdfImportPlugin>("PdfImport");
+export const androidPlatform: LibraryPlatform = {
+  importer: registerPlugin<PdfImporter>("PdfImport"),
+  openLibrary: openAndroidLibrary,
+};
 
 export type ImportText = "import.cancelled" | "import.failed" | "import.noSpace";
 
@@ -28,14 +30,19 @@ function copyIssue(error: unknown): ImportText | undefined {
   return undefined;
 }
 
-export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: () => boolean) {
+export async function mountPdfImport(
+  main: HTMLElement,
+  text: Text,
+  askTitle: () => boolean,
+  { importer, openLibrary }: LibraryPlatform = androidPlatform,
+) {
   const section = node("section", undefined, "pdf-import");
   const pick = icon(text("lib.add"), "+", undefined, "icon primary");
   const cancel = node("button", text("common.cancel"));
   cancel.hidden = true;
   const progress = node("p");
   progress.setAttribute("role", "status");
-  const library = await openAndroidLibrary();
+  const library = await openLibrary();
 
   // Copying and deleting the same hash share the same private PDF path.
   let fileOperation: Promise<unknown> = Promise.resolve();
@@ -123,7 +130,7 @@ export async function mountPdfImport(main: HTMLElement, text: Text, askTitle: ()
             try {
               const result = await registerCopiedPdf(
                 source,
-                openAndroidLibrary,
+                openLibrary,
                 (keep) => importer.finish({ id: source.id, keep }),
                 text("import.untitled"),
               );

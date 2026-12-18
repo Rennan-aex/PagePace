@@ -1,6 +1,7 @@
 import { ScannedPdfError } from "@pagepace/extractor/src/ingest/text-layer";
 import { extractStream } from "@pagepace/extractor/src/pipeline";
 import type { ExtractionRequest, ExtractionResponse } from "./extraction-protocol";
+import { warmPdfjs } from "./pdfjs-worker-adapter";
 
 function send(message: ExtractionResponse) {
   self.postMessage(message);
@@ -8,6 +9,7 @@ function send(message: ExtractionResponse) {
 
 async function extract({ url, sha256, fileName }: ExtractionRequest) {
   const started = performance.now();
+  await warmPdfjs();
   const assets = new URL(`${import.meta.env.BASE_URL}pdfjs/`, self.location.origin);
   let total = 0;
   let organizing = false;
