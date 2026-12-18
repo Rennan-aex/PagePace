@@ -9,12 +9,12 @@
 - Mesmos tokens (`tokens.css`), textos (`TEXTOS.md`) e regras de `DESIGN.md`. Texto novo entra em TEXTOS nos dois idiomas; cor nova entra nos tokens.
 - O protótipo HTML e as capturas ficam só no PC do PO (`docs/app/ux/prototipos/`, fora do git). No repositório ficam a especificação por tela e as decisões.
 - O protótipo do celular (`PagePace.html`) é a referência das telas que ele tem; tela sem quadro ganha um desenho em HTML no mesmo estilo, aprovado pelo PO antes do código.
-- A interface escolhe o layout pela largura da janela, não pela plataforma: janela estreita no PC mostra as telas do celular.
+- PC e celular são interfaces separadas (A-113): no Windows, sempre a do PC, adaptada a qualquer largura de janela, sem virar a tela do celular. O Android não muda.
 
 ## Tarefas
 
 ### M5D-T01 · Planejar as telas do PC
-- **Status:** `blocked` (plano em `ux/TELAS-pc.md`, A-112; aguarda o PO responder as perguntas 22 a 26 de OPEN-QUESTIONS)
+- **Status:** `done` (2026-12-18; plano em `ux/TELAS-pc.md`, A-112 e A-113)
 - **Objetivo:** Listar todas as telas e estados do PC e decidir a estrutura comum.
 - **Entradas / dependências:** M5-T04; `RODADAS-VISUAIS.md` (inventário de 92 quadros); `TELAS-*.md`; `DESIGN.md`.
 - **Passos sugeridos:** Inventariar telas e estados do celular e dizer o equivalente no PC · decidir larguras de quebra, navegação (barra lateral ou superior), painéis lado a lado, menus de clique direito, atalhos e foco do teclado · listar o que é exclusivo do PC (duas páginas no PDF, nota ao passar o ponteiro, arrastar PDF para a janela).
