@@ -18,8 +18,11 @@ export interface ReaderSettings {
   chunkGapSeconds: number;
 }
 
+/** The last way the book was read: it opens that way from the library (TELAS-biblioteca §5). */
+export type ReadingMode = "dynamic" | "standard";
+
 export interface BookReading {
-  mode: "dynamic";
+  mode: ReadingMode;
   settings: ReaderSettings;
   /** 0-based PDF pages left out of the session, ascending. */
   skippedPages: number[];
@@ -104,7 +107,7 @@ export function parseBookReading(raw: string | null, defaults: ReaderSettings): 
   ) as Record<string, unknown>;
   const pages = Array.isArray(record.skippedPages) ? record.skippedPages : [];
   return {
-    mode: "dynamic",
+    mode: record.mode === "standard" ? "standard" : "dynamic",
     settings: {
       speedWpm:
         typeof settings.speedWpm === "number" ? clampSpeed(settings.speedWpm) : defaults.speedWpm,
@@ -125,6 +128,41 @@ export function parseBookReading(raw: string | null, defaults: ReaderSettings): 
     },
     skippedPages: normalizePages(pages),
     wordId: typeof record.wordId === "string" ? record.wordId : null,
+  };
+}
+
+/** A book never read in the dynamic mode starts from the global defaults. */
+export function newBookReading(mode: ReadingMode, defaults: ReaderSettings): BookReading {
+  return { mode, settings: { ...defaults }, skippedPages: [], wordId: null };
+}
+
+/**
+ * How the library opens a book: its last mode; a book only read in the PDF before the
+ * mode was kept (no dynamic reading saved) opens in the PDF; null asks "Como você quer ler?".
+ */
+export function lastReadingMode(
+  reading: BookReading | null,
+  hasPdfPosition: boolean,
+): ReadingMode | null {
+  if (reading) return reading.mode;
+  return hasPdfPosition ? "standard" : null;
+}
+
+/** The per-book choices of the book menu (frames 70–72), on a saved or a new reading. */
+export function changeBookReading(
+  reading: BookReading | null,
+  defaults: ReaderSettings,
+  change: { mode?: ReadingMode; speedWpm?: number; passageKind?: PassageKind },
+): BookReading {
+  const base = reading ?? newBookReading(change.mode ?? "dynamic", defaults);
+  return {
+    ...base,
+    mode: change.mode ?? base.mode,
+    settings: {
+      ...base.settings,
+      ...(change.speedWpm === undefined ? {} : { speedWpm: clampSpeed(change.speedWpm) }),
+      ...(change.passageKind === undefined ? {} : { passageKind: change.passageKind }),
+    },
   };
 }
 

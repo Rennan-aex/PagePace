@@ -1,6 +1,7 @@
 // M2-T04: first opening of a book, "Como você quer ler?" (TELAS-biblioteca §5).
-// The standard reading card waits for the Kotlin PDF viewer (M3), so the dialog
-// shows the dynamic card and its preparation panel (LACUNAS 2026-12-11).
+// M5D-T03 (question 27, A-116): from the library the dialog first offers the two
+// cards (frame 8); Leitura dinâmica turns into its preparation panel (frame 9) with
+// "Escolher outro modo", and Leitura padrão opens the PDF.
 import { button, modal, node, type Text } from "../ui";
 import { type BookReading, FOCUS_LETTER_KEY, type ReaderSettings } from "./book-reading";
 import type { PassageKind, ReadingPlan } from "./passages";
@@ -20,6 +21,8 @@ export interface PreparationOptions {
   pageCount: number;
   defaults: ReaderSettings;
   start(reading: BookReading): void;
+  /** With it, the dialog starts on the two mode cards (frame 8). */
+  standard?: () => void;
 }
 
 export function passageOptions(text: Text) {
@@ -27,6 +30,28 @@ export function passageOptions(text: Text) {
     value,
     label: text(`chunk.${value}`),
   }));
+}
+
+function modeText(text: Text, mode: "dynamic" | "standard") {
+  const label = node("span", undefined, "open-card-text");
+  label.append(
+    node("span", text(`open.${mode}`), "open-card-title"),
+    node("span", text(`open.${mode}.desc`), "open-card-desc"),
+  );
+  return label;
+}
+
+/** Frame 8: a small page with two heading lines, text lines and one highlight. */
+function miniPage() {
+  const page = node("div", undefined, "open-preview open-mini-page");
+  page.setAttribute("aria-hidden", "true");
+  page.append(
+    node("i", undefined, "mini-heading"),
+    node("i", undefined, "mini-heading mini-short"),
+    node("i", undefined, "mini-lines"),
+    node("i", undefined, "mini-mark"),
+  );
+  return page;
 }
 
 export function openPreparation(text: Text, options: PreparationOptions) {
@@ -49,6 +74,9 @@ export function openPreparation(text: Text, options: PreparationOptions) {
     node("p", text("open.dynamic.desc"), "open-card-desc"),
   );
   card.append(preview, cardText);
+  // Frame 8: the two modes as buttons; the panel below stays hidden until one is chosen.
+  const chooser = node("div", undefined, "open-modes");
+  const panel = node("div", undefined, "open-panel");
 
   const speed = speedField(text, options.defaults.speedWpm);
   const passage = segmented<PassageKind>(
@@ -57,7 +85,7 @@ export function openPreparation(text: Text, options: PreparationOptions) {
     options.defaults.passageKind,
   );
   const skip = skipPagesRow(text, options.plan, options.pageCount, []);
-  body.append(
+  panel.append(
     card,
     settingsLabel(text("speed.label")),
     speed.wrapper,
@@ -66,6 +94,7 @@ export function openPreparation(text: Text, options: PreparationOptions) {
     passage.group,
     skip.row,
   );
+  body.append(chooser, panel);
 
   // Only on the first dynamic reading of all: whole word or focus letter.
   const askFocus = localStorage.getItem(FOCUS_LETTER_KEY) === null;
@@ -99,8 +128,10 @@ export function openPreparation(text: Text, options: PreparationOptions) {
       return choice;
     });
     group.append(...choices);
-    body.append(settingsLabel(text("focus.title")), group, settingsHint(text("focus.later")));
+    panel.append(settingsLabel(text("focus.title")), group, settingsHint(text("focus.later")));
   }
+  const chooserWord = previewWord(false);
+  words.push(chooserWord);
   stops.push(
     previewTicker(text, (value) => {
       for (const word of words) word.show(value);
@@ -122,7 +153,33 @@ export function openPreparation(text: Text, options: PreparationOptions) {
     },
     "primary open-start",
   );
-  body.append(start);
+  panel.append(start);
+
+  const { standard } = options;
+  if (standard) {
+    const showPanel = (shown: boolean) => {
+      chooser.hidden = shown;
+      panel.hidden = !shown;
+      heading.focus({ preventScroll: true });
+      dialog.scrollTop = 0;
+    };
+    const dynamicChoice = button("", () => showPanel(true), "open-card open-mode");
+    const dynamicPreview = node("div", undefined, "open-preview");
+    dynamicPreview.append(chooserWord.element);
+    dynamicChoice.append(dynamicPreview, modeText(text, "dynamic"));
+    const standardChoice = button(
+      "",
+      () => {
+        dialog.close();
+        standard();
+      },
+      "open-card open-mode open-mode-standard",
+    );
+    standardChoice.append(miniPage(), modeText(text, "standard"));
+    chooser.append(dynamicChoice, standardChoice);
+    panel.append(button(text("open.other"), () => showPanel(false), "open-other"));
+    panel.hidden = true;
+  } else chooser.hidden = true;
   dialog.addEventListener(
     "close",
     () => {

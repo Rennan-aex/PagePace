@@ -13,6 +13,7 @@ import {
   vectorIcon,
 } from "../ui";
 import { libraryDocumentIcon, libraryTopography } from "./artwork";
+import { bookReadingLines } from "./book-reading-menu";
 import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
 import { desktopFileSize, isDesktop } from "./desktop";
@@ -233,7 +234,7 @@ export function mountCatalog(
     const more = icon(
       text("card.more"),
       "⋮",
-      () => bookMenu(record.id, more),
+      () => void bookMenu(record.id, more),
       "icon book-card-menu",
     );
     card.append(cover, view.cardBody, more);
@@ -358,10 +359,16 @@ export function mountCatalog(
     render();
   }
 
-  function bookMenu(id: string, anchor: HTMLElement) {
+  let menuOpening = false;
+  async function bookMenu(id: string, anchor: HTMLElement) {
     const book = books.find((entry) => entry.id === id);
-    if (!book) return;
+    if (!book || menuOpening) return;
     const later = (action: () => void) => window.setTimeout(action, 0);
+    // Frame 7: mode, speed and passage of the book first, with their values (A-116).
+    menuOpening = true;
+    const summary = await flow.readingSummary(book).catch(() => null);
+    menuOpening = false;
+    const reading = summary ? bookReadingLines(text, flow, book, summary, later) : [];
     // M4-T03: a scanned book being processed stops or continues here (TELAS-leitor-pdf §4).
     const ocr = cards.get(id)?.view.ocrAction();
     const menu = popover(
@@ -369,6 +376,7 @@ export function mountCatalog(
       text("card.more"),
       [
         ...(ocr ? [button(ocr.label, () => later(ocr.run)), popoverDivider()] : []),
+        ...(reading.length > 0 ? [...reading, popoverDivider()] : []),
         button(text("menu.highlights"), () => later(() => void flow.showHighlights(book))),
         // Corrections need the extracted text (M3-T05, A-032).
         ...(book.pageCount > 0
@@ -792,7 +800,6 @@ export function mountCatalog(
       clearFilters();
       const entry = cards.get(id);
       if (!entry) return;
-      entry.view.details.open = true;
       entry.card.scrollIntoView({ block: "nearest" });
     },
   };

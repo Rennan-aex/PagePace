@@ -554,3 +554,9 @@ Ver `OPEN-QUESTIONS.md`.
 **Contexto** O PO aprovou os 47 quadros da M5D-T02 com um adendo: a tela dividida do Dinâmico (palavra em cima, página embaixo) já faz o papel da pausa com contexto, e ele quer também a forma do celular.
 **Decisão** No PC, "Pausa" nos Ajustes de leitura tem três opções: Simples (só a linha da palavra), Contexto abaixo (tela dividida, padrão) e Com contexto (a página em volta da palavra, centrada, como no celular). O interruptor "Contexto abaixo" sai e vira essa opção. Quadros PC 35 a 37.
 **Consequências** M5D-T07 implementa as três formas; texto novo `pc.pauseHint`. O celular não muda. Escolhas menores do protótipo seguem na LACUNAS (M5D-T02).
+
+### A-116 · O livro abre no último modo; Modo, Velocidade e Trecho no ⋮ (M5D-T03) · aceita (PO) · 2026-12-18
+
+**Contexto** Pergunta 27, opção A: a entrada provisória do card (Leitura padrão, Leitura dinâmica e sumário) dá lugar ao fluxo da spec (TELAS-biblioteca §§5–6, quadros 7, 8 e 70–72).
+**Decisão** O toque no card abre o livro no último modo, guardado no `mode` da leitura do livro (`"dynamic"` ou `"standard"`), sem mudar o progresso. Sem leitura guardada, um livro com posição no PDF abre no PDF; senão, "Como você quer ler?" mostra os dois cartões (Dinâmica leva ao painel, com "Escolher outro modo"). Sem texto extraído, o toque abre o PDF. O ⋮ ganha Modo de leitura, Velocidade e Tamanho do trecho do livro, com o valor atual.
+**Consequências** O sumário sai do card (fica no ⋮ do PDF). Textos novos `menu.mode.dynamic` e `menu.mode.standard`. Escolhas menores na LACUNAS (M5D-T03).

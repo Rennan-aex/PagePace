@@ -143,8 +143,8 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [x] **Fim do trecho · 19.** Legenda e ▶ com o ícone de pular, sem mudança além das do quadro 16.
 - [x] **Ajustes · 20, Leitor dinâmico §3.** Mesmos rótulos, campo e segmentados do quadro 9; Pronto em 600.
 - [x] **Fim do livro · 79, Leitor dinâmico §1.5.** Texto em `--ink2` 14 px, botões de 52 dp em 600 logo abaixo.
-- [ ] **Escolher o modo · 8 e Modo, Velocidade e Trecho do livro · 70–72.** Não existem no app: o card ainda abre a entrada provisória com Leitura padrão, Leitura dinâmica e o sumário (LACUNAS 2026-12-11 e 2026-12-12). Pergunta 27 ao PO.
-- [ ] **Redmi.** Repetir a comparação no Redmi, nos quatro temas e nos dois idiomas, quando ele estiver ligado ao PC.
+- [x] **Escolher o modo · 8 e Modo, Velocidade e Trecho do livro · 70–72.** Feito no PR próprio da pergunta 27 (A-116): o card abre no último modo ou nos dois cartões; o ⋮ tem as três linhas com valor.
+- [x] **Redmi.** Conferido no Redmi (fonte em 90%) com instalação separada: quadros 7, 8, 16, 20 e 70–72 nos quatro temas e em inglês. Evidência em `.pagepace-cache/m5dt03/`: `cmp08.png`, `cmp07-70.png`, `cmp71-72.png`, `cmp-redmi-16-20.png`, `rthemes-escolha.png`, `rthemes-menu.png`.
 
 ## Limites das referências
 

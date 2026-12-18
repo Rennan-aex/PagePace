@@ -56,13 +56,9 @@ export function mountBooks(
     let stopWatching: (() => void) | null = null;
     // REV-X03: Excluir while the book is processed aborts the work instead of waiting for it.
     const removal = new AbortController();
-    const details = document.createElement("details");
-    const summary = document.createElement("summary");
     const status = node("p", undefined, "book-progress-label");
     const progress = node("progress", undefined, "book-progress");
-    const content = document.createElement("div");
     const retry = document.createElement("button");
-    summary.textContent = record.title;
     status.setAttribute("role", "status");
     progress.setAttribute("aria-label", text("import.extracting"));
     progress.hidden = true;
@@ -71,84 +67,50 @@ export function mountBooks(
     const resume = button(text("ocr.resume"), () => resumeOcr());
     resume.hidden = true;
     const cardBody = node("div", undefined, "book-body");
-    // The original PDF opens even before or without extracted text (M3-T01, LACUNAS 2026-12-12).
-    const standard = button(
-      text("open.standard"),
-      () => {
-        standard.disabled = true;
-        void flow
-          .openStandard(record)
-          .catch((error: unknown) => {
-            // The extracted text is still fine: a failed opening is not an import error. The
-            // reason goes to the log and, for testers' reports, after the notice (REV-X04).
-            console.error("Could not open the standard reading", error);
-            const reason = error instanceof Error ? error.message : String(error);
-            toast(
-              reason ? `${text("card.standardFailed")} (${reason})` : text("card.standardFailed"),
-            );
-          })
-          .finally(() => {
-            standard.disabled = false;
-          });
-      },
-      "book-standard",
-    );
-    content.append(standard);
-    details.append(summary, content);
-    cardBody.append(details, retry, resume);
-
-    function showChapters(book: Book) {
-      const { toc } = book;
-      // The library has no reading entry on the card yet: the expanded entry keeps
-      // the provisional "Leitura dinâmica" button (LACUNAS 2026-12-11).
-      content.append(
-        button(text("open.dynamic"), () => void flow.readDynamic(record), "primary book-dynamic"),
-      );
-      const heading = document.createElement("h2");
-      heading.textContent = text("pdf.menu.toc");
-      content.append(heading);
-      if (toc.length === 0) {
-        const empty = document.createElement("p");
-        empty.textContent = text("import.noChapters");
-        content.append(empty);
-      } else {
-        const chapters = document.createElement("ul");
-        for (const { title } of toc) {
-          const chapter = document.createElement("li");
-          chapter.textContent = title;
-          chapters.append(chapter);
-        }
-        content.append(chapters);
-      }
-      loaded = true;
+    // M5D-T03 (A-116): a tap opens the book in its last mode or asks "Como você quer ler?"
+    // the first time (frame 8). The original PDF opens even before or without the text.
+    const entry = node("div", undefined, "book-entry");
+    entry.setAttribute("role", "button");
+    entry.tabIndex = 0;
+    let opening = false;
+    function openBook() {
+      if (opening) return;
+      if (record.pageCount === 0 && !busy && !failed) work = load();
+      opening = true;
+      void flow
+        .openBook(record)
+        .catch((error: unknown) => {
+          // The reason goes to the log and, for testers' reports, after the notice (REV-X04).
+          console.error("Could not open the book", error);
+          const reason = error instanceof Error ? error.message : String(error);
+          toast(
+            reason ? `${text("card.standardFailed")} (${reason})` : text("card.standardFailed"),
+          );
+        })
+        .finally(() => {
+          opening = false;
+        });
     }
+    entry.addEventListener("click", openBook);
+    entry.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      openBook();
+    });
+    cardBody.append(entry, retry, resume);
 
     async function load() {
       if (busy || loaded) return;
-      if (record.pageCount === 0) {
-        busy = true;
-        const job = queue.then(processPdf);
-        queue = job.catch(() => undefined);
-        status.textContent = text("import.pending");
-        retry.hidden = true;
-        await job;
+      if (record.pageCount > 0) {
+        loaded = true;
         return;
       }
       busy = true;
+      const job = queue.then(processPdf);
+      queue = job.catch(() => undefined);
+      status.textContent = text("import.pending");
       retry.hidden = true;
-      try {
-        const cached = await library.read(record.id);
-        if (!cached?.book) {
-          showFailure("reopen");
-          return;
-        }
-        status.textContent = "";
-        showChapters(cached.book);
-      } catch {
-        showFailure("reopen");
-      } finally {
-        busy = false;
-      }
+      await job;
     }
 
     function showFailure(reason: BookFailure) {
@@ -330,7 +292,7 @@ export function mountBooks(
           });
         }
         status.textContent = "";
-        showChapters(book);
+        loaded = true;
       } catch (error) {
         // The book is leaving the library: nothing to show on a card that goes away.
         if (removal.signal.aborted) return;
@@ -356,9 +318,6 @@ export function mountBooks(
       }
     }
 
-    details.addEventListener("toggle", () => {
-      if (details.open && !failed && !busy) work = load();
-    });
     retry.addEventListener("click", () => {
       if (!busy) work = load();
     });
@@ -384,10 +343,9 @@ export function mountBooks(
     const reading = node("span", undefined, "book-progress-label");
     const readingProgress = node("progress", undefined, "book-progress");
     readingProgress.max = 100;
-    summary.replaceChildren(title, metadata, reading, readingProgress, status, progress);
+    entry.replaceChildren(title, metadata, reading, readingProgress, status, progress);
     return {
       cardBody,
-      details,
       settled: () => work ?? Promise.resolve(),
       /**
        * REV-X03: Excluir. Stops the extraction or the OCR of this book at once (the library
