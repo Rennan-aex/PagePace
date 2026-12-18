@@ -504,3 +504,9 @@ Ver `OPEN-QUESTIONS.md`.
 **WebView2** Um worker criado dentro de outro worker nunca carrega no Tauri, e o PDF.js esperava o seu para sempre. No Windows, os workers de extração e de título recebem o nome `pagepace-inline-pdfjs` e rodam o PDF.js na própria linha do worker (`globalThis.pdfjsWorker`); o Android não muda.
 **Medições** (este PC, `pnpm --filter @pagepace/desktop smoke`) Importar, extrair, apagar o original e reabrir: livro, título dos metadados, `Book` e PDF voltam. Com 5.000 notas: busca 11 a 12 ms, filtro por livro 9 a 11 ms, carregar a aba 74 a 103 ms (IPC e validação). Instalador 4,4 MB (era 3,8).
 **Limitações** Leitores (PDF original e Dinâmico) só na M5-T03; OCR no Windows tem validação própria (PDF escaneado mostra "sem texto"). O SQL vem da página: aceitável porque ela só carrega código do próprio programa (CSP sem endereços de fora).
+
+### A-108 · Fase M5D: telas próprias do PC · aceita · 2026-12-18
+
+**Contexto** O plano só adaptava as telas do celular à janela do Windows; nenhum quadro do protótipo foi feito para computador. O PO pediu telas próprias para o PC, com planejamento, protótipos e implementação, depois do M5.
+**Decisão** Nova fase M5D entre M5 e M6 (o nome mantém a ordem sem renumerar o M6): planejar (T01), prototipar e aprovar com o PO (T02), implementar biblioteca, leitores e notas (T03–T06) e conferir numa rodada visual própria (T07). O layout depende da largura da janela, não da plataforma; tokens, TEXTOS e DESIGN valem igual. A rodada "Biblioteca e leitores no Windows" após a M5-T03 passa a conferir só uso e ajuste das telas do celular na janela.
+**Consequências** M5-T03 e M5-T04 seguem como estão. Protótipo e capturas ficam fora do git, como o do celular.
