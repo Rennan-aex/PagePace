@@ -311,7 +311,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             }
             bar.layoutParams = (bar.layoutParams as FrameLayout.LayoutParams).apply { topMargin = system.top }
             topInset = system.top
-            bar.setPadding(system.left + dp(16), 0, system.right + dp(16), 0)
+            bar.setPadding(system.left + dp(8), 0, system.right + dp(8), 0)
             pages.layoutParams = (pages.layoutParams as FrameLayout.LayoutParams).apply {
                 leftMargin = system.left
                 rightMargin = system.right
@@ -614,9 +614,10 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         orientation = LinearLayout.VERTICAL
         visibility = View.INVISIBLE
         isClickable = true
+        // Frame 24: the picker grows out of the selection bar, on the same --bg.
         background = android.graphics.drawable.LayerDrawable(arrayOf(
             android.graphics.drawable.ColorDrawable(palette.line),
-            android.graphics.drawable.InsetDrawable(android.graphics.drawable.ColorDrawable(palette.card), 0, dp(1), 0, 0),
+            android.graphics.drawable.InsetDrawable(android.graphics.drawable.ColorDrawable(palette.bg), 0, dp(1), 0, 0),
         ))
         pickerControls = MarkingControls(context, marking, markingLabels, choice, dp(40)) {
             pages.preview = choice.style to choice.color
@@ -849,7 +850,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         if (menu != null) return
         val items = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(dp(7), dp(7), dp(7), dp(7))
         }
         val entries = buildList {
             if (dynamicAvailable) add(MENU_DYNAMIC to extra.menuDynamic)
@@ -860,27 +861,35 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 text = label
                 gravity = Gravity.CENTER_VERTICAL
                 setTextColor(palette.ink)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                setPadding(dp(18), 0, dp(18), 0)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                typeface = weight(500)
+                setPadding(dp(12), 0, dp(12), 0)
                 setSingleLine()
                 ellipsize = TextUtils.TruncateAt.END
                 isClickable = true
                 isFocusable = true
                 background = touchFeedback()
                 setOnClickListener { menuAction(action) }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         }
+        // Frame 66: a popover over a scrim, without blur or shadow (DESIGN §4), with the
+        // 1 dp border of the app's popovers, a little over the bottom of the bar.
+        val scrim = View(this).apply { setBackgroundColor(marking.scrim) }
+        root.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val popup = PopupWindow(items, dp(262), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
             setBackgroundDrawable(GradientDrawable().apply {
                 cornerRadius = 16 * density
                 setColor(palette.card)
-                setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+                setStroke(dp(1).coerceAtLeast(1), palette.ink)
             })
-            elevation = 8 * density
-            setOnDismissListener { menu = null }
+            elevation = 0f
+            setOnDismissListener {
+                menu = null
+                root.removeView(scrim)
+            }
         }
         menu = popup
-        popup.showAsDropDown(moreButton, 0, dp(4), Gravity.END)
+        popup.showAtLocation(root, Gravity.TOP or Gravity.END, dp(8), topInset + dp(BAR_HEIGHT - 4))
     }
 
     /**
@@ -1186,16 +1195,16 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         visibility = View.INVISIBLE
-        // --card with a --line divider on top, like the sheets of the web app.
+        // Frame 23: --bg with a --line divider on top.
         background = android.graphics.drawable.LayerDrawable(arrayOf(
             android.graphics.drawable.ColorDrawable(palette.line),
-            android.graphics.drawable.InsetDrawable(android.graphics.drawable.ColorDrawable(palette.card), 0, dp(1), 0, 0),
+            android.graphics.drawable.InsetDrawable(android.graphics.drawable.ColorDrawable(palette.bg), 0, dp(1), 0, 0),
         ))
         isClickable = true
         for ((action, label, icon) in listOf(
-            Triple(ACTION_HIGHLIGHT, labels.highlight, StrokeIcon.HIGHLIGHT),
-            Triple(ACTION_NOTE, labels.note, StrokeIcon.NOTE),
-            Triple(ACTION_DYNAMIC, labels.dynamic, StrokeIcon.DYNAMIC),
+            Triple(ACTION_HIGHLIGHT, labels.highlight, PathIcon.HIGHLIGHT),
+            Triple(ACTION_NOTE, labels.note, PathIcon.NOTE),
+            Triple(ACTION_DYNAMIC, labels.dynamic, PathIcon.DYNAMIC),
         )) {
             val run: () -> Unit = when (action) {
                 ACTION_HIGHLIGHT -> { -> showPicker(true) }
@@ -1207,33 +1216,29 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         }
     }
 
-    private fun selectionButton(label: String, glyph: List<FloatArray>, action: () -> Unit) = LinearLayout(this).apply {
+    private fun selectionButton(label: String, glyph: String, action: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         contentDescription = label
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }
+        // Frame 23: the bare line icon over its label, with no circle.
         addView(View(context).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            background = android.graphics.drawable.LayerDrawable(arrayOf(
-                GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
-                },
-                StrokeIcon(glyph, palette.ink, density),
-            ))
-        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            background = PathIcon(glyph, palette.ink, density)
+        }, LinearLayout.LayoutParams(dp(24), dp(24)))
         addView(TextView(context).apply {
             text = label
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             gravity = Gravity.CENTER
             setTextColor(palette.ink)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = weight(500)
             setSingleLine()
             ellipsize = TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(4)
+            topMargin = dp(8)
         })
     }
 
@@ -1255,10 +1260,13 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             gravity = Gravity.CENTER
             setTextColor(palette.ink)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setPadding(dp(8), 0, dp(8), 0)
+            typeface = weight(600)
+            setPadding(dp(4), 0, dp(4), 0)
             isEnabled = false
+            // Frame 21: a short field on --card (LACUNAS M5D-T03, PDF).
             background = GradientDrawable().apply {
                 cornerRadius = 12 * density
+                setColor(palette.card)
                 setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
             }
             setOnEditorActionListener { _, action, event ->
@@ -1274,10 +1282,11 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         }
         pageTotal = TextView(this).apply {
             setTextColor(palette.ink2)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = weight(500)
             setSingleLine()
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(8), 0, 0, 0)
+            setPadding(dp(6), 0, 0, 0)
         }
         moreButton = ImageButton(this).apply {
             contentDescription = extra.more
@@ -1293,8 +1302,15 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(palette.bg)
             addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
-            addView(pageField, LinearLayout.LayoutParams(dp(72), dp(48)).apply { marginStart = dp(12) })
-            addView(pageTotal, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            // Frame 21: the page field and the total sit together in the middle of the bar.
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                addView(pageField, LinearLayout.LayoutParams(dp(56), dp(40)))
+                addView(pageTotal, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(moreButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
     }
@@ -1344,6 +1360,44 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
 
     private fun dp(value: Int) = (value * density).toInt()
 
+    /** The prototype's Inter weights, as near as the system font goes (LACUNAS 2026-12-12). */
+    private fun weight(value: Int): Typeface =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) Typeface.create(Typeface.DEFAULT, value, false)
+        else Typeface.create("sans-serif-medium", Typeface.NORMAL)
+
+    /** A 24 dp line icon drawn from the prototype's SVG path (frame 23). */
+    private class PathIcon(data: String, color: Int, private val density: Float) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val path = androidx.core.graphics.PathParser.createPathFromPathData(data)
+
+        companion object {
+            val HIGHLIGHT = "M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"
+            val NOTE = "M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"
+            val DYNAMIC = "M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+        }
+
+        override fun draw(canvas: Canvas) {
+            canvas.save()
+            canvas.translate(bounds.exactCenterX() - 12 * density, bounds.exactCenterY() - 12 * density)
+            canvas.scale(density, density)
+            canvas.drawPath(path, paint)
+            canvas.restore()
+        }
+
+        override fun getIntrinsicWidth() = (24 * density).toInt()
+        override fun getIntrinsicHeight() = (24 * density).toInt()
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(filter: ColorFilter?) { paint.colorFilter = filter }
+        @Deprecated("Required by Drawable")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
     /** The arrow of the web app's back buttons: M19 12H5M11 6l-6 6 6 6 in a 24 dp box. */
     private class BackArrow(color: Int, density: Float) : StrokeIcon(
         listOf(floatArrayOf(19f, 12f, 5f, 12f), floatArrayOf(11f, 6f, 5f, 12f, 11f, 18f)), color, density,
@@ -1368,19 +1422,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             }
         }
 
-        // Selection bar icons (LACUNAS 2026-12-12): marker, note page and play.
         companion object {
-            val HIGHLIGHT = listOf(
-                floatArrayOf(15f, 4f, 20f, 9f, 11f, 18f, 6f, 18f, 6f, 13f, 15f, 4f),
-                floatArrayOf(4f, 21f, 20f, 21f),
-            )
-            val NOTE = listOf(
-                floatArrayOf(5f, 3f, 19f, 3f, 19f, 21f, 5f, 21f, 5f, 3f),
-                floatArrayOf(8f, 8f, 16f, 8f),
-                floatArrayOf(8f, 12f, 16f, 12f),
-                floatArrayOf(8f, 16f, 13f, 16f),
-            )
-            val DYNAMIC = listOf(floatArrayOf(8f, 5f, 19f, 12f, 8f, 19f, 8f, 5f))
             // The prototype's close: M6 6l12 12M18 6L6 18.
             val CLOSE = listOf(floatArrayOf(6f, 6f, 18f, 18f), floatArrayOf(18f, 6f, 6f, 18f))
             // A bin: lid, handle and body.
