@@ -84,21 +84,28 @@ async function waitFor(check, ms = 90_000) {
   return true;
 }
 
-function stopTestProgram() {
-  try {
-    execFileSync("taskkill", ["/IM", `${NAME}.exe`, "/F"], { stdio: "ignore" });
-  } catch {
-    // Not running.
-  }
+/** Closes a test program the installer may have opened (only that file, never PagePace). */
+function stopTestProgram(exe) {
+  const script = `Get-Process | Where-Object { $_.Path -eq $args[0] } | Stop-Process -Force`;
+  execFileSync(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-Command", `& {${script}} '${exe}'`],
+    {
+      stdio: "ignore",
+    },
+  );
 }
 
 async function install(setup, version) {
   console.log(`--- installing ${version}`);
   execFileSync(setup, ["/S"]);
   await waitFor(() => registry("DisplayVersion") === version);
-  stopTestProgram();
   const folder = registry("InstallLocation")?.replace(/^"|"$/g, "");
-  return folder ? join(folder, `${NAME}.exe`) : null;
+  const binary = registry("MainBinaryName");
+  if (!folder || !binary) return null;
+  const exe = join(folder, binary);
+  stopTestProgram(exe);
+  return exe;
 }
 
 function run(exe, name, ...args) {

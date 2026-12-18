@@ -38,7 +38,7 @@
 - **Testes:** Testes de atalhos e adaptadores. Conferir os leitores com teclado e mouse.
 
 ### M5-T04 · Instalação, atualização e recuperação
-- **Status:** `todo`
+- **Status:** `done` (2026-12-18, A-111; `smoke` faz cópia e restauração e confere a rede; `update-check` instala, atualiza por cima e desinstala com identidade de teste; checklist `tests/manual/m5-t04-windows-install-checklist.md`)
 - **Requisitos:** A-053, A-056.
 - **Objetivo:** Verificar distribuição e continuidade dos dados locais.
 - **Entradas / dependências:** M5-T03; [TELAS-biblioteca.md](../ux/TELAS-biblioteca.md) §§2, 5; [TELAS-notas-config.md](../ux/TELAS-notas-config.md) §§1, 4. Aplicar [DESIGN.md](../DESIGN.md).
