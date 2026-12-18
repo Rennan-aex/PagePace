@@ -72,7 +72,10 @@ Duas colunas: índice à esquerda (Leitura, Biblioteca, Aparência, Aplicativo, 
 ## 11. Exclusivo do PC
 Arrastar PDF para a janela (fora dos leitores: camada `--scrim` com "Solte para adicionar"; não PDF = aviso), duas páginas, nota por ponteiro (A-110), contexto abaixo (A-110), tela cheia, painéis, dicas com atalho, zoom por Ctrl+roda.
 
-## 12. Depois
+## 12. Protótipo (M5D-T02)
+Local, fora do git: `prototipos/PagePace-pc.html` (quadros PC 1 a PC 47, quatro temas, dois idiomas, 640 a 1920 px). Esperando a aprovação do PO; aprovado, cada seção acima recebe o desenho final.
+
+## 13. Depois
 Desenho, medidas finas e textos novos (dicas, "Solte para adicionar", "clique" no lugar de "toque"): M5D-T02. Código: M5D-T05 a T08. Seleção de vários livros, janelas e abas: BACKLOG.
 
 ## Aceite (M5D-T01)

@@ -332,6 +332,29 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `about.madeBy` | Feito por Rennan-aex | Made by Rennan-aex |
 | `licenses.title` | Licenças | Licenses |
 | `licenses.sub` | Código aberto usado no PagePace | Open-source code used in PagePace |
+| **PC (Windows)** | | |
+| `pc.read` | Ler | Read |
+| `pc.drop` | Solte para adicionar | Drop to add |
+| `pc.dropHint` | Arraste PDFs para cá | Drag PDFs here |
+| `pc.notPdf` | Só arquivos PDF podem ser adicionados | Only PDF files can be added |
+| `pc.tip` | {name} · {key} | {name} · {key} |
+| `pc.onePage` | Uma página | Single page |
+| `pc.twoPages` | Duas páginas | Two pages |
+| `pc.zoomIn` | Aumentar | Zoom in |
+| `pc.zoomOut` | Diminuir | Zoom out |
+| `pc.panel` | Painel | Panel |
+| `pc.goPage` | Ir para a página | Go to page |
+| `pc.full` | Tela cheia | Full screen |
+| `pc.copy` | Copiar | Copy |
+| `pc.cut` | Recortar | Cut |
+| `pc.paste` | Colar | Paste |
+| `pc.all` | Selecionar tudo | Select all |
+| `pc.viewNote` | Ver nota | View note |
+| `pc.books` | Livros | Books |
+| `pc.endChunk` | Fim do trecho · Espaço segue | End of chunk · Space continues |
+| `pc.notesHint` | Selecione um trecho no PDF e clique em Nota. | Select a passage in the PDF and click Note. |
+| `pc.cancelNote` | Cancelar remove o livro da biblioteca. O arquivo continua no computador. | Cancel removes the book from the library. The file stays on the computer. |
+| `pc.suggest` | Sugestões. Clique para usar. | Suggestions. Click to use. |
 
 ## Diagnóstico de integração Android (S-A8)
 

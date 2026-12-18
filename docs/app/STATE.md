@@ -1,9 +1,10 @@
 # STATE: app
 
 - **Fase atual:** M5D (telas do PC e fidelidade do celular). M5D-T01 concluída (plano em `ux/TELAS-pc.md`, A-112 e A-113). Antes: M5 (A-106, A-107, A-110, A-111).
-- **Próxima tarefa:** M5D-T02 (protótipos das telas do PC, `phases/M5D-telas-pc.md`). Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
+- **Tarefa atual:** M5D-T02 (protótipos das telas do PC, `phases/M5D-telas-pc.md`), protótipo pronto e esperando a aprovação do PO. Depois: M5D-T03. Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **M5D-T02 (2026-12-18, em andamento):** protótipo local `ux/prototipos/PagePace-pc.html` (fora do git, como o do celular): 47 quadros, seletor de tema, idioma, janela (640 × 480, 1024 × 700, 1280 × 800, 1920 × 1080) e Reduzir efeitos; `?only=<id>&theme=&lang=&size=` abre um quadro só, para capturas. Textos novos `pc.*` em TEXTOS; escolhas na LACUNAS (M5D-T02). Falta: o PO aprovar ou pedir ajustes; depois escrever o desenho aprovado em cada seção de `TELAS-pc.md` e fechar.
 - **M5D-T01 (2026-12-18):** `ux/TELAS-pc.md` tem o plano com as respostas do PO (A-113): interface do PC sempre no Windows, com regras visuais próprias em `DESIGN-pc.md` (A-114: cantos até 8 px, sem sombras, controles de 32 px), adaptada às faixas estreita (640 a 899), média e larga (≥ 1280), sem virar a do celular; barra lateral; uma página no PDF com "Duas páginas" no ⋮; painel do leitor e Notas lado a lado; grade de capas com informações que deslizam de trás da capa (§3.1). Menores: A-112. A M5D-T02 desenha cada tela também na faixa estreita.
 - **M5-T04 (2026-12-18):** `src-tauri/src/backup.rs` faz a cópia (pasta escolhida, `VACUUM INTO`, `pdfs/`, `books/`, `settings.json` e `pagepace-backup.json` por último) e a restauração (confere, prepara em `.restore-incoming`, fecha o banco, troca; a de antes fica em `before-restore`). Página: `library/desktop-backup.ts` (linhas em Configurações › Aplicativo, só no Windows) e `backup-settings.ts` (partes puras, testadas). WebView2 com `--disable-background-networking --disable-component-update` (`prepare-shell.mjs`). `smoke` faz cópia, mudança, restauração e reabertura e lista as conexões TCP (nenhuma); `update-check` usa a identidade `PagePaceUpdateCheck` (nunca a biblioteca do PO): 15/15. Depois dele, `build` de novo antes do `smoke`.
 - **M5-T03 (2026-12-18):** o plugin `PdfViewer` tem implementação web (`library/pdf-viewer-desktop.ts`, carregada só fora do Android, uma instância só): canvas do PDF.js perto da tela, camada de texto do PDF.js para a seleção, barra Destacar/Nota/Dinâmico, marcas, bolinha e balão da nota ao passar o ponteiro; manda os eventos do Kotlin, então `reading-flow.ts` não mudou. Partes puras em `desktop-viewer-geometry.ts` (cuidado: `DOMRect` não se espalha com `...`). Esc vira `pagepace-back` (`escapeAsBack`). Dinâmico: atalhos e "contexto abaixo" (`reading/desktop-reading.ts`, só no Windows). `smoke` ganhou a 3ª rodada `--probe-reader` (31 checagens; `localStorage pagepace.probeHoldMs` segura cada passo para capturas por CDP com `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`).
@@ -15,6 +16,7 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
+- Aprovar os protótipos do PC (M5D-T02): abrir `docs/app/ux/prototipos/PagePace-pc.html` no navegador (clique duplo no arquivo), trocar tema, idioma e janela no topo e responder "aprovado" ou o número do quadro (PC 1 a PC 47) e o ajuste.
 - Conferir a M2-T04 no Redmi e o checklist manual do M2 (passo a passo na mensagem final da sessão).
 - Conferir a seleção da M3-T02 no Redmi (`tests/manual/m3-t02-selection-checklist.md`).
 - Conferir destaques e notas da M3-T03 no Redmi (`tests/manual/m3-t03-annotations-checklist.md`).
@@ -32,6 +34,7 @@
 
 ## Log
 
+- **2026-12-18 · M5D-T02 Protótipos das telas do PC (em andamento).** Protótipo local com 47 quadros nos quatro temas, dois idiomas e quatro tamanhos de janela; capturas entregues ao PO para aprovar. Próximo: ajustes pedidos e `TELAS-pc.md` com o desenho aprovado.
+
 - **2026-12-18 · M5D-T01 Planejar as telas do PC.** Plano em `ux/TELAS-pc.md` (larguras, navegação, inventário, teclado, clique direito, exclusivos do PC); o PO respondeu as perguntas 22 a 26 (A-113); menores na A-112.
 
-- **2026-12-18 · M5-T04 Instalar, atualizar e restaurar.** Cópia de segurança e restauração em Configurações no Windows; instalação limpa, atualização por cima e desinstalação conferidas por script com identidade de teste; nenhuma conexão de rede. A-111.
