@@ -12,6 +12,8 @@ const NOTE_TEXT = "Nota do teste";
 const text = (key: string) => key;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Set in the probe's own profile to look at each step (screenshots): milliseconds. */
+const hold = () => sleep(Number(localStorage.getItem("pagepace.probeHoldMs") ?? 0));
 const frames = async (count = 2) => {
   for (let index = 0; index < count; index += 1)
     await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
@@ -125,6 +127,7 @@ async function standardReader(library: LibraryStorage, record: CatalogBook) {
   const selectionBar = actions.length === 3;
   actions[0]?.click();
   const picker = document.querySelector(".pdfv-bar.pdfv-picker") !== null;
+  await hold();
   document.querySelector<HTMLButtonElement>(".pdfv-bar .primary")?.click();
   await sleep(400);
   await until(".pdfv-bar[hidden]");
@@ -153,6 +156,7 @@ async function standardReader(library: LibraryStorage, record: CatalogBook) {
     );
     const balloon = document.querySelector<HTMLElement>(".pdfv-balloon");
     hoverNote = balloon?.hidden === false && (balloon.textContent ?? "").includes(NOTE_TEXT);
+    await hold();
   }
 
   // Shortcuts: PageDown scrolls, Ctrl and + zooms, Esc leaves (balloon first).
@@ -181,6 +185,7 @@ async function standardReader(library: LibraryStorage, record: CatalogBook) {
     void openOriginal(record, text, library, { focusId: note.id });
     const reopened = await Promise.race([again, sleep(20_000).then(() => undefined)]);
     goToNote = reopened !== undefined && document.querySelector(".pdfv-flash") !== null;
+    await hold();
     reopened?.close();
   }
   return {
@@ -221,6 +226,7 @@ async function dynamicReader(library: LibraryStorage, record: CatalogBook) {
   const panel = document.querySelector<HTMLElement>(".dyn-below-panel");
   const belowShown =
     (panel?.offsetHeight ?? 0) > 0 && (panel?.querySelectorAll("[data-word]").length ?? 0) > 0;
+  await hold();
   key("ArrowRight");
   const oneWord = reader.playback.snapshot.position === 1;
   key("ArrowRight", { shiftKey: true });

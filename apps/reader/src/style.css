@@ -3128,13 +3128,13 @@ body:has(> .pdfv) .toast {
 }
 
 .dyn-reader.dyn-below .dyn-below-panel {
+  /* Paused, the controls keep their own band below the page; reading, they slide away. */
   position: absolute;
-  inset: 50% 0 0;
+  inset: 50% 0 var(--dyn-controls, 0px);
   box-sizing: border-box;
   display: block;
   overflow: auto;
-  padding: var(--s3) max(var(--s6), calc((100% - 44rem) / 2))
-    calc(var(--dyn-controls, 0px) + var(--s3));
+  padding: var(--s3) max(var(--s6), calc((100% - 44rem) / 2));
   border-block-start: 1px solid var(--line);
   font: 1.125rem / 1.6 var(--f-read);
   overflow-wrap: anywhere;
@@ -3142,7 +3142,7 @@ body:has(> .pdfv) .toast {
 }
 
 .dyn-reader.dyn-below:is([data-state="reading"], [data-state="countdown"]) .dyn-below-panel {
-  padding-block-end: var(--s5);
+  inset-block-end: 0;
 }
 
 /* The countdown clears the screen (TELAS-leitor-dinamico §1.2); the context pause has its own page. */
