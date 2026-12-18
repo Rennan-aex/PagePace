@@ -19,7 +19,7 @@ pub const DATABASE_FILE: &str = "pagepace_library.db";
 pub struct DataRoot(pub PathBuf);
 
 #[derive(Default)]
-pub struct Database(Mutex<Option<Connection>>);
+pub struct Database(pub Mutex<Option<Connection>>);
 
 /// An error the page can tell apart by `code` (the same codes as the Android plugins).
 #[derive(Debug, Serialize, PartialEq)]

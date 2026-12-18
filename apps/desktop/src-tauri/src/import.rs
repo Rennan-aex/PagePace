@@ -52,6 +52,11 @@ impl Importer {
         queue.extend(paths);
         queue.len()
     }
+
+    /// True while a PDF is copied or waits to be copied (M5-T04: no restore meanwhile).
+    pub fn is_busy(&self) -> bool {
+        self.busy.load(Ordering::SeqCst) || !self.queue.lock().unwrap().is_empty()
+    }
 }
 
 /// Streams `input` into `output`, checking the cancel flag between chunks; returns the hash.
