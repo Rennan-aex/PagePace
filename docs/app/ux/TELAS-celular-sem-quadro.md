@@ -3,13 +3,13 @@
 Desenhos aprovados pelo PO em 2026-12-19 (17 quadros, n01 a n17, guardados fora do git). Regras gerais em `DESIGN.md`, textos em `TEXTOS.md`, decisão em A-119. Cada seção termina com "Aceite".
 
 ## 1. Corrigir texto (⋮ do livro, Corrigir texto) — n01 a n04
-- Cabeçalho: voltar, título "Corrigir texto", subtítulo "<livro> · N correções" e o botão "Desfazer" (pílula de contorno, 44 dp) à direita. Sem correções, o subtítulo é só o livro e o Desfazer some.
+- Cabeçalho: voltar, título "Corrigir texto", subtítulo "<livro> · N correções" e o botão "Desfazer" (pílula de contorno, 44 dp) à direita. Sem correções o Desfazer fica apagado; na tela vazia (livro sem texto) o subtítulo é só o livro e o Desfazer some.
 - Dica "Toque em um trecho para corrigir. O PDF original não muda." acima da lista.
 - Cada trecho é uma linha do cartão: rótulo em caixa alta (Título, Parágrafo, Outro texto, com "· Fora do Dinâmico" quando sai da leitura) e "p. N" à direita; o texto vai em até 4 linhas na letra de leitura; títulos em Playfair 17.
 - Trecho aberto: filete âmbar de 3 dp à esquerda e fundo `--bg`. Botões em duas colunas (44 dp): Juntar com o seguinte, Separar, Marcar como título (ou parágrafo), Tirar do Dinâmico (ou Voltar ao Dinâmico); "Ver original" com o ícone de olho ocupa a linha inteira.
 - Separar parágrafo: diálogo com as palavras em fichas; tocar na palavra marca onde o novo parágrafo começa; Cancelar e Separar.
 - Vazio: anel com o marca-texto, "Sem texto para corrigir" e a explicação.
-Aceite: o Desfazer não aparece sem correções; nenhum botão quebra em duas linhas no Redmi.
+Aceite: o Desfazer só fica ativo com correções; nenhum botão quebra em duas linhas no Redmi.
 
 ## 2. Leitura — n05 a n09
 - **Como você quer ler? (esperando o texto):** o cartão Dinâmica mostra `open.dynamic.waiting` e, quando o livro tem progresso conhecido, uma barra âmbar de 3 dp que anda a cada meio segundo. Sem progresso conhecido, só o texto.
