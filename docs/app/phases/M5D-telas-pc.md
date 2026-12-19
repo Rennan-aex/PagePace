@@ -38,7 +38,7 @@
 - **Fora de escopo:** Telas sem quadro no protótipo (M5D-T04).
 
 ### M5D-T04 · Desenhar e implementar as telas do celular sem protótipo
-- **Status:** `todo`
+- **Status:** `done` (2026-12-19, A-119)
 - **Objetivo:** Desenhar em HTML, no estilo dos quadros existentes, as telas e estados do Android que não têm protótipo, aprovar com o PO e implementar.
 - **Entradas / dependências:** M5D-T03 (lista das telas sem quadro); `LACUNAS.md`; `DESIGN.md`.
 - **Passos sugeridos:** Listar telas e estados sem quadro · desenhar cada um em HTML local reaproveitando ícones, curvas e componentes dos quadros · mandar capturas ao PO e esperar a aprovação · só então implementar e conferir lado a lado.

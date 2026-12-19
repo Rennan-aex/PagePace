@@ -28,6 +28,8 @@ export interface PreparationOptions {
    * the text is ready, and only the PDF opens (LACUNAS M5D-T03).
    */
   dynamicWaiting?: boolean;
+  /** Share of the text already processed (0–1), for the bar of the waiting card (frame n05). */
+  waitingProgress?: () => number | null;
 }
 
 export function passageOptions(text: Text) {
@@ -175,6 +177,23 @@ export function openPreparation(text: Text, options: PreparationOptions) {
     if (options.dynamicWaiting) {
       dynamicChoice.disabled = true;
       dynamicText.append(node("span", text("open.dynamic.waiting"), "open-card-desc open-waiting"));
+      // Frame n05: a thin bar under the notice follows the card's processing.
+      const { waitingProgress } = options;
+      if (waitingProgress) {
+        const track = node("span", undefined, "open-waiting-track");
+        const fill = node("span", undefined, "open-waiting-fill");
+        track.append(fill);
+        dynamicText.append(track);
+        const update = () => {
+          const share = waitingProgress();
+          track.hidden = share === null;
+          if (share !== null)
+            fill.style.inlineSize = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
+        };
+        update();
+        const timer = window.setInterval(update, 500);
+        stops.push(() => window.clearInterval(timer));
+      }
     }
     dynamicChoice.append(dynamicPreview, dynamicText);
     const standardChoice = button(

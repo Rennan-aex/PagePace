@@ -303,7 +303,11 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
    * quer ler?" the first time. Without extracted text only the PDF can open; while the text
    * is still being processed, the first time still asks, with the dynamic card off.
    */
-  async function openBook(target: BookRecord, processing = false) {
+  async function openBook(
+    target: BookRecord,
+    processing = false,
+    waitingProgress?: () => number | null,
+  ) {
     if (target.pageCount === 0) {
       if (!processing) return openStandard(target);
       const reading = await storedReading(target.id);
@@ -324,6 +328,7 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
         start: () => undefined,
         standard: () => void openStandard(target).catch(() => undefined),
         dynamicWaiting: true,
+        ...(waitingProgress ? { waitingProgress } : {}),
       });
       return;
     }

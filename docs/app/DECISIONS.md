@@ -574,3 +574,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** A) aceitar a SIL OFL 1.1 só para fontes e incluir as duas; B) fontes do sistema; C) trocar por fontes do sistema parecidas e ajustar o protótipo.
 **Decisão** A, escolhida pelo PO. Subconjuntos `latin` e `latin-ext` variáveis (peso 100–900 e 400–900), sem itálico, copiados sem mudança do Fontsource 5.3 (`@fontsource-variable/inter` 5.3.2 e `playfair-display` 5.3.1) para `apps/reader/src/fonts/`, com as licenças ao lado e `@font-face` em `fonts.css`. Sem dependência npm nova. Precedente: ADR-099 do extrator.
 **Consequências** +193 KB no app; nenhum pedido de rede. Vale para a interface web (Android e Windows). O leitor nativo do PDF (Kotlin) segue com as fontes do sistema (LACUNAS 2026-12-12).
+
+### A-119 · Telas do celular sem quadro: desenhar, aprovar e só então implementar (M5D-T04) · aceita (PO) · 2026-12-19
+
+**Contexto** A M5D-T03 deixou 17 telas e estados do Android sem quadro no protótipo.
+**Alternativas** A) desenhar em HTML local no estilo dos quadros e implementar depois do aceite; B) implementar direto pela spec.
+**Decisão** A, pedida pelo PO. Desenhos n01–n17 fora do git (prototipos/celular-novas); aceite com ajustes: número centralizado no campo da pausa, contexto a 25% (2B) e sete telas com quadro para outra tarefa (3A).
+**Consequências** Especificação em `TELAS-celular-sem-quadro.md`; lacunas em LACUNAS 2026-12-19.

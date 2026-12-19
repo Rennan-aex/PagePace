@@ -904,15 +904,16 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
      */
     internal fun showNoteChoices(dot: NoteDot, x: Float, y: Float) {
         if (menu != null) return
+        // Frame n15 (M5D-T04): the look of the ⋮ menu (frame 66), one 48 dp row per note.
         val items = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(dp(7), dp(7), dp(7), dp(7))
         }
         for (mark in dot.marks) {
             items.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), 0, dp(16), 0)
+                setPadding(dp(12), 0, dp(12), 0)
                 isClickable = true
                 isFocusable = true
                 background = touchFeedback()
@@ -923,11 +924,12 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                         cornerRadius = 2 * density
                         setColor(marking.marks[mark.color] ?: palette.line)
                     }
-                }, LinearLayout.LayoutParams(dp(4), dp(24)).apply { marginEnd = dp(12) })
+                }, LinearLayout.LayoutParams(dp(4), dp(28)).apply { marginEnd = dp(10) })
                 addView(TextView(context).apply {
                     text = mark.noteText ?: mark.quote
                     setTextColor(palette.ink)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    typeface = weight(500)
                     setSingleLine()
                     ellipsize = TextUtils.TruncateAt.END
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -936,24 +938,32 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                     menu?.dismiss()
                     showBalloon(listOf(mark), pages.screenBounds(listOf(mark)))
                 }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         }
-        val width = minOf(dp(262), root.width - dp(32))
+        val width = minOf(dp(290), root.width - dp(16))
+        // Over a scrim, without shadow, with the 1 dp border of the popovers (frame 66).
+        val scrim = View(this).apply { setBackgroundColor(marking.scrim) }
+        root.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val popup = PopupWindow(items, width, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
             setBackgroundDrawable(GradientDrawable().apply {
                 cornerRadius = 16 * density
                 setColor(palette.card)
-                setStroke((1.5f * density).toInt().coerceAtLeast(1), palette.ink)
+                setStroke(dp(1).coerceAtLeast(1), palette.ink)
             })
-            elevation = 8 * density
-            setOnDismissListener { menu = null }
+            elevation = 0f
+            setOnDismissListener {
+                menu = null
+                root.removeView(scrim)
+            }
         }
         menu = popup
-        // Left of the dot, on its row; kept on the screen.
+        // Right under the dot, 8 dp from the right edge; above it when there is no room below.
         val location = IntArray(2).also { pages.getLocationInWindow(it) }
-        val left = (location[0] + x - width - dp(12)).toInt().coerceIn(dp(16), maxOf(dp(16), root.width - width - dp(16)))
-        val top = (location[1] + y - dp(32)).toInt().coerceAtLeast(topInset + dp(16))
-        popup.showAtLocation(root, Gravity.NO_GRAVITY, left, top)
+        val height = dot.marks.size * dp(48) + dp(14)
+        val below = (location[1] + y + dp(12)).toInt()
+        val top = if (below + height <= root.height - dp(16)) below
+        else (location[1] + y - dp(12) - height).toInt()
+        popup.showAtLocation(root, Gravity.TOP or Gravity.END, dp(8), top.coerceAtLeast(topInset + dp(16)))
     }
 
     /** Ends the standard reading and asks the app for the chosen screen, from this page. */

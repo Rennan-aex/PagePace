@@ -387,13 +387,13 @@ export function mountCatalog(
         ...(ocr ? [button(ocr.label, () => later(ocr.run)), popoverDivider()] : []),
         ...(reading.length > 0 ? [...reading, popoverDivider()] : []),
         button(text("menu.highlights"), () => later(() => void flow.showHighlights(book))),
-        // Corrections need the extracted text (M3-T05, A-032).
-        ...(book.pageCount > 0
-          ? [button(text("menu.fixText"), () => later(() => void flow.openCorrections(book)))]
-          : []),
         button(text("tags.heading"), () => later(() => void editTags(id).catch(showIssue))),
         button(text("menu.rename"), () => later(() => void editBook(id).catch(showIssue))),
         button(text("menu.details"), () => later(() => void showDetails(book).catch(showIssue))),
+        // Corrections need the extracted text (M3-T05, A-032); last before Excluir (frame n14).
+        ...(book.pageCount > 0
+          ? [button(text("menu.fixText"), () => later(() => void flow.openCorrections(book)))]
+          : []),
         popoverDivider(),
         button(text("common.delete"), () => later(() => confirmDelete(book)), "danger-text"),
       ],

@@ -715,6 +715,15 @@ input[type="radio"] {
   margin-block-start: var(--s1);
 }
 
+/* Frame n13: what went wrong and can be tried again, in the danger colour. */
+.book-progress-label.book-warning {
+  margin-block-start: var(--s2);
+  color: var(--danger);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
 .book-meta:empty,
 .book-progress-label:empty {
   display: none;
@@ -746,6 +755,18 @@ input[type="radio"] {
 
 .book-progress::-moz-progress-bar {
   background: var(--amber);
+}
+
+/* Frame n13 ("Organizando capítulos…"): no share known, a still amber stretch in the middle. */
+.book-progress:indeterminate {
+  appearance: none;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: linear-gradient(to right, var(--line) 35%, var(--amber) 35% 65%, var(--line) 65%);
+}
+
+.book-progress:indeterminate::-webkit-progress-bar {
+  background: transparent;
 }
 
 .pdf-books li {
@@ -1977,12 +1998,14 @@ input.settings-switch:checked {
   margin: 0 0 var(--s3);
 }
 
+/* M5D-T04 (frame n09, PO choice 2B): the rest of the page at 25% so it can be read;
+   the passage goes up to 50% to stay apart from it. */
 .dyn-context [data-tone="passage"] {
-  opacity: 0.3;
+  opacity: 0.5;
 }
 
 .dyn-context [data-tone="other"] {
-  opacity: 0.1;
+  opacity: 0.25;
 }
 
 .dyn-reader[data-pause="context"]:is(
@@ -2231,6 +2254,35 @@ dialog.dyn-settings {
 }
 
 /* "Começar a ler" sits in the panel of "Como você quer ler?" since A-116. */
+/* Frames n06–n07: fixed title and Pronto, scrolling middle with a line above Pronto. */
+dialog.dyn-settings-scroll[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dyn-settings-scroll > .dialog-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--s4));
+  padding: 0 var(--s4) var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+
+/* Rows keep their height; the body scrolls instead of squeezing them. */
+.dyn-settings-scroll > .dialog-body {
+  grid-auto-rows: max-content;
+}
+
+.dyn-settings-scroll > .primary {
+  flex: none;
+  inline-size: 100%;
+  min-block-size: 52px;
+  margin-block-start: var(--s4);
+  font-weight: 600;
+}
+
 .dyn-settings .dialog-body > .primary,
 .open-panel > .open-start {
   inline-size: 100%;
@@ -2294,6 +2346,8 @@ dialog.dyn-settings {
   border: 0;
   background: none;
   font: 700 1.625rem / 1.2 var(--f-title);
+  /* Playfair's default old-style figures sit low; lining figures centre in the box (n06). */
+  font-variant-numeric: lining-nums;
   text-align: center;
   appearance: textfield;
 }
@@ -2337,10 +2391,20 @@ dialog.dyn-settings {
   min-inline-size: 0;
 }
 
+/* Frame n08: 64 dp rows, page in 600 and the first words in 12 px under it. */
+.skip-dialog .skip-page {
+  min-block-size: 64px;
+}
+
+.skip-page .book-tag-name {
+  font-weight: 600;
+}
+
 .skip-page-snippet {
   overflow: hidden;
+  margin-block-start: 2px;
   color: var(--ink2);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2348,6 +2412,7 @@ dialog.dyn-settings {
 .skip-dialog .dialog-body > .primary {
   inline-size: 100%;
   min-block-size: 52px;
+  font-weight: 600;
   margin-block-start: var(--s4);
 }
 
@@ -2521,13 +2586,30 @@ dialog.dyn-settings {
 }
 
 .open-mode:disabled .open-preview,
-.open-mode:disabled .open-card-text > :not(.open-waiting) {
+.open-mode:disabled .open-card-text > :not(.open-waiting, .open-waiting-track) {
   opacity: 0.55;
 }
 
 .open-waiting {
   color: var(--ink);
   font-weight: 500;
+}
+
+/* Frame n05: the processing bar of the waiting card, like the library card's. */
+.open-waiting-track {
+  display: block;
+  block-size: 3px;
+  margin-block-start: 6px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.open-waiting-fill {
+  display: block;
+  block-size: 100%;
+  inline-size: 0;
+  border-radius: 2px;
+  background: var(--amber);
 }
 
 .open-mode-standard {
@@ -3012,16 +3094,24 @@ dialog.dyn-settings {
   stroke-linejoin: round;
 }
 
-/* Text correction screen (M3-T05, A-032; LACUNAS 2026-12-13). */
+/* Text correction screen (M3-T05, A-032), drawn in M5D-T04 (frames n01–n04, A-119). */
 .fix-undo {
   flex: none;
+  align-self: center;
+  min-block-size: 44px;
   margin-inline-start: auto;
+  padding-inline: var(--s4);
+  border-radius: 22px;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .fix-hint {
   margin: var(--s3) 0;
   color: var(--ink2);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 .fix-row + .fix-row {
@@ -3030,11 +3120,18 @@ dialog.dyn-settings {
 
 .fix-row > .fix-passage {
   inline-size: 100%;
+  padding-block: var(--s3) 14px;
   border-block-start: 0;
 }
 
-.fix-passage[aria-expanded="true"] {
+/* The open passage: page colour and an amber edge, with its actions under it (n02). */
+.fix-row:has(> .fix-passage[aria-expanded="true"]) {
+  border-inline-start: 3px solid var(--amber);
   background: var(--bg);
+}
+
+.fix-row:has(> .fix-passage[aria-expanded="true"]) > .fix-passage {
+  padding-inline-start: 17px;
 }
 
 .fix-meta {
@@ -3044,24 +3141,21 @@ dialog.dyn-settings {
   gap: var(--s2);
 }
 
-.fix-kind {
-  color: var(--amber-ink);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .fix-label {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--s2);
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-/* "Fora do Dinâmico": secondary ink, so the row still reads as text of the book. */
-.fix-out {
-  color: var(--ink2);
-  font-size: 0.75rem;
-  font-weight: 600;
+/* "· Fora do Dinâmico": the same label voice, so the row still reads as text of the book. */
+.fix-out::before {
+  content: "· ";
 }
 
 .fix-text-out {
@@ -3071,7 +3165,10 @@ dialog.dyn-settings {
 .fix-text {
   display: -webkit-box;
   overflow: hidden;
+  margin-block-start: 6px;
   font-family: var(--f-read);
+  font-size: 0.875rem;
+  line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   line-clamp: 4;
@@ -3087,15 +3184,43 @@ dialog.dyn-settings {
 
 .fix-heading {
   font-family: var(--f-title);
+  font-size: 1.0625rem;
   font-weight: 700;
+  line-height: 1.3;
 }
 
+/* Two columns of 44 dp pills; "Ver original" takes the whole row (n02). */
 .fix-actions {
   display: grid;
-  /* Full-width stacked buttons: "Juntar com o seguinte" does not fit in half a row (DESIGN §3). */
+  grid-template-columns: 1fr 1fr;
   gap: var(--s2);
-  padding: var(--s2) var(--s3) var(--s3);
-  background: var(--bg);
+  padding: 0 var(--s5) var(--s4) 17px;
+}
+
+.fix-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding-inline: 10px;
+  border-radius: 22px;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.fix-actions .fix-original {
+  grid-column: 1 / -1;
+}
+
+.fix-original svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
 }
 
 .fix-more {
@@ -3105,19 +3230,21 @@ dialog.dyn-settings {
 .fix-words {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s1);
+  gap: 6px;
   max-block-size: 50vh;
   overflow-y: auto;
-  margin-block: var(--s3);
+  margin-block: var(--s1) var(--s4);
 }
 
 .fix-word {
-  min-block-size: var(--tap);
-  padding-inline: var(--s2);
+  min-block-size: 36px;
+  padding-inline: 10px;
   border-width: 1px;
   border-color: var(--line);
-  border-radius: var(--r-field);
+  border-radius: 10px;
+  background: var(--bg);
   font-family: var(--f-read);
+  font-size: 0.875rem;
 }
 
 /* Note / highlight dialog (frames 31 and 35). */

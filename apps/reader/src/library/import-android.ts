@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { icon, node, type Text, toast } from "../ui";
+import { button, icon, node, type Text, toast } from "../ui";
 import { openAndroidLibrary } from "./android";
 import { addGlyph } from "./artwork";
 import { mountCatalog } from "./catalog-view";
@@ -40,10 +40,13 @@ export async function mountPdfImport(
   const section = node("section", undefined, "pdf-import");
   const pick = icon(text("lib.add"), "", undefined, "icon primary");
   pick.append(addGlyph());
-  const cancel = node("button", text("common.cancel"));
-  cancel.hidden = true;
-  const progress = node("p");
+  // Frame n16 (M5D-T04): the copy floats above the tab bar like a toast, with Cancelar.
+  const cancel = button(text("common.cancel"), undefined, "toast-action");
+  const progress = node("span", undefined, "toast-text");
   progress.setAttribute("role", "status");
+  const copying = node("div", undefined, "toast import-copying");
+  copying.append(progress, cancel);
+  copying.hidden = true;
   const library = await openLibrary();
 
   // Copying and deleting the same hash share the same private PDF path.
@@ -80,7 +83,7 @@ export async function mountPdfImport(
   mounted = catalog;
   const { feedback } = catalog;
   let duplicateId: string | undefined;
-  feedback.after(progress, cancel);
+  feedback.after(copying);
   await catalog.refresh();
 
   let picking = false;
@@ -107,7 +110,7 @@ export async function mountPdfImport(
         do {
           queued = false;
           while (true) {
-            cancel.hidden = false;
+            copying.hidden = false;
             progress.textContent = text("import.copying");
             let source: CopiedPdf | undefined;
             try {
@@ -119,7 +122,7 @@ export async function mountPdfImport(
               if (!issue) break;
               continue;
             }
-            cancel.hidden = true;
+            copying.hidden = true;
             if (!source?.id) break;
             received++;
 
@@ -155,7 +158,7 @@ export async function mountPdfImport(
           }
         } while (queued);
       });
-      cancel.hidden = true;
+      copying.hidden = true;
       progress.textContent = "";
       await catalog.refresh();
       const [first] = added;
@@ -175,7 +178,7 @@ export async function mountPdfImport(
     } finally {
       draining = false;
       pick.disabled = picking;
-      cancel.hidden = true;
+      copying.hidden = true;
       progress.textContent = "";
       // M5D-T03 (frames 63 and 81): the outcome floats above the tab bar, with Abrir on a repeat.
       const messages = [...issues].map(text);
