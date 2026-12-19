@@ -635,6 +635,40 @@ input[type="radio"] {
   min-inline-size: 0;
 }
 
+/* M5D-T03 (frame 63): a PDF that cannot be opened keeps the cover's place, dashed and empty. */
+.book-cover.ghost {
+  border-style: dashed;
+  background: none;
+  color: var(--ink2);
+}
+
+.book-cover .ghost-glyph {
+  inline-size: 24px;
+  block-size: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Tentar de novo, Continuar and Remover on the card: outlined pills of 44 dp (frame 63). */
+.book-card .book-action {
+  min-block-size: 44px;
+  margin-block-start: 10px;
+  padding-inline: 14px;
+  border: 1px solid currentColor;
+  border-radius: 22px;
+  background: none;
+  color: var(--amber-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.book-card .book-action.danger {
+  color: var(--danger);
+}
+
 .book-entry {
   display: grid;
   min-block-size: var(--tap);
@@ -664,6 +698,10 @@ input[type="radio"] {
 .book-progress-label {
   margin-block-start: var(--s3);
   font-size: 0.8125rem;
+}
+
+.book-progress-label.book-failure {
+  margin-block-start: var(--s1);
 }
 
 .book-meta:empty,
@@ -2044,8 +2082,23 @@ input.settings-switch:checked {
 }
 
 /* "Voltar ao PDF" at the end of a selected passage: only the arrow (TELAS-leitor-dinamico §5). */
+.dyn-play .dyn-return-icon {
+  display: none;
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .dyn-return .dyn-play-icon {
-  clip-path: polygon(10% 50%, 45% 15%, 45% 40%, 90% 40%, 90% 60%, 45% 60%, 45% 85%);
+  display: none;
+}
+
+.dyn-return .dyn-return-icon {
+  display: block;
 }
 
 /* Frame 17: 102 dp amber ring, bold number in the reading font. */

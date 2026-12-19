@@ -58,26 +58,34 @@ internal class PdfOcrStrip(
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         visibility = View.GONE
+        // M5D-T03 (frame 28): a card floating 16 dp from the sides and 24 dp above the foot.
         background = GradientDrawable().apply {
             setColor(palette.card)
-            setStroke(dp(1).coerceAtLeast(1), palette.line)
+            cornerRadius = 16 * density
+            setStroke(dp(1).coerceAtLeast(1), palette.ink)
         }
+        val inner = dp(16)
+        setPadding(inner, inner, inner, inner)
         isClickable = true
         val texts = LinearLayout(context).apply {
             orientation = VERTICAL
             addView(title.apply {
                 setTextColor(palette.ink)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                typeface = Typeface.DEFAULT_BOLD
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(4)
             })
             addView(body.apply {
-                setTextColor(palette.ink2)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(palette.ink)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                // 21 dp lines, as in the frame: the face already brings about 1.17.
+                setLineSpacing(0f, 1.28f)
             })
             addView(bar.apply {
                 progressTintList = android.content.res.ColorStateList.valueOf(palette.accent)
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(palette.line)
-            }, LayoutParams(LayoutParams.MATCH_PARENT, dp(4)).apply { topMargin = dp(8) })
+            }, LayoutParams(LayoutParams.MATCH_PARENT, dp(3)).apply { topMargin = dp(12) })
         }
         addView(texts, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(action.apply {

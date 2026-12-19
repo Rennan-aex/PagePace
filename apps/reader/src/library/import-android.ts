@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { button, icon, node, type Text } from "../ui";
+import { icon, node, type Text, toast } from "../ui";
 import { openAndroidLibrary } from "./android";
 import { mountCatalog } from "./catalog-view";
 import { fileTitle } from "./file-title";
@@ -78,12 +78,7 @@ export async function mountPdfImport(
   mounted = catalog;
   const { feedback } = catalog;
   let duplicateId: string | undefined;
-  const openDuplicate = button(text("common.open"), () => {
-    if (duplicateId) catalog.open(duplicateId);
-    openDuplicate.hidden = true;
-  });
-  openDuplicate.hidden = true;
-  feedback.after(openDuplicate, progress, cancel);
+  feedback.after(progress, cancel);
   await catalog.refresh();
 
   let picking = false;
@@ -95,9 +90,8 @@ export async function mountPdfImport(
     if (draining) return;
     draining = true;
     pick.disabled = true;
-    feedback.textContent = "";
-    openDuplicate.hidden = true;
     duplicateId = undefined;
+    let addedText = "";
     const added: string[] = [];
     let received = 0;
     // REV-X02: the first pages are read while the copy ends, for the title dialog.
@@ -166,7 +160,7 @@ export async function mountPdfImport(
       if (first && received === 1 && askTitle()) {
         await catalog.editImported(first, quickTitle);
       } else if (added.length) {
-        feedback.textContent =
+        addedText =
           added.length === 1
             ? text("import.addedOne")
             : text("toast.added").replace(
@@ -181,13 +175,17 @@ export async function mountPdfImport(
       pick.disabled = picking;
       cancel.hidden = true;
       progress.textContent = "";
+      // M5D-T03 (frames 63 and 81): the outcome floats above the tab bar, with Abrir on a repeat.
       const messages = [...issues].map(text);
-      if (duplicateId) {
-        messages.unshift(text("toast.duplicate"));
-        openDuplicate.hidden = false;
+      if (duplicateId) messages.unshift(text("toast.duplicate"));
+      if (addedText) messages.unshift(addedText);
+      const repeated = duplicateId;
+      if (messages.length) {
+        toast(
+          messages.join(". "),
+          repeated ? { label: text("common.open"), run: () => catalog.open(repeated) } : undefined,
+        );
       }
-      if (feedback.textContent) messages.unshift(feedback.textContent);
-      feedback.textContent = messages.join(" ");
       if (queued) void drain();
     }
   }
@@ -199,7 +197,7 @@ export async function mountPdfImport(
     try {
       await importer.pick();
     } catch {
-      feedback.textContent = text("import.failed");
+      toast(text("import.failed"));
     } finally {
       picking = false;
       pick.disabled = draining;
@@ -207,7 +205,7 @@ export async function mountPdfImport(
   });
   cancel.addEventListener("click", () => {
     void importer.cancel().catch(() => {
-      feedback.textContent = text("import.failed");
+      toast(text("import.failed"));
     });
   });
 
