@@ -118,7 +118,9 @@ export async function openCorrections(
       rows.length === 0
         ? record.title
         : `${record.title} · ${
-            count === 1 ? text("fix.countOne") : text("fix.count").replace("{n}", number.format(count))
+            count === 1
+              ? text("fix.countOne")
+              : text("fix.count").replace("{n}", number.format(count))
           }`;
     undo.hidden = rows.length === 0;
     undo.disabled = busy || overlay.ops.length === 0;
@@ -185,11 +187,16 @@ export async function openCorrections(
     role.disabled = busy;
     const original = button(
       text("fix.original"),
-      () => deps.original(raw && current ? sourcePassage(raw, current, index) : { blocks: [block] }),
+      () =>
+        deps.original(raw && current ? sourcePassage(raw, current, index) : { blocks: [block] }),
       "fix-original",
     );
     // An eye before the label (frame n02).
-    original.prepend(vectorIcon("M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"));
+    original.prepend(
+      vectorIcon(
+        "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+      ),
+    );
     tools.append(merge, split, mark, role, original);
     row.append(tools);
     return row;

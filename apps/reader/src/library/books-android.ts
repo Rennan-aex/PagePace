@@ -1,5 +1,5 @@
 import type { Book } from "@pagepace/schema";
-import { button, node, type Text, toast, vectorIcon } from "../ui";
+import { button, node, type Text, vectorIcon } from "../ui";
 import { libraryDocumentIcon } from "./artwork";
 import { isDesktop } from "./desktop";
 import { saveExtractedBook } from "./extract";
@@ -95,8 +95,11 @@ export function mountBooks(
     entry.setAttribute("role", "button");
     entry.tabIndex = 0;
     let opening = false;
+    // Frame n13: a standard reading that did not open leaves its notice on the card.
+    const openIssue = node("p", undefined, "book-progress-label book-warning");
     function openBook() {
       if (opening) return;
+      openIssue.textContent = "";
       if (record.pageCount === 0 && !busy && !failed) work = load();
       opening = true;
       // A book still being processed (extraction or OCR) asks the mode like any other.
@@ -110,9 +113,9 @@ export function mountBooks(
           // The reason goes to the log and, for testers' reports, after the notice (REV-X04).
           console.error("Could not open the book", error);
           const reason = error instanceof Error ? error.message : String(error);
-          toast(
-            reason ? `${text("card.standardFailed")} (${reason})` : text("card.standardFailed"),
-          );
+          openIssue.textContent = reason
+            ? `${text("card.standardFailed")} (${reason})`
+            : text("card.standardFailed");
         })
         .finally(() => {
           opening = false;
@@ -124,7 +127,7 @@ export function mountBooks(
       event.preventDefault();
       openBook();
     });
-    cardBody.append(entry, retry, resume, remove);
+    cardBody.append(entry, openIssue, retry, resume, remove);
 
     async function load() {
       if (busy || loaded) return;
@@ -137,6 +140,7 @@ export function mountBooks(
       queue = job.catch(() => undefined);
       status.textContent = text("import.pending");
       retry.hidden = true;
+      status.classList.remove("book-warning");
       setCover(null);
       await job;
     }
@@ -158,6 +162,8 @@ export function mountBooks(
       // A damaged PDF can only leave the library (frame 63); a failed step can be tried again.
       retry.hidden = reason === "scanned" || reason === "password" || reason === "failed";
       remove.hidden = reason !== "failed";
+      // Frame n13: a failure that can be tried again reads as a warning.
+      status.classList.toggle("book-warning", !retry.hidden);
       setCover(reason);
     }
 
@@ -172,6 +178,7 @@ export function mountBooks(
 
     function showOcrProgress(ready: number, total: number) {
       ocr = { phase: "running", ready, total };
+      status.classList.remove("book-warning");
       showScanned();
       if (total <= 0) {
         status.textContent = text("import.extracting");

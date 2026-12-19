@@ -187,7 +187,8 @@ export function openPreparation(text: Text, options: PreparationOptions) {
         const update = () => {
           const share = waitingProgress();
           track.hidden = share === null;
-          if (share !== null) fill.style.inlineSize = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
+          if (share !== null)
+            fill.style.inlineSize = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
         };
         update();
         const timer = window.setInterval(update, 500);

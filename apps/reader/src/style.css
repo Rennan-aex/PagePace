@@ -715,6 +715,15 @@ input[type="radio"] {
   margin-block-start: var(--s1);
 }
 
+/* Frame n13: what went wrong and can be tried again, in the danger colour. */
+.book-progress-label.book-warning {
+  margin-block-start: var(--s2);
+  color: var(--danger);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
 .book-meta:empty,
 .book-progress-label:empty {
   display: none;
@@ -746,6 +755,18 @@ input[type="radio"] {
 
 .book-progress::-moz-progress-bar {
   background: var(--amber);
+}
+
+/* Frame n13 ("Organizando capítulos…"): no share known, a still amber stretch in the middle. */
+.book-progress:indeterminate {
+  appearance: none;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: linear-gradient(to right, var(--line) 35%, var(--amber) 35% 65%, var(--line) 65%);
+}
+
+.book-progress:indeterminate::-webkit-progress-bar {
+  background: transparent;
 }
 
 .pdf-books li {
