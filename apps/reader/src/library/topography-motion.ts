@@ -190,6 +190,7 @@ interface Surface {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
   lineWidth: number;
+  strong: boolean;
   values: Float32Array;
   visible: boolean;
 }
@@ -202,7 +203,8 @@ const surfaces = new Set<Surface>();
 let time = 3.7;
 let last = 0;
 let frame = 0;
-let colours: { line: string; accent: string } | null = null;
+let colours: { line: string; accent: string; strongLine: string; strongAccent: string } | null =
+  null;
 const reducedMotion =
   typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 
@@ -223,6 +225,8 @@ function readColours() {
   colours = {
     line: style.getPropertyValue("--orn").trim(),
     accent: style.getPropertyValue("--ornA").trim(),
+    strongLine: style.getPropertyValue("--line").trim(),
+    strongAccent: style.getPropertyValue("--amber").trim(),
   };
 }
 
@@ -260,11 +264,12 @@ function draw(surface: Surface) {
   context.lineWidth = surface.lineWidth;
   context.lineJoin = "round";
   context.lineCap = "round";
+  const line = (surface.strong ? colours.strongLine : colours.line) || colours.line;
+  const accent = (surface.strong ? colours.strongAccent : colours.accent) || line;
   TOPOGRAPHY_LEVELS.forEach((level, index) => {
     context.beginPath();
     contour(values, columns, rows, CELL, level, context);
-    context.strokeStyle =
-      index === TOPOGRAPHY_LEVELS.length - 1 ? colours?.accent || colours?.line || "" : colours?.line ?? "";
+    context.strokeStyle = index === TOPOGRAPHY_LEVELS.length - 1 ? accent : line;
     context.stroke();
   });
 }
@@ -298,9 +303,10 @@ function schedule(redraw = false) {
 
 /**
  * Fills `host` (positioned by the caller's CSS) with the live ornament. Returns a function that
- * stops it. `lineWidth` is in CSS px (the blurred sidebar uses a thicker line).
+ * stops it. `lineWidth` is in CSS px; `strong` uses `--line` and `--amber`, for the sidebar,
+ * where the lines are thicker and blurred by the CSS (A-120).
  */
-export function mountTopography(host: HTMLElement, lineWidth = 1) {
+export function mountTopography(host: HTMLElement, { lineWidth = 1, strong = false } = {}) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   const context = canvas.getContext("2d");
@@ -311,6 +317,7 @@ export function mountTopography(host: HTMLElement, lineWidth = 1) {
     canvas,
     context,
     lineWidth,
+    strong,
     values: new Float32Array(0),
     visible: !watcher,
   };

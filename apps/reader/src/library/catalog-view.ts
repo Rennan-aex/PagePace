@@ -18,9 +18,11 @@ import { mountBooks } from "./books-android";
 import { type CatalogFilter, orders, selectBooks, statuses } from "./catalog";
 import { desktopFileSize, isDesktop } from "./desktop";
 import { languageName, megabytes, shortDate } from "./details-format";
+import { infoPanelSide } from "./pc-layout";
 import { within } from "./quick-title";
 import type { ReadingFlow } from "./reading-flow";
 import type { BookRecord, CatalogBook, LibraryStorage, Tag } from "./storage";
+import { mountTopography } from "./topography-motion";
 
 const motionPreferences = registerPlugin<{ get(): Promise<{ reduced: boolean }> }>(
   "MotionPreferences",
@@ -47,6 +49,8 @@ export function mountCatalog(
   flow: ReadingFlow,
 ) {
   const locale = document.documentElement.lang;
+  // M5D-T05 (TELAS-pc §4): the Windows program has a library of its own shape.
+  const pc = isDesktop();
   const number = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, { style: "percent" });
   const header = node("header", undefined, "library-header");
@@ -95,12 +99,9 @@ export function mountCatalog(
   search.type = "search";
   search.placeholder = text("search.placeholder");
   search.setAttribute("aria-label", search.placeholder);
-  const sort = icon(
-    text("sort.label"),
-    "",
-    () => {
+  function openSort(anchor: HTMLElement, align: "start" | "end" = "end") {
       const menu = popover(
-        sort,
+        anchor,
         text("sort.label"),
         orders.map((order) => {
           const option = button(
@@ -117,13 +118,12 @@ export function mountCatalog(
           option.setAttribute("aria-pressed", String(order === filter.order));
           return option;
         }),
-        { className: "sort-popover", gap: 16 },
+        { className: "sort-popover", gap: pc ? 4 : 16, align },
       );
       menu.tabIndex = -1;
       menu.focus({ preventScroll: true });
-    },
-    "icon search-sort",
-  );
+  }
+  const sort = icon(text("sort.label"), "", () => openSort(sort), "icon search-sort");
   const fieldGlyph = vectorIcon("M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z");
   const sortGlyph = vectorIcon("M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4");
   fieldGlyph.classList.add("search-tool-glyph");
@@ -158,6 +158,77 @@ export function mountCatalog(
   panel.append(panelContent);
   host.append(ornament, headerArtwork, header, panel, feedback, list, empty, noResults);
 
+  const pcKicker = node("span", undefined, "pc-kicker");
+  const pcCount = node("span", undefined, "pc-filter-count");
+  const pcCountLabel = node("span");
+  pcCountLabel.setAttribute("role", "status");
+  const pcClear = button(text("common.clear"), clearFilters, "pc-link");
+  pcClear.setAttribute("aria-label", text("lib.clearFilters"));
+  pcCount.append(pcCountLabel, pcClear);
+  const pcTabs: HTMLButtonElement[] = [];
+  const caret = () => {
+    const graphic = vectorIcon("M6 9l6 6 6-6");
+    graphic.classList.add("pc-caret");
+    return graphic;
+  };
+  const tagsButton = button("", () => openTagFilter(), "pc-dropdown");
+  const tagsBadge = node("b", undefined, "pc-dropdown-count");
+  const tagGlyph = vectorIcon("M3 12V4h8l10 10-8 8zM7.5 8.5h.01");
+  tagsButton.append(tagGlyph, node("span", text("title.tags")), tagsBadge, caret());
+  tagsButton.setAttribute("aria-haspopup", "dialog");
+  const sortButton = button("", () => openSort(sortButton, "start"), "pc-dropdown");
+  const sortValue = node("span", undefined, "pc-dropdown-value");
+  const sortIcon = vectorIcon("M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4");
+  sortButton.append(sortIcon, node("span", `${text("sort.label")}:`, "pc-dropdown-key"), sortValue, caret());
+  sortButton.setAttribute("aria-haspopup", "dialog");
+  if (pc) {
+    host.classList.add("pc-library");
+    list.classList.add("pc-grid");
+    const band = node("header", undefined, "pc-band");
+    const bandArt = node("div", undefined, "pc-band-topography");
+    bandArt.setAttribute("aria-hidden", "true");
+    mountTopography(bandArt);
+    const searchBox = node("label", undefined, "pc-search");
+    searchBox.title = text("pc.tip")
+      .replace("{name}", text("lib.searchBtn"))
+      .replace("{key}", "Ctrl+F");
+    const shortcut = node("kbd", "Ctrl+F");
+    shortcut.setAttribute("aria-hidden", "true");
+    searchBox.append(fieldGlyph, search, shortcut);
+    band.append(bandArt, node("h1", text("set.group.library")), pcKicker, searchBox);
+    const bar = node("div", undefined, "pc-filter-bar");
+    const tabs = node("div", undefined, "pc-tabs");
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", text("lib.searchBtn"));
+    for (const status of [null, ...statuses]) {
+      const tab = button(
+        text(status ? `status.${status}` : "notes.all"),
+        () => {
+          filter.status = status;
+          render();
+        },
+        "pc-tab",
+      );
+      tab.dataset.status = status ?? "";
+      pcTabs.push(tab);
+      tabs.append(tab);
+    }
+    bar.append(tabs, node("span", undefined, "pc-bar-space"), pcCount, tagsButton, sortButton);
+    // Frame PC 12: the empty library is one drop target, with the ornament and the button.
+    empty.classList.add("pc-empty");
+    const emptyArt = node("div", undefined, "pc-empty-topography");
+    emptyArt.setAttribute("aria-hidden", "true");
+    mountTopography(emptyArt);
+    const hint = empty.querySelector(".empty-library-hint");
+    if (hint) hint.textContent = text("pc.dropHint");
+    const emptyAdd = button("", () => add.click(), "primary pc-empty-add");
+    const plus = vectorIcon("M12 5v14M5 12h14");
+    emptyAdd.append(plus, node("span", text("lib.add")));
+    empty.prepend(emptyArt);
+    empty.append(emptyAdd);
+    host.replaceChildren(band, bar, feedback, list, empty, noResults);
+  }
+
   const selectedTags = new Set<number>();
   const filter: CatalogFilter = { query: "", status: null, tags: selectedTags, order: "recent" };
   const makeBook = mountBooks(
@@ -179,6 +250,7 @@ export function mountCatalog(
       tagLabel: HTMLElement;
       tagCount: HTMLElement;
       more: HTMLButtonElement;
+      pc?: ReturnType<typeof pcCard>;
     }
   >();
   let books: CatalogBook[] = [];
@@ -247,7 +319,267 @@ export function mountCatalog(
       "icon book-card-menu",
     );
     card.append(cover, view.cardBody, more);
-    cards.set(record.id, { card, view, tag, tagLabel, tagCount, more });
+    const pcParts = pc ? pcCard(record.id, card, cover, view, more) : undefined;
+    cards.set(record.id, { card, view, tag, tagLabel, tagCount, more, pc: pcParts });
+  }
+
+  // TELAS-pc §4 (card): a large cover with the title set in type until thumbnails exist; a
+  // click slides the information out beside the cover, over the next cards, so the row never
+  // jumps; Enter or a double click opens the book; the right button is the ⋮ menu.
+  let openInfo: { card: HTMLElement; info: HTMLElement } | null = null;
+  function closeInfo() {
+    if (!openInfo) return;
+    openInfo.card.classList.remove("info-open");
+    openInfo = null;
+  }
+  function toggleInfo(card: HTMLElement, info: HTMLElement, fill: () => void) {
+    if (openInfo?.card === card) {
+      closeInfo();
+      return;
+    }
+    closeInfo();
+    fill();
+    const cover = card.querySelector(".book-cover")?.getBoundingClientRect();
+    const grid = list.getBoundingClientRect();
+    if (cover) {
+      const side = infoPanelSide(
+        cover.left - grid.left,
+        cover.right - grid.left,
+        info.getBoundingClientRect().width,
+        grid.width,
+      );
+      card.classList.toggle("info-left", side === "left");
+    }
+    card.classList.add("info-open");
+    openInfo = { card, info };
+  }
+  if (pc) {
+    document.addEventListener(
+      "pointerdown",
+      (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (openInfo && target && !openInfo.card.contains(target) && !target.closest("dialog")) {
+          closeInfo();
+        }
+      },
+      true,
+    );
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape" || !openInfo || document.querySelector("dialog[open]")) return;
+        event.preventDefault();
+        const entry = openInfo.card.querySelector<HTMLElement>(".book-entry");
+        closeInfo();
+        entry?.focus();
+      },
+      true,
+    );
+  }
+
+  /** Opens the book menu at the pointer (right button) instead of under the ⋮ button. */
+  async function menuAt(id: string, x: number, y: number) {
+    const anchor = node("span", undefined, "pc-pointer-anchor");
+    anchor.style.left = `${x}px`;
+    anchor.style.top = `${y}px`;
+    document.body.append(anchor);
+    try {
+      await bookMenu(id, anchor, "start");
+    } finally {
+      anchor.remove();
+    }
+  }
+
+  function moveFocus(from: HTMLElement, key: string) {
+    const entries = [...list.querySelectorAll<HTMLElement>(".book-card:not([hidden]) .book-entry")];
+    const index = entries.indexOf(from);
+    if (index < 0) return;
+    let next: HTMLElement | undefined;
+    if (key === "ArrowLeft") next = entries[index - 1];
+    else if (key === "ArrowRight") next = entries[index + 1];
+    else {
+      const here = from.getBoundingClientRect();
+      const down = key === "ArrowDown";
+      const rows = entries.filter((entry) => {
+        const box = entry.getBoundingClientRect();
+        return down ? box.top > here.bottom - 1 : box.bottom < here.top + 1;
+      });
+      const rowTop = down
+        ? Math.min(...rows.map((entry) => entry.getBoundingClientRect().top))
+        : Math.max(...rows.map((entry) => entry.getBoundingClientRect().top));
+      const row = rows.filter((entry) => Math.abs(entry.getBoundingClientRect().top - rowTop) < 2);
+      next = row.sort(
+        (a, b) =>
+          Math.abs(a.getBoundingClientRect().left - here.left) -
+          Math.abs(b.getBoundingClientRect().left - here.left),
+      )[0];
+    }
+    if (!next) return;
+    next.focus();
+    next.scrollIntoView({ block: "nearest" });
+  }
+
+  function pcCard(
+    id: string,
+    card: HTMLElement,
+    cover: HTMLElement,
+    view: ReturnType<typeof makeBook>,
+    more: HTMLButtonElement,
+  ) {
+    card.classList.add("pc-card");
+    const art = node("div", undefined, "pc-cover-art");
+    const coverTitle = node("span", undefined, "pc-cover-title");
+    const coverAuthor = node("span", undefined, "pc-cover-author");
+    art.append(coverTitle, node("i", undefined, "pc-cover-rule"), coverAuthor);
+    const bar = node("span", undefined, "pc-cover-progress");
+    const fillBar = node("i");
+    bar.append(fillBar);
+    cover.append(art, bar, more);
+    const info = node("div", undefined, "pc-info");
+    const panel = node("div", undefined, "pc-info-panel");
+    const infoTitle = node("p", undefined, "pc-info-title");
+    const infoMeta = node("p", undefined, "pc-info-meta");
+    const facts = node("dl", undefined, "pc-info-facts");
+    const find = () => books.find((book) => book.id === id);
+    const read = button(
+      text("pc.read"),
+      () => {
+        closeInfo();
+        view.open();
+      },
+      "primary",
+    );
+    const details = button(text("menu.details"), () => {
+      const book = find();
+      if (book) void showDetails(book).catch(showIssue);
+    });
+    const remove = button(
+      text("common.remove"),
+      () => {
+        const book = find();
+        if (book) confirmDelete(book);
+      },
+      "danger",
+    );
+    const infoMore = icon(text("card.more"), "⋮", () => void bookMenu(id, infoMore), "icon pc-info-more");
+    const infoActions = node("div", undefined, "pc-info-actions");
+    infoActions.append(read, details, remove, infoMore);
+    panel.append(infoTitle, infoMeta, facts, infoActions);
+    info.append(panel);
+    const row = node("div", undefined, "pc-cover-row");
+    row.append(cover, info);
+    card.replaceChildren(row, view.cardBody);
+    let current: { book: CatalogBook; names: string[] } | null = null;
+    function fill() {
+      const book = find() ?? current?.book;
+      if (!book) return;
+      const broken = cover.classList.contains("ghost");
+      infoTitle.textContent = book.title;
+      infoMeta.textContent = book.author ?? card.querySelector(".book-meta")?.textContent ?? "";
+      facts.replaceChildren();
+      const fact = (key: string, value: string) => {
+        if (!value) return;
+        facts.append(node("dt", text(`details.${key}`)), node("dd", value));
+      };
+      if (!broken) {
+        if (book.pageCount) fact("pages", number.format(book.pageCount));
+        fact(
+          "progress",
+          book.progress >= 100
+            ? text("status.done")
+            : book.progress <= 0
+              ? text("status.notStarted")
+              : percent.format(book.progress / 100),
+        );
+        fact("tags", (current?.names ?? []).join(", "));
+        if (book.addedAt) fact("added", shortDate(locale, book.addedAt * 1000));
+      }
+      read.hidden = broken;
+      details.hidden = broken;
+      remove.hidden = !broken;
+    }
+    const insideControl = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest("button, .pc-info"));
+    card.addEventListener(
+      "click",
+      (event) => {
+        if (insideControl(event.target)) return;
+        event.stopPropagation();
+        toggleInfo(card, info, fill);
+      },
+      true,
+    );
+    card.addEventListener("dblclick", (event) => {
+      if (insideControl(event.target)) return;
+      closeInfo();
+      view.open();
+    });
+    card.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      void menuAt(id, event.clientX, event.clientY);
+    });
+    card.addEventListener(
+      "keydown",
+      (event) => {
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        if (!target?.classList.contains("book-entry")) return;
+        const stop = () => {
+          event.preventDefault();
+          event.stopPropagation();
+        };
+        if (event.key === " ") {
+          stop();
+          toggleInfo(card, info, fill);
+        } else if (event.key === "F2") {
+          stop();
+          void editBook(id).catch(showIssue);
+        } else if (event.key === "Delete") {
+          stop();
+          const book = find();
+          if (book) confirmDelete(book);
+        } else if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+          stop();
+          void bookMenu(id, more);
+        } else if (event.key.startsWith("Arrow")) {
+          stop();
+          moveFocus(target, event.key);
+        }
+      },
+      true,
+    );
+    return {
+      update(book: CatalogBook, names: string[]) {
+        current = { book, names };
+        coverTitle.textContent = book.title;
+        coverAuthor.textContent = book.author ?? "";
+        fillBar.style.inlineSize = `${Math.max(0, Math.min(100, book.progress))}%`;
+        card.title = book.title;
+      },
+    };
+  }
+
+  function openTagFilter() {
+    const rows = tags.map(({ id, name }) => {
+      const row = node("label", undefined, "pc-tag-row");
+      const check = node("input");
+      check.type = "checkbox";
+      check.checked = selectedTags.has(id);
+      check.addEventListener("change", () => {
+        if (check.checked) selectedTags.add(id);
+        else selectedTags.delete(id);
+        render();
+      });
+      const count = books.filter(({ tagIds }) => tagIds.includes(id)).length;
+      row.append(check, node("span", name, "pc-tag-name"), node("span", number.format(count), "pc-tag-count"));
+      return row;
+    });
+    const menu = popover(tagsButton, text("title.tags"), rows, {
+      className: "pc-tag-popover",
+      gap: 4,
+      align: "start",
+    });
+    menu.tabIndex = -1;
+    menu.focus({ preventScroll: true });
   }
 
   function refreshChips() {
@@ -314,6 +646,29 @@ export function mountCatalog(
       searchButton.setAttribute("aria-expanded", "false");
     }
 
+    if (pc) {
+      closeInfo();
+      const total = isEmpty
+        ? text("lib.countEmpty")
+        : text(books.length === 1 ? "lib.countOne" : "lib.count").replace(
+            "{n}",
+            number.format(books.length),
+          );
+      pcKicker.textContent = total;
+      pcCount.hidden = isEmpty || !active;
+      pcCountLabel.textContent = text("lib.filtered")
+        .replace("{n}", number.format(selected.length))
+        .replace("{m}", number.format(books.length));
+      for (const tab of pcTabs) {
+        tab.setAttribute("aria-pressed", String((tab.dataset.status || null) === filter.status));
+      }
+      tagsButton.hidden = !tags.length;
+      tagsBadge.textContent = selectedTags.size ? number.format(selectedTags.size) : "";
+      tagsButton.classList.toggle("active", selectedTags.size > 0);
+      sortValue.textContent = text(`sort.${filter.order}`);
+      host.querySelector(".pc-band")?.toggleAttribute("hidden", false);
+      host.querySelector(".pc-filter-bar")?.toggleAttribute("hidden", isEmpty);
+    }
     for (const entry of cards.values()) entry.card.hidden = true;
     let next = list.firstElementChild;
     for (const book of selected) {
@@ -334,6 +689,7 @@ export function mountCatalog(
             .replace("{n}", pages)
         : (book.author ?? "");
       entry.more.setAttribute("aria-label", `${text("card.more")} · ${book.title}`);
+      entry.pc?.update(book, names);
       entry.view.update(
         book.title,
         metadata,
@@ -369,7 +725,7 @@ export function mountCatalog(
   }
 
   let menuOpening = false;
-  async function bookMenu(id: string, anchor: HTMLElement) {
+  async function bookMenu(id: string, anchor: HTMLElement, align: "start" | "end" = "end") {
     const book = books.find((entry) => entry.id === id);
     if (!book || menuOpening) return;
     const later = (action: () => void) => window.setTimeout(action, 0);
@@ -398,7 +754,7 @@ export function mountCatalog(
         button(text("common.delete"), () => later(() => confirmDelete(book)), "danger-text"),
       ],
       // Frame 7 opens the menu just below the three dots, over the lower edge of the button.
-      { className: "book-popover", gap: -8 },
+      { className: "book-popover", gap: pc ? 2 : -8, align },
     );
     menu.tabIndex = -1;
     menu.focus({ preventScroll: true });

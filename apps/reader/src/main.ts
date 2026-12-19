@@ -5,6 +5,8 @@ import "./fonts/fonts.css";
 import { addGlyph, libraryDocumentIcon, libraryTopography } from "./library/artwork";
 import { desktopImporter, escapeAsBack, isDesktop, openDesktopLibrary } from "./library/desktop";
 import { backupActions } from "./library/desktop-backup";
+import { pcShortcut, watchPcBand } from "./library/pc-layout";
+import { mountTopography } from "./library/topography-motion";
 import {
   DEFAULT_PASSAGE_KEY,
   DEFAULT_SPEED_KEY,
@@ -21,6 +23,7 @@ import {
 } from "./reading/selection";
 import { button, icon, modal, node, switchRow, vectorIcon } from "./ui";
 import "./style.css";
+import "./pc.css";
 
 const themes = [
   { id: "dia", label: "pal.day", dark: false },
@@ -273,9 +276,66 @@ function linkRow(label: string, action: () => void) {
   return { row, value };
 }
 
+// M5D-T05 (TELAS-pc §2, A-120): on Windows the tab bar becomes the sidebar, with the live
+// contour ornament blurred behind it and "Adicionar PDF" at the bottom.
+function pcSidebar(
+  nav: HTMLElement,
+  tabs: HTMLButtonElement[],
+  add: HTMLButtonElement | undefined,
+  show: (screen: "home" | "notes" | "settings") => void,
+  home: HTMLElement,
+) {
+  nav.classList.add("pc-sidebar");
+  const artwork = node("div", undefined, "pc-side-topography");
+  artwork.setAttribute("aria-hidden", "true");
+  mountTopography(artwork, { lineWidth: 3, strong: true });
+  const brand = node("div", undefined, "pc-brand");
+  const mark = node("span", text("app.name").charAt(0), "pc-brand-mark");
+  mark.setAttribute("aria-hidden", "true");
+  brand.append(node("span", text("app.name"), "pc-brand-name"), mark);
+  const keys = ["Ctrl+1", "Ctrl+2", "Ctrl+3"];
+  tabs.forEach((tab, index) => {
+    const label = tab.lastChild?.textContent ?? "";
+    tab.lastChild?.remove();
+    tab.append(node("span", label, "pc-nav-label"));
+    tab.title = text("pc.tip").replace("{name}", label).replace("{key}", keys[index] ?? "");
+  });
+  const bottom = node("div", undefined, "pc-side-bottom");
+  if (add) {
+    add.classList.add("pc-add");
+    add.title = text("pc.tip").replace("{name}", text("lib.add")).replace("{key}", "Ctrl+O");
+    add.append(node("span", text("lib.add"), "pc-nav-label"));
+    bottom.append(add);
+  }
+  nav.prepend(artwork, brand);
+  nav.append(bottom);
+  document.addEventListener("keydown", (event) => {
+    const action = pcShortcut(event);
+    const app = document.querySelector("main");
+    if (!action || app?.inert || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    if (action === "add") {
+      show("home");
+      if (add && !add.disabled) add.click();
+    } else if (action === "search") {
+      show("home");
+      home.querySelector<HTMLInputElement>(".pc-search input")?.focus();
+    } else show(action);
+  });
+  // TELAS-pc §10: never the WebView2 menu on the library screens (fields keep theirs for now).
+  document.addEventListener("contextmenu", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("main") && !target.closest("input, textarea")) event.preventDefault();
+  });
+}
+
 async function start(container: HTMLElement) {
   applyLanguage();
   applyTheme(selectedTheme);
+  if (isDesktop()) {
+    root.classList.add("pc");
+    watchPcBand(root);
+  }
   root.classList.toggle(
     "reduce-effects",
     localStorage.getItem("pagepace.reduceEffects") === "true",
@@ -293,6 +353,7 @@ async function start(container: HTMLElement) {
   let tagCount = () => 0;
   let refreshNotes: (() => Promise<void>) | undefined;
   const desktop = isDesktop();
+  let addButton: HTMLButtonElement | undefined;
   if (desktop) escapeAsBack();
   if (Capacitor.getPlatform() === "android" || desktop) {
     try {
@@ -306,6 +367,7 @@ async function start(container: HTMLElement) {
         : androidPlatform;
       const mounted = await mountPdfImport(home, text, ask, platform);
       ({ manageTags: tags, tagCount } = mounted);
+      addButton = mounted.add;
       const view = mountNotes(notes, {
         library: mounted.library,
         text,
@@ -541,6 +603,120 @@ async function start(container: HTMLElement) {
     ),
   );
 
+  // TELAS-pc §9 (M5D-T05): two columns on the PC, the index at the left and the form at the
+  // right, with the short choices as inline controls instead of dialogs.
+  let pcTagHost: HTMLElement | undefined;
+  if (desktop) {
+    settings.classList.add("pc-settings");
+    const artwork = node("div", undefined, "pc-band-topography");
+    artwork.setAttribute("aria-hidden", "true");
+    mountTopography(artwork);
+    settingsHeader.querySelector(".library-header-topography")?.replaceWith(artwork);
+    settingsHeader.classList.add("pc-band");
+    const select = (
+      label: string,
+      options: readonly { value: string; label: string }[],
+      current: string,
+      change: (value: string) => void,
+    ) => {
+      const control = node("select", undefined, "pc-select");
+      control.setAttribute("aria-label", label);
+      for (const option of options) {
+        const item = node("option", option.label);
+        item.value = option.value;
+        control.append(item);
+      }
+      control.value = current;
+      control.addEventListener("change", () => change(control.value));
+      return control;
+    };
+    const inlineRow = (label: string, control: HTMLElement, hint?: string) => {
+      const row = node("div", undefined, "settings-row pc-settings-row");
+      const copy = node("span", undefined, "settings-row-text");
+      copy.append(node("span", label));
+      if (hint) copy.append(node("small", hint, "settings-hint"));
+      row.append(copy, control);
+      return row;
+    };
+    const speed = speedField(text, readingDefaults().speedWpm, (value) =>
+      localStorage.setItem(DEFAULT_SPEED_KEY, String(value)),
+    );
+    speedRow.row.replaceWith(inlineRow(text("set.defaultSpeed"), speed.wrapper, text("speed.hint")));
+    passageRow.row.replaceWith(
+      inlineRow(
+        text("chunk.label"),
+        select(text("chunk.label"), passageOptions(text), readingDefaults().passageKind, (value) =>
+          localStorage.setItem(DEFAULT_PASSAGE_KEY, value),
+        ),
+      ),
+    );
+    countdownRow.row.replaceWith(
+      inlineRow(
+        text("set.countdown"),
+        select(
+          text("set.countdown"),
+          PASSAGE_COUNTDOWNS.map((value) => ({ value: String(value), label: countdownLabel(value) })),
+          String(passageCountdownFrom(localStorage.getItem(PASSAGE_COUNTDOWN_KEY))),
+          (value) => localStorage.setItem(PASSAGE_COUNTDOWN_KEY, value),
+        ),
+        text("set.countdown.body"),
+      ),
+    );
+    const swatches = palette("pc-settings-theme", (theme) => {
+      applyTheme(theme);
+      localStorage.setItem("pagepace.theme", theme.id);
+    });
+    swatches.classList.add("pc-palette");
+    paletteRow.row.replaceWith(inlineRow(text("pal.title"), swatches));
+    languageRow.row.replaceWith(
+      inlineRow(
+        text("set.language"),
+        select(
+          text("set.language"),
+          languageChoices.map(({ id, label }) => ({ value: id, label: text(label) })),
+          language,
+          (value) => {
+            localStorage.setItem("pagepace.language", value);
+            location.reload();
+          },
+        ),
+      ),
+    );
+    // Gerenciar tags is a table inside the Biblioteca group, renamed in place (frame PC 47).
+    pcTagHost = node("div", undefined, "pc-tag-manager");
+    pcTagHost.append(node("p", text("tags.manage"), "pc-settings-subtitle"));
+    const tagTable = node("div");
+    pcTagHost.append(tagTable);
+    manage.row.replaceWith(pcTagHost);
+    const index = node("nav", undefined, "pc-settings-index");
+    index.setAttribute("aria-label", text("set.title"));
+    const form = node("div", undefined, "pc-settings-form");
+    const labels = [...settings.querySelectorAll<HTMLElement>(".settings-group-label")];
+    const entries = labels.map((label) => {
+      const entry = button(label.textContent ?? "", () => {
+        form.scrollTo({ top: label.offsetTop - form.offsetTop - 8 });
+      });
+      index.append(entry);
+      return entry;
+    });
+    form.append(...[...settings.children].filter((child) => child !== settingsHeader));
+    const body = node("div", undefined, "pc-settings-body");
+    body.append(index, form);
+    settings.append(body);
+    const markCurrent = () => {
+      let current = 0;
+      labels.forEach((label, position) => {
+        if (label.offsetTop - form.offsetTop - 24 <= form.scrollTop) current = position;
+      });
+      if (form.scrollTop + form.clientHeight >= form.scrollHeight - 2) current = labels.length - 1;
+      entries.forEach((entry, position) => {
+        entry.setAttribute("aria-current", String(position === current));
+      });
+    };
+    form.addEventListener("scroll", markCurrent, { passive: true });
+    markCurrent();
+  }
+
   const nav = node("nav", undefined, "app-nav");
   const homeTab = button(text("nav.home"), () => show("home"));
   const notesTab = button(text("nav.notes"), () => show("notes"));
@@ -555,6 +731,8 @@ async function start(container: HTMLElement) {
   function show(screen: "home" | "notes" | "settings") {
     if (screen === "settings") {
       showTagCount();
+      const table = pcTagHost?.lastElementChild;
+      if (table instanceof HTMLElement) void tags?.(table).catch(() => undefined);
       focusSwitch.checked = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
     }
     if (screen === "notes") void refreshNotes?.().catch(() => undefined);
@@ -568,6 +746,7 @@ async function start(container: HTMLElement) {
   }
   nav.append(homeTab, notesTab, settingsTab);
   container.append(nav);
+  if (desktop) pcSidebar(nav, [homeTab, notesTab, settingsTab], addButton, show, home);
   show("home");
 }
 
