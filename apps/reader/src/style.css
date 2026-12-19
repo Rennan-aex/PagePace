@@ -2123,7 +2123,9 @@ dialog.dyn-settings {
   overscroll-behavior: contain;
 }
 
-.dyn-settings .dialog-body > .primary {
+/* "Começar a ler" sits in the panel of "Como você quer ler?" since A-116. */
+.dyn-settings .dialog-body > .primary,
+.open-panel > .open-start {
   inline-size: 100%;
   min-block-size: 52px;
   margin-block-start: var(--s5);

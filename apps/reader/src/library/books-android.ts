@@ -262,7 +262,9 @@ export function mountBooks(
             onPause,
           );
         },
+        // Once pages were read, the card keeps their count while the extraction holds.
         () => {
+          if (last) return;
           status.textContent = text("import.pending");
           progress.hidden = true;
         },
