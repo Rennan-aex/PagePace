@@ -13,7 +13,14 @@ describe("PC layout by width (TELAS-pc §1)", () => {
 
   it("maps the window shortcuts", () => {
     const key = (k: string, extra: Partial<KeyboardEvent> = {}) =>
-      ({ key: k, ctrlKey: true, altKey: false, metaKey: false, shiftKey: false, ...extra }) as KeyboardEvent;
+      ({
+        key: k,
+        ctrlKey: true,
+        altKey: false,
+        metaKey: false,
+        shiftKey: false,
+        ...extra,
+      }) as KeyboardEvent;
     expect(pcShortcut(key("1"))).toBe("home");
     expect(pcShortcut(key("2"))).toBe("notes");
     expect(pcShortcut(key("3"))).toBe("settings");

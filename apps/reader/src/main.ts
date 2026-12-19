@@ -304,7 +304,9 @@ function pcSidebar(
     const label = tab.lastChild?.textContent ?? "";
     tab.lastChild?.remove();
     tab.append(node("span", label, "pc-nav-label"));
-    tab.title = text("pc.tip").replace("{name}", label).replace("{key}", keys[index] ?? "");
+    tab.title = text("pc.tip")
+      .replace("{name}", label)
+      .replace("{key}", keys[index] ?? "");
   });
   const bottom = node("div", undefined, "pc-side-bottom");
   if (add) {
@@ -335,8 +337,9 @@ function pcSidebar(
   document.body.append(layer);
   const blocked = () =>
     Boolean(document.querySelector("main")?.inert || document.querySelector("dialog[open]"));
-  (window as { __pagepaceDrag?: (kind: string, pdfs: number, others: number) => void })
-    .__pagepaceDrag = (kind, pdfs, others) => {
+  (
+    window as { __pagepaceDrag?: (kind: string, pdfs: number, others: number) => void }
+  ).__pagepaceDrag = (kind, pdfs, others) => {
     layer.hidden = kind !== "enter" || blocked();
     if (kind !== "drop" || blocked()) return;
     if (pdfs > 0) {
@@ -663,7 +666,9 @@ async function start(container: HTMLElement) {
     const speed = speedField(text, readingDefaults().speedWpm, (value) =>
       localStorage.setItem(DEFAULT_SPEED_KEY, String(value)),
     );
-    speedRow.row.replaceWith(inlineRow(text("set.defaultSpeed"), speed.wrapper, text("speed.hint")));
+    speedRow.row.replaceWith(
+      inlineRow(text("set.defaultSpeed"), speed.wrapper, text("speed.hint")),
+    );
     passageRow.row.replaceWith(
       inlineRow(
         text("chunk.label"),
@@ -677,7 +682,10 @@ async function start(container: HTMLElement) {
         text("set.countdown"),
         select(
           text("set.countdown"),
-          PASSAGE_COUNTDOWNS.map((value) => ({ value: String(value), label: countdownLabel(value) })),
+          PASSAGE_COUNTDOWNS.map((value) => ({
+            value: String(value),
+            label: countdownLabel(value),
+          })),
           String(passageCountdownFrom(localStorage.getItem(PASSAGE_COUNTDOWN_KEY))),
           (value) => localStorage.setItem(PASSAGE_COUNTDOWN_KEY, value),
         ),

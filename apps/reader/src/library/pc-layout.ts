@@ -24,7 +24,9 @@ export function watchPcBand(root: HTMLElement, target: Window = window) {
 }
 
 /** Ctrl+1/2/3, Ctrl+O and Ctrl+F of TELAS-pc §10, while no reader or dialog is open. */
-export function pcShortcut(event: KeyboardEvent): "home" | "notes" | "settings" | "add" | "search" | null {
+export function pcShortcut(
+  event: KeyboardEvent,
+): "home" | "notes" | "settings" | "add" | "search" | null {
   if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return null;
   switch (event.key.toLowerCase()) {
     case "1":
@@ -47,7 +49,12 @@ export function pcShortcut(event: KeyboardEvent): "home" | "notes" | "settings" 
  * cover, over the next cards, never pushing them to another row; to the left when the right
  * side has no room.
  */
-export function infoPanelSide(coverLeft: number, coverRight: number, panelWidth: number, gridRight: number) {
+export function infoPanelSide(
+  coverLeft: number,
+  coverRight: number,
+  panelWidth: number,
+  gridRight: number,
+) {
   if (coverRight + panelWidth <= gridRight) return "right";
   return coverLeft - panelWidth >= 0 ? "left" : "right";
 }

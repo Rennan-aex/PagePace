@@ -156,7 +156,8 @@ export function popover(
   if (dialog.getBoundingClientRect().bottom > floor - 8) {
     dialog.style.insetBlockStart = `${Math.max(8, bounds.top - gap - dialog.offsetHeight)}px`;
   }
-  const overflow = dialog.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
+  const overflow =
+    dialog.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
   if (align === "start" && overflow > 0) {
     dialog.style.insetInlineStart = `${Math.max(8, bounds.left - overflow)}px`;
   }

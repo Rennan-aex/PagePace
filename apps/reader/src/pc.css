@@ -109,7 +109,11 @@
   inset: -12px;
   filter: blur(3.5px);
   opacity: 0.8;
-  mask-image: linear-gradient(var(--ink), color-mix(in srgb, var(--ink) 45%, transparent) 45%, var(--ink));
+  mask-image: linear-gradient(
+    var(--ink),
+    color-mix(in srgb, var(--ink) 45%, transparent) 45%,
+    var(--ink)
+  );
   pointer-events: none;
 }
 
@@ -121,7 +125,8 @@
   block-size: 100%;
 }
 
-:root:is(.t-meia, .reduce-effects) :is(.pc-side-topography, .pc-band-topography, .pc-empty-topography) {
+:root:is(.t-meia, .reduce-effects)
+  :is(.pc-side-topography, .pc-band-topography, .pc-empty-topography) {
   display: none;
 }
 
@@ -1094,16 +1099,13 @@
   inline-size: 36px;
   block-size: 20px;
   border-radius: 4px;
-  background:
-    linear-gradient(var(--ink), var(--ink)) 3px 50% / 12px 12px no-repeat
-    var(--bg);
+  background: linear-gradient(var(--ink), var(--ink)) 3px 50% / 12px 12px no-repeat var(--bg);
 }
 
 :root.pc input.settings-switch:checked {
   border-color: var(--amber);
   background:
-    linear-gradient(var(--on-amber), var(--on-amber)) 19px 50% / 12px 12px no-repeat
-    var(--amber);
+    linear-gradient(var(--on-amber), var(--on-amber)) 19px 50% / 12px 12px no-repeat var(--amber);
 }
 
 .pc-select {

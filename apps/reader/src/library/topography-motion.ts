@@ -4,8 +4,8 @@
 // coordinates, so the title band and the sidebar show one continuous relief.
 
 const GRADIENTS = [
-  1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1, 0, 1, 1, 0, -1,
-  1, 0, 1, -1, 0, -1, -1,
+  1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1, 0, 1, 1, 0, -1, 1,
+  0, 1, -1, 0, -1, -1,
 ];
 const perm = new Uint8Array(512);
 const perm12 = new Uint8Array(512);
@@ -33,9 +33,7 @@ function corner(gi: number, x: number, y: number, z: number) {
   const g = gi * 3;
   t *= t;
   return (
-    t *
-    t *
-    ((GRADIENTS[g] ?? 0) * x + (GRADIENTS[g + 1] ?? 0) * y + (GRADIENTS[g + 2] ?? 0) * z)
+    t * t * ((GRADIENTS[g] ?? 0) * x + (GRADIENTS[g + 1] ?? 0) * y + (GRADIENTS[g + 2] ?? 0) * z)
   );
 }
 
@@ -67,12 +65,7 @@ export function noise3(x: number, y: number, z: number): number {
   return (
     32 *
     (corner(g(ii + p(jj + p(kk))), x0, y0, z0) +
-      corner(
-        g(ii + i1 + p(jj + j1 + p(kk + k1))),
-        x0 - i1 + G3,
-        y0 - j1 + G3,
-        z0 - k1 + G3,
-      ) +
+      corner(g(ii + i1 + p(jj + j1 + p(kk + k1))), x0 - i1 + G3, y0 - j1 + G3, z0 - k1 + G3) +
       corner(
         g(ii + i2 + p(jj + j2 + p(kk + k2))),
         x0 - i2 + 2 * G3,
@@ -125,7 +118,8 @@ export function contour(
       const b = at(top + i + 1);
       const c = at(bottom + i + 1);
       const d = at(bottom + i);
-      const index = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0);
+      const index =
+        (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0);
       if (index === 0 || index === 15) continue;
       const x = i * cell;
       const T = (): [number, number] => [x + (cell * (level - a)) / (b - a), y];

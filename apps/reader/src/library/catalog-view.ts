@@ -100,28 +100,28 @@ export function mountCatalog(
   search.placeholder = text("search.placeholder");
   search.setAttribute("aria-label", search.placeholder);
   function openSort(anchor: HTMLElement, align: "start" | "end" = "end") {
-      const menu = popover(
-        anchor,
-        text("sort.label"),
-        orders.map((order) => {
-          const option = button(
-            "",
-            () => {
-              filter.order = order;
-              render();
-            },
-            "sort-option",
-          );
-          const checkmark = vectorIcon("M5 12l5 5L20 7");
-          checkmark.classList.add("sort-checkmark");
-          option.append(node("span", text(`sort.${order}`)), checkmark);
-          option.setAttribute("aria-pressed", String(order === filter.order));
-          return option;
-        }),
-        { className: "sort-popover", gap: pc ? 4 : 16, align },
-      );
-      menu.tabIndex = -1;
-      menu.focus({ preventScroll: true });
+    const menu = popover(
+      anchor,
+      text("sort.label"),
+      orders.map((order) => {
+        const option = button(
+          "",
+          () => {
+            filter.order = order;
+            render();
+          },
+          "sort-option",
+        );
+        const checkmark = vectorIcon("M5 12l5 5L20 7");
+        checkmark.classList.add("sort-checkmark");
+        option.append(node("span", text(`sort.${order}`)), checkmark);
+        option.setAttribute("aria-pressed", String(order === filter.order));
+        return option;
+      }),
+      { className: "sort-popover", gap: pc ? 4 : 16, align },
+    );
+    menu.tabIndex = -1;
+    menu.focus({ preventScroll: true });
   }
   const sort = icon(text("sort.label"), "", () => openSort(sort), "icon search-sort");
   const fieldGlyph = vectorIcon("M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z");
@@ -179,7 +179,12 @@ export function mountCatalog(
   const sortButton = button("", () => openSort(sortButton, "start"), "pc-dropdown");
   const sortValue = node("span", undefined, "pc-dropdown-value");
   const sortIcon = vectorIcon("M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4");
-  sortButton.append(sortIcon, node("span", `${text("sort.label")}:`, "pc-dropdown-key"), sortValue, caret());
+  sortButton.append(
+    sortIcon,
+    node("span", `${text("sort.label")}:`, "pc-dropdown-key"),
+    sortValue,
+    caret(),
+  );
   sortButton.setAttribute("aria-haspopup", "dialog");
   if (pc) {
     host.classList.add("pc-library");
@@ -461,7 +466,12 @@ export function mountCatalog(
       },
       "danger",
     );
-    const infoMore = icon(text("card.more"), "⋮", () => void bookMenu(id, infoMore), "icon pc-info-more");
+    const infoMore = icon(
+      text("card.more"),
+      "⋮",
+      () => void bookMenu(id, infoMore),
+      "icon pc-info-more",
+    );
     const infoActions = node("div", undefined, "pc-info-actions");
     infoActions.append(read, details, remove, infoMore);
     panel.append(infoTitle, infoMeta, facts, infoActions);
@@ -570,7 +580,11 @@ export function mountCatalog(
         render();
       });
       const count = books.filter(({ tagIds }) => tagIds.includes(id)).length;
-      row.append(check, node("span", name, "pc-tag-name"), node("span", number.format(count), "pc-tag-count"));
+      row.append(
+        check,
+        node("span", name, "pc-tag-name"),
+        node("span", number.format(count), "pc-tag-count"),
+      );
       return row;
     });
     const menu = popover(tagsButton, text("title.tags"), rows, {
