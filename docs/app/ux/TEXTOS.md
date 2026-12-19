@@ -190,6 +190,9 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `dyn.countdown` | Começa em {n} | Starts in {n} |
 | `dyn.settings` | Ajustes de leitura | Reading settings |
 | `dyn.letterSize` | Tamanho da letra | Letter size |
+| `dyn.letterWeight` | Espessura da letra | Letter weight |
+| `weight.regular` | Fina | Thin |
+| `weight.bold` | Grossa | Bold |
 | `dyn.pause` | Pausa | Pause |
 | `dyn.pause.simple` | Simples | Simple |
 | `dyn.pause.context` | Com contexto | With context |

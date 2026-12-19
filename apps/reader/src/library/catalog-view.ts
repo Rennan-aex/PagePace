@@ -810,6 +810,8 @@ export function mountCatalog(
       const entry = cards.get(id);
       if (!entry) return;
       entry.card.scrollIntoView({ block: "nearest" });
+      // The notice's Abrir opens the book that is already there, like a tap on its card.
+      entry.view.open();
     },
   };
 }

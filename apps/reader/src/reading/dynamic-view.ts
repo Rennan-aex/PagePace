@@ -14,7 +14,11 @@ import {
   defaultSettings,
   FOCUS_LETTER_KEY,
   LETTER_SIZES,
+  LETTER_WEIGHT_KEY,
+  LETTER_WEIGHTS,
   type LetterSize,
+  type LetterWeight,
+  letterWeightFrom,
   RESUME_AT_KEY,
   type ReaderSettings,
   type ResumeAt,
@@ -213,6 +217,7 @@ export function openDynamicReader(
   screen.classList.toggle("dyn-focus", focusLetter);
   screen.dataset.pause = pauseMode;
   screen.dataset.size = settings.letterSize;
+  screen.dataset.weight = letterWeightFrom(localStorage.getItem(LETTER_WEIGHT_KEY));
   if (selection) screen.classList.add("dyn-selection");
 
   const top = node("div", undefined, "dyn-bar dyn-top");
@@ -677,6 +682,16 @@ export function openDynamicReader(
       },
     );
     size.group.classList.add("segmented-compact");
+    const weight = segmented<LetterWeight>(
+      text("dyn.letterWeight"),
+      LETTER_WEIGHTS.map((value) => ({ value, label: text(`weight.${value}`) })),
+      letterWeightFrom(screen.dataset.weight),
+      (value) => {
+        localStorage.setItem(LETTER_WEIGHT_KEY, value);
+        screen.dataset.weight = value;
+        paint(playback.snapshot);
+      },
+    );
     const focus = switchRow(text("focus.title"), focusLetter, (value) => {
       focusLetter = value;
       localStorage.setItem(FOCUS_LETTER_KEY, String(value));
@@ -750,6 +765,8 @@ export function openDynamicReader(
       passage.group,
       settingsLabel(text("dyn.letterSize")),
       size.group,
+      settingsLabel(text("dyn.letterWeight")),
+      weight.group,
       focus,
       settingsLabel(text("dyn.endOfChunk")),
       chunkEnd.group,
