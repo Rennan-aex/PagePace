@@ -1977,12 +1977,14 @@ input.settings-switch:checked {
   margin: 0 0 var(--s3);
 }
 
+/* M5D-T04 (frame n09, PO choice 2B): the rest of the page at 25% so it can be read;
+   the passage goes up to 50% to stay apart from it. */
 .dyn-context [data-tone="passage"] {
-  opacity: 0.3;
+  opacity: 0.5;
 }
 
 .dyn-context [data-tone="other"] {
-  opacity: 0.1;
+  opacity: 0.25;
 }
 
 .dyn-reader[data-pause="context"]:is(
@@ -2231,6 +2233,35 @@ dialog.dyn-settings {
 }
 
 /* "Começar a ler" sits in the panel of "Como você quer ler?" since A-116. */
+/* Frames n06–n07: fixed title and Pronto, scrolling middle with a line above Pronto. */
+dialog.dyn-settings-scroll[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dyn-settings-scroll > .dialog-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--s4));
+  padding: 0 var(--s4) var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+
+/* Rows keep their height; the body scrolls instead of squeezing them. */
+.dyn-settings-scroll > .dialog-body {
+  grid-auto-rows: max-content;
+}
+
+.dyn-settings-scroll > .primary {
+  flex: none;
+  inline-size: 100%;
+  min-block-size: 52px;
+  margin-block-start: var(--s4);
+  font-weight: 600;
+}
+
 .dyn-settings .dialog-body > .primary,
 .open-panel > .open-start {
   inline-size: 100%;
@@ -2294,6 +2325,8 @@ dialog.dyn-settings {
   border: 0;
   background: none;
   font: 700 1.625rem / 1.2 var(--f-title);
+  /* Playfair's default old-style figures sit low; lining figures centre in the box (n06). */
+  font-variant-numeric: lining-nums;
   text-align: center;
   appearance: textfield;
 }
@@ -2337,10 +2370,20 @@ dialog.dyn-settings {
   min-inline-size: 0;
 }
 
+/* Frame n08: 64 dp rows, page in 600 and the first words in 12 px under it. */
+.skip-dialog .skip-page {
+  min-block-size: 64px;
+}
+
+.skip-page .book-tag-name {
+  font-weight: 600;
+}
+
 .skip-page-snippet {
   overflow: hidden;
+  margin-block-start: 2px;
   color: var(--ink2);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2348,6 +2391,7 @@ dialog.dyn-settings {
 .skip-dialog .dialog-body > .primary {
   inline-size: 100%;
   min-block-size: 52px;
+  font-weight: 600;
   margin-block-start: var(--s4);
 }
 
@@ -2521,13 +2565,30 @@ dialog.dyn-settings {
 }
 
 .open-mode:disabled .open-preview,
-.open-mode:disabled .open-card-text > :not(.open-waiting) {
+.open-mode:disabled .open-card-text > :not(.open-waiting, .open-waiting-track) {
   opacity: 0.55;
 }
 
 .open-waiting {
   color: var(--ink);
   font-weight: 500;
+}
+
+/* Frame n05: the processing bar of the waiting card, like the library card's. */
+.open-waiting-track {
+  display: block;
+  block-size: 3px;
+  margin-block-start: 6px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.open-waiting-fill {
+  display: block;
+  block-size: 100%;
+  inline-size: 0;
+  border-radius: 2px;
+  background: var(--amber);
 }
 
 .open-mode-standard {

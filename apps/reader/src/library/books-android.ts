@@ -101,7 +101,11 @@ export function mountBooks(
       opening = true;
       // A book still being processed (extraction or OCR) asks the mode like any other.
       void flow
-        .openBook(record, record.pageCount === 0 && !failed)
+        .openBook(record, record.pageCount === 0 && !failed, () =>
+          progress.hidden || !progress.max || !progress.hasAttribute("value")
+            ? null
+            : progress.value / progress.max,
+        )
         .catch((error: unknown) => {
           // The reason goes to the log and, for testers' reports, after the notice (REV-X04).
           console.error("Could not open the book", error);

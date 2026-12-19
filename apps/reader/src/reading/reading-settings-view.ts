@@ -155,7 +155,10 @@ export function skipPagesRow(
   let selected = normalizePages(initial);
   const value = node("span", skippedSummary(text, selected.length), "settings-value");
   const row = button("", openList, "settings-row skip-row");
-  row.append(node("span", text("skip.label"), "settings-row-text"), value);
+  // Frame n07: the arrow of the other rows that open a list (Configurações).
+  const chevron = vectorIcon("M9 6l6 6-6 6");
+  chevron.classList.add("settings-chevron");
+  row.append(node("span", text("skip.label"), "settings-row-text"), value, chevron);
 
   function openList() {
     const { dialog, body, heading } = modal(text("skip.label"));

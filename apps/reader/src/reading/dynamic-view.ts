@@ -666,7 +666,8 @@ export function openDynamicReader(
 
   function openSettings() {
     const { dialog, body, heading } = modal(text("dyn.settings"));
-    dialog.classList.add("dyn-settings");
+    // Frames n06–n07: the title and Pronto stay put; only the choices between them scroll.
+    dialog.classList.add("dyn-settings", "dyn-settings-scroll");
     heading.tabIndex = -1;
     heading.autofocus = true;
     const speed = speedField(text, settings.speedWpm);
@@ -768,20 +769,20 @@ export function openDynamicReader(
       settingsLabel(text("dyn.letterWeight")),
       weight.group,
       focus,
-      settingsLabel(text("dyn.endOfChunk")),
-      chunkEnd.group,
-      settingsHint(text("dyn.endOfChunk.hint")),
-      gapGroup,
       settingsLabel(text("dyn.pause")),
       pauseChoice.group,
       settingsHint(text("dyn.pause.hint")),
       belowRow,
+      settingsLabel(text("dyn.endOfChunk")),
+      chunkEnd.group,
+      settingsHint(text("dyn.endOfChunk.hint")),
+      gapGroup,
       settingsLabel(text("resume.label")),
       resume.group,
       settingsHint(text("resume.hint")),
       skip.row,
-      done,
     );
+    dialog.append(done);
     dialog.addEventListener(
       "close",
       () => {
