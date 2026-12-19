@@ -968,7 +968,28 @@ export function mountCatalog(
     }
     if (mode === "import") fields.push(node("p", text("title.cancelNote"), "dialog-note"));
     form.prepend(...fields);
-    body.append(form);
+    if (pc) {
+      // TELAS-pc §4: the cover at the left, the fields at the right; the typeset cover follows
+      // what is typed, the same cover the grid will show.
+      const cover = node("div", undefined, "pc-title-cover");
+      cover.setAttribute("aria-hidden", "true");
+      const coverTitle = node("span", undefined, "pc-cover-title");
+      const coverAuthor = node("span", undefined, "pc-cover-author");
+      cover.append(coverTitle, node("i", undefined, "pc-cover-rule"), coverAuthor);
+      const follow = () => {
+        coverTitle.textContent = titleField.input.value;
+        coverAuthor.textContent = author.input.value;
+      };
+      follow();
+      titleField.input.addEventListener("input", follow);
+      author.input.addEventListener("input", follow);
+      dialog.addEventListener("pagepace-suggested", follow);
+      const columns = node("div", undefined, "pc-title-columns");
+      columns.append(cover, form);
+      body.append(columns);
+    } else {
+      body.append(form);
+    }
     dialog.classList.add("title-dialog");
     const closed = new Promise<string>((resolve) => {
       dialog.addEventListener("close", () => resolve(dialog.returnValue), { once: true });
@@ -985,6 +1006,7 @@ export function mountCatalog(
         if (found.title && titleField.input.value === shown.title)
           titleField.input.value = found.title;
         if (found.author && author.input.value === shown.author) author.input.value = found.author;
+        dialog.dispatchEvent(new Event("pagepace-suggested"));
       });
     }
     if ((await closed) !== "saved" && mode === "import") await removeBook(id);

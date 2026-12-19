@@ -3,7 +3,13 @@ import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
 import "./fonts/fonts.css";
 import { addGlyph, libraryDocumentIcon, libraryTopography } from "./library/artwork";
-import { desktopImporter, escapeAsBack, isDesktop, openDesktopLibrary } from "./library/desktop";
+import {
+  desktopImporter,
+  escapeAsBack,
+  isDesktop,
+  openDesktopLibrary,
+  takeDroppedPdfs,
+} from "./library/desktop";
 import { backupActions } from "./library/desktop-backup";
 import { pcShortcut, watchPcBand } from "./library/pc-layout";
 import { mountTopography } from "./library/topography-motion";
@@ -21,7 +27,7 @@ import {
   type PassageCountdown,
   passageCountdownFrom,
 } from "./reading/selection";
-import { button, icon, modal, node, switchRow, vectorIcon } from "./ui";
+import { button, icon, modal, node, switchRow, toast, vectorIcon } from "./ui";
 import "./style.css";
 import "./pc.css";
 
@@ -322,6 +328,22 @@ function pcSidebar(
       home.querySelector<HTMLInputElement>(".pc-search input")?.focus();
     } else show(action);
   });
+  // TELAS-pc §11: files dragged over the window, outside the readers. The shell calls this.
+  const layer = node("div", undefined, "pc-drop-layer");
+  layer.append(node("p", text("pc.drop"), "pc-drop-text"));
+  layer.hidden = true;
+  document.body.append(layer);
+  const blocked = () =>
+    Boolean(document.querySelector("main")?.inert || document.querySelector("dialog[open]"));
+  (window as { __pagepaceDrag?: (kind: string, pdfs: number, others: number) => void })
+    .__pagepaceDrag = (kind, pdfs, others) => {
+    layer.hidden = kind !== "enter" || blocked();
+    if (kind !== "drop" || blocked()) return;
+    if (pdfs > 0) {
+      show("home");
+      void takeDroppedPdfs().catch(() => undefined);
+    } else if (others > 0) toast(text("pc.notPdf"));
+  };
   // TELAS-pc §10: never the WebView2 menu on the library screens (fields keep theirs for now).
   document.addEventListener("contextmenu", (event) => {
     const target = event.target instanceof Element ? event.target : null;

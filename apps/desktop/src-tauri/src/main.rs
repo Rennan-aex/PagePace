@@ -38,10 +38,16 @@ fn main() {
             import::import_copy_next,
             import::import_finish,
             import::import_cancel,
+            import::import_take_dropped,
             backup::backup_create,
             backup::backup_inspect,
             backup::backup_restore,
         ])
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(drag) = event {
+                import::drag_drop(window, drag);
+            }
+        })
         .on_page_load(move |webview, payload| {
             if probing && payload.event() == PageLoadEvent::Finished {
                 let _ = webview.eval(probe::PAGE_SCRIPT);

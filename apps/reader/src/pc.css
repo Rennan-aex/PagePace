@@ -1258,15 +1258,27 @@
   outline: 0;
 }
 
+/* Fields stay one per line; Cancelar and the main button share the last line, at the right. */
 :root.pc body > dialog .form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 14px 8px;
 }
 
-:root.pc body > dialog .form-actions .form-issue {
-  flex-basis: 100%;
-  order: -1;
+:root.pc body > dialog .form-actions > :not(button) {
+  grid-column: 1 / -1;
+}
+
+:root.pc body > dialog .form-actions > button {
+  grid-column: 2;
+  margin-block-start: 6px;
+}
+
+:root.pc body > dialog .form-actions > button:is(.primary, .danger) {
+  grid-column: 3;
+}
+
+:root.pc body > dialog .form-actions > .form-issue:empty {
+  display: none;
 }
 
 :root.pc body > dialog .chip {
@@ -1274,4 +1286,87 @@
   padding: 0 8px;
   border-radius: 4px;
   font-size: 12px;
+}
+
+/* ---------- import title dialog (TELAS-pc §4) ---------- */
+:root.pc body > dialog.title-dialog:not(.tag-name-dialog) {
+  inline-size: min(600px, calc(100% - 48px));
+}
+
+.pc-title-columns {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.pc-title-cover {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  block-size: 210px;
+  padding: 64px 12px 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--on-paper);
+  text-align: center;
+  --cw: 150px;
+}
+
+:root.pc.pc-narrow .pc-title-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root.pc.pc-narrow .pc-title-cover {
+  display: none;
+}
+
+:root.pc body > dialog h2[tabindex="-1"]:focus-visible {
+  outline: 0;
+}
+
+/* ---------- drop layer (TELAS-pc §11) ---------- */
+.pc-drop-layer {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+  pointer-events: none;
+}
+
+.pc-drop-text {
+  margin: 0;
+  padding: 16px 28px;
+  border: 2px dashed var(--ink);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: 700 20px var(--f-title);
+}
+
+/* Toasts sit at the bottom right on the PC (DESIGN-pc §6). */
+:root.pc .toast {
+  inset-inline: auto 24px;
+  inset-block-end: 24px;
+  max-inline-size: 420px;
+  border-radius: 4px;
+}
+
+/* Narrow window (640–899 px): the filter bar keeps every control on one line. */
+:root.pc.pc-narrow .pc-filter-bar {
+  gap: 4px;
+}
+
+:root.pc.pc-narrow .pc-tab {
+  padding: 0 6px;
+}
+
+:root.pc.pc-narrow .pc-dropdown-key,
+:root.pc.pc-narrow .pc-filter-count > :not(.pc-link) {
+  display: none;
 }
