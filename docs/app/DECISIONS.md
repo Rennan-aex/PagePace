@@ -567,3 +567,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** A) liberar a extração junto com o PDF (pico somado de 555 MB na M3-T06, acima dos 500 da A-094); B) retomada no extrator, com `pageRange` e as páginas já lidas (mexe no núcleo e nas métricas); C) segurar o worker entre duas páginas enquanto a biblioteca está oculta.
 **Decisão** C. `runPausingWhileHidden` (`foreground-work.ts`) manda `pause`/`resume` ao worker (`extraction.worker.ts`), que espera antes de ler a página seguinte; o card mantém a contagem. Substitui a parte "recomeçar do início" da A-093; a extração continua sem rodar junto com o PDF.
 **Consequências** No Redmi, um PDF sintético de 3.000 páginas parou na 1.704 com o PDF aberto e seguiu da 1.704 ao voltar. O worker parado segura o que já leu enquanto o leitor está aberto: com ele parado na página 406, a soma (app, WebView e `:pdf`, PSS) deu 478 MB; com o mesmo livro já extraído e o PDF aberto, 595 MB. Excluir ainda aborta o worker na hora.
+
+### A-118 · Inter e Playfair Display dentro do app (OFL 1.1) · aceita (PO) · 2026-12-19
+
+**Contexto** Pergunta 28: o app pedia Inter e Playfair (DESIGN §3), mas não levava os arquivos; no Android tudo saía em Roboto e numa serifada do sistema.
+**Alternativas** A) aceitar a SIL OFL 1.1 só para fontes e incluir as duas; B) fontes do sistema; C) trocar por fontes do sistema parecidas e ajustar o protótipo.
+**Decisão** A, escolhida pelo PO. Subconjuntos `latin` e `latin-ext` variáveis (peso 100–900 e 400–900), sem itálico, copiados sem mudança do Fontsource 5.3 (`@fontsource-variable/inter` 5.3.2 e `playfair-display` 5.3.1) para `apps/reader/src/fonts/`, com as licenças ao lado e `@font-face` em `fonts.css`. Sem dependência npm nova. Precedente: ADR-099 do extrator.
+**Consequências** +193 KB no app; nenhum pedido de rede. Vale para a interface web (Android e Windows). O leitor nativo do PDF (Kotlin) segue com as fontes do sistema (LACUNAS 2026-12-12).

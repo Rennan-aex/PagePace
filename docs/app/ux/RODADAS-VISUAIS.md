@@ -194,7 +194,7 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [x] **Configurações · 10, 43, 49, 55, 61, 74, 75 e 92.** Já batiam.
 - [x] **Contagem · 76.** A explicação fica acima das opções, em 14 px, como no quadro.
 - [ ] **Sobre e Licenças · 77–78.** Ainda não existem no app (LACUNAS 2026-12-10): M5D-T04.
-- [ ] **Fontes.** Inter e Playfair não estão no app; tudo sai nas fontes do sistema (pergunta 28).
+- [x] **Fontes.** Inter e Playfair vão dentro do app desde a A-118 (pergunta 28); conferidas no Redmi em Configurações e Paleta (`cmp-fonts.png`).
 
 ## Limites das referências
 

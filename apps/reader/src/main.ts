@@ -1,6 +1,7 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
+import "./fonts/fonts.css";
 import { addGlyph, libraryDocumentIcon, libraryTopography } from "./library/artwork";
 import { desktopImporter, escapeAsBack, isDesktop, openDesktopLibrary } from "./library/desktop";
 import { backupActions } from "./library/desktop-backup";
