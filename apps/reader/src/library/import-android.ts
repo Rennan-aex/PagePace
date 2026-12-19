@@ -1,6 +1,7 @@
 import { registerPlugin } from "@capacitor/core";
 import { icon, node, type Text, toast } from "../ui";
 import { openAndroidLibrary } from "./android";
+import { addGlyph } from "./artwork";
 import { mountCatalog } from "./catalog-view";
 import { fileTitle } from "./file-title";
 import { type CopiedPdf, type PdfImporter, registerCopiedPdf } from "./import";
@@ -37,7 +38,8 @@ export async function mountPdfImport(
   { importer, openLibrary }: LibraryPlatform = androidPlatform,
 ) {
   const section = node("section", undefined, "pdf-import");
-  const pick = icon(text("lib.add"), "+", undefined, "icon primary");
+  const pick = icon(text("lib.add"), "", undefined, "icon primary");
+  pick.append(addGlyph());
   const cancel = node("button", text("common.cancel"));
   cancel.hidden = true;
   const progress = node("p");

@@ -182,6 +182,20 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [x] **Faixa do OCR no leitor · 28.** Cartão flutuante a 16 dp das laterais e 24 dp do pé, cantos de 16, contorno `--ink`, título em serifa 16 sp, texto 14 sp em `--ink` e barra de 3 dp. Parar e Continuar ficam (M4-T03). Conferidos Parado e Continuar.
 - [x] **Temas.** Cards de falha conferidos em Dia, Tarde, Noite, Meia-noite e inglês (`themes-importacao.png`).
 
+## Revisão final: primeiro uso, biblioteca e configurações (M5D-T03)
+
+**Comparação · 2026-12-19.** No Redmi (fonte em 90%), com a instalação separada `com.pagepace.reader.m5dt03`, cinco PDFs do corpus público importados juntos e três tags de teste. Quadros 1–7, 10–14, 38–61, 73–78, 80, 83 e 86–92. Evidência local em `.pagepace-cache/m5dt03/`: `cmp-fu.png`, `cmp-fu2.png`, `cmp-empty.png`, `cmp-lib.png`, `cmp-lib2.png`, `cmp-lib3.png`, `cmp-tags.png`, `cmp-set.png`, `cmp-set2.png`, `themes-final-a.png` e `themes-final-b.png` (Dia, Tarde, Noite, Meia-noite e inglês).
+
+- [x] **Primeiro uso · 5–6.** O fundo atrás do cartão agora repete a biblioteca vazia: contador "Coleção · vazia", seta, filete âmbar, ícone de documento e a barra de abas com ícones (antes, pílulas só com texto). "Passo 1 de 2" em 500 e 0,18em.
+- [x] **Biblioteca · 1–4, 38, 44, 50, 56.** Margens de 20 dp como as Configurações, lupa em contorno de 1 dp sem fundo, + desenhado (antes, o caractere), título do card em 600, contador em 500 e 0,18em.
+- [x] **Busca, filtros e ordenar · 86–90.** Já batiam.
+- [x] **Menu, Renomear, Detalhes, Excluir · 7, 73, 13, 11.** Já batiam.
+- [x] **Tags do livro · 91.** Nome da tag em 600 e contagem em 11 px/500.
+- [x] **Configurações · 10, 43, 49, 55, 61, 74, 75 e 92.** Já batiam.
+- [x] **Contagem · 76.** A explicação fica acima das opções, em 14 px, como no quadro.
+- [ ] **Sobre e Licenças · 77–78.** Ainda não existem no app (LACUNAS 2026-12-10): M5D-T04.
+- [ ] **Fontes.** Inter e Playfair não estão no app; tudo sai nas fontes do sistema (pergunta 28).
+
 ## Limites das referências
 
 - Os quadros estáticos orientam a forma e a composição. A preferência de reduzir movimento do Android, a persistência, as transições e as combinações de busca precisam ser conferidas no app.
