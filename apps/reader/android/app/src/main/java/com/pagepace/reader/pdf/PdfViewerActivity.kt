@@ -272,6 +272,8 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         )
         balloon = FrameLayout(this).apply {
             visibility = View.GONE
+            // Frame 26: the page dims behind the balloon.
+            setBackgroundColor(marking.scrim)
             // A tap outside the balloon closes it.
             isClickable = true
             setOnClickListener { hideBalloon() }
@@ -983,7 +985,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
                 rows.addView(View(this).apply { setBackgroundColor(palette.line) },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
             }
-            rows.addView(balloonRow(mark), LinearLayout.LayoutParams(
+            rows.addView(balloonRow(mark, marks.size > 1), LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
         }
@@ -1035,7 +1037,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
         closeBalloon.isEnabled = false
     }
 
-    private fun balloonRow(mark: PdfMark): View {
+    private fun balloonRow(mark: PdfMark, several: Boolean): View {
         val note = mark.noteText
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         if (note == null) {
@@ -1056,27 +1058,34 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             })
             texts.addView(smallText(noteDates(mark, null)), LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(4) })
+            ).apply { topMargin = dp(10) })
+            // Frame 26: Editar and Excluir in 14 sp/600 with 16 dp at the sides.
+            val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             texts.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 addView(outlineButton(context, marking, extra.edit) { editNote(mark) }.apply {
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    typeface = medium
+                    setPadding(dp(16), 0, dp(16), 0)
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)))
                 addView(outlineButton(context, marking, extra.delete) { deleteMark(mark) }.apply {
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    typeface = medium
+                    setPadding(dp(16), 0, dp(16), 0)
                     setTextColor(danger)
                     (background as GradientDrawable).setStroke((1.5f * density).toInt().coerceAtLeast(1), danger)
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)).apply {
-                    marginStart = dp(8)
+                    marginStart = dp(10)
                 })
             }, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(10) })
+            ).apply { topMargin = dp(12) })
         }
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(16), dp(14), dp(if (note == null) 8 else 16), dp(14))
-            addView(View(context).apply {
+            setPadding(dp(16), dp(16), dp(if (note == null) 8 else 16), dp(16))
+            // The colour bar tells marks apart; a lone note shows only its text (frame 26).
+            if (note == null || several) addView(View(context).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 background = GradientDrawable().apply {
                     cornerRadius = 2 * density

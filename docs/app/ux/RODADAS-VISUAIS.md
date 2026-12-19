@@ -168,8 +168,19 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [x] **Vazios · 34 e 37.** Anel de 90 com o lápis ou o marca-texto, título 22 px, no meio do espaço livre; "Nenhuma nota" no lugar de "0 notas · 0 livros"; nos Destaques, só o nome do livro.
 - [x] **Destaques · 35.** Curvas atrás do cabeçalho, folha de ponta a ponta até o pé, página em 12/500.
 - [x] **Criar nota · 25.** Diálogo nativo igual ao quadro, com o quarto estilo "Só a nota" (REV-X02).
-- [ ] **Balão da nota (26) e fim do Dinâmico por trecho (27).** Não conferidos: a seleção do leitor nativo não funciona no emulador, e o Redmi estava em uso (a rodada parou nele).
+- [x] **Balão da nota (26) e fim do Dinâmico por trecho (27).** Conferidos no Redmi em 2026-12-19 (grupo importação): o balão ganhou o escurecimento da página, folgas do quadro e Editar e Excluir em 14 sp/600; a barra de cor só aparece quando há mais de uma marca. No fim do trecho, ▶ mostra o ícone ↺ do quadro. Evidência: `cmp26.png` e `cmp27.png`.
 - [x] **Troca de modo.** Sem quadro novo além dos já conferidos (66 e 70–72); o ponto de leitura segue a A-029.
+
+## Importação e reconhecimento de texto (M5D-T03)
+
+**Comparação · 2026-12-19.** No Redmi (fonte em 90%), com a instalação separada `com.pagepace.reader.m5dt03` e PDFs de teste gerados no PC (fora do git): um escaneado de 40 e outro de 150 páginas, uma cópia com senha de um sintético, um arquivo danificado e os dois artigos do SciELO. Quadros 28, 62–64 e 81 em 390 × 844. Evidência local em `.pagepace-cache/m5dt03/`: `cmp28.png`, `cmp26.png`, `cmp27.png`, `themes-importacao.png` e as capturas `app/s1.png` a `app/s23.png`.
+
+- [x] **Processando · 62.** Card com "Documento digitalizado · N págs" enquanto o OCR roda, a legenda "Processando texto · página X de Y" e a barra; o aviso "Aguarde um momento" saiu do fluxo com a A-117.
+- [x] **Senha e danificado · 63.** Capa tracejada sem fundo, com cadeado ou alerta de 24 dp em `--ink2`; o aviso fica logo abaixo do título. O danificado mostra Remover (pílula de 44 dp, contorno `--danger`), que abre a confirmação de Excluir. Inserir senha não existe no app (LACUNAS).
+- [x] **Avisos de importação · 63 e 81.** "N livros adicionados" e "Este livro já está na biblioteca" com Abrir saem do texto acima da lista e flutuam sobre a barra de abas, como o aviso de Desfazer.
+- [ ] **PDF protegido · 64.** O app não abre PDF com senha (nem o extrator nem o leitor nativo): fica no BACKLOG.
+- [x] **Faixa do OCR no leitor · 28.** Cartão flutuante a 16 dp das laterais e 24 dp do pé, cantos de 16, contorno `--ink`, título em serifa 16 sp, texto 14 sp em `--ink` e barra de 3 dp. Parar e Continuar ficam (M4-T03). Conferidos Parado e Continuar.
+- [x] **Temas.** Cards de falha conferidos em Dia, Tarde, Noite, Meia-noite e inglês (`themes-importacao.png`).
 
 ## Limites das referências
 

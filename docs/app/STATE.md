@@ -1,9 +1,10 @@
 # STATE: app
 
 - **Fase atual:** M5D (telas do PC e fidelidade do celular). M5D-T01 concluída (plano em `ux/TELAS-pc.md`, A-112 e A-113). Antes: M5 (A-106, A-107, A-110, A-111).
-- **Próxima tarefa:** M5D-T03 (rodadas visuais do celular, `phases/M5D-telas-pc.md`), em andamento: grupos 1 (abertura e leitura dinâmica, com a pergunta 27, A-116), PDF e notas feitos (no grupo notas faltam o balão 26 e o fim do trecho 27 no Redmi); faltam importação e revisão final. Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
+- **Próxima tarefa:** M5D-T03 (rodadas visuais do celular, `phases/M5D-telas-pc.md`), em andamento: grupos 1 (abertura e leitura dinâmica, com a pergunta 27, A-116), PDF, notas (com 26 e 27) e importação e OCR feitos; falta a revisão final (primeiro uso, biblioteca e configurações contra o app atual, nos quatro temas e dois idiomas). Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **M5D-T03 · grupo importação e OCR (2026-12-19, branch `m5d-t03-import-ocr-round`):** quadros 26–28, 62–64 e 81 no Redmi. Card de senha e danificado com capa tracejada e Remover (`books-android.ts`, `catalog-view.ts`), avisos de importação flutuantes (`import-android.ts`), "Documento digitalizado" no OCR, faixa do OCR como cartão (`PdfOcrStrip.kt`), balão da nota com escurecimento (`PdfViewerActivity.kt`) e ↺ no fim do trecho (`dynamic-view.ts`). PDFs de teste gerados no PC (pypdf e Pillow fora do repo). O Redmi destrava a rotação a cada instalação: `adb shell cmd window user-rotation lock 0`. Próximo: revisão final.
 - **M5D-T03 · grupo notas (2026-12-18, branch `m5d-t03-notes-round`):** aba Notas, diálogo da nota e tela de Destaques ajustados aos quadros 29–37 (`style.css`, `notes-view.ts`, `highlights-view.ts`, texto `notes.none`); conferido no emulador `pagepace-api34` (Rebus extraído no PC, anotações de teste gravadas pelo CDP com `seed.js`; `tap.sh` agora sem o desvio de 136 px). Falta ver no Redmi o balão (26) e o fim do Dinâmico por trecho (27). Próximo: grupo importação e OCR.
 - **M5D-T03 · bugs do PO (2026-12-18, branch `m5d-t03-po-bug-fixes`):** (1) "Ir para o trecho" nos Destaques deixa a tela aberta atrás do PDF; Voltar volta a ela, que se atualiza (`highlights-view.ts`, `subscribe` do fluxo). (2) Livro em processamento mostra "Como você quer ler?" com a Dinâmica desligada (`open.dynamic.waiting`, LACUNAS) e a extração fica em pausa com o PDF aberto, sem recomeçar (A-117, `runPausingWhileHidden`). (3) Gradiente dos botões: regra central com `border-box no-repeat`; "Começar a ler" voltou à largura toda. Conferido no Redmi (instalação `.m5dt03`, PDFs sintéticos de 600 e 3.000 páginas em `Download/`).
 - **M5D-T03 · grupo PDF (2026-12-18):** leitor nativo (`PdfViewerActivity.kt`) ajustado aos quadros 21, 23, 24, 66 e 68 e conferido no Redmi nos quatro temas e em inglês (`RODADAS-VISUAIS.md`). App principal do Redmi atualizado; a pedido do PO, a instalação `.m5dt03`, os apps de teste e o PDF de `Download/` foram apagados (recriar com `rebuild-redmi.sh` e importar de novo). `PdfViewerTest` passou (instalação com sufixo: trocar `targetProcesses` só no build). Scripts: `rebuild-redmi.sh`, `pthemes.sh`, `crop.cjs`; quadros com `python -m http.server 8765` em `ux/prototipos` e Edge headless na porta 9411. Próximo: grupo notas, destaques e troca de modo.
@@ -19,6 +20,7 @@
 - Olhar no Redmi a abertura nova do livro e o leitor dinâmico (M5D-T03, grupo 1, A-116).
 - Olhar no Redmi as barras e o menu ⋮ do PDF (M5D-T03, grupo PDF).
 - Olhar no Redmi a aba Notas e a tela de Destaques (M5D-T03, grupo notas).
+- Olhar no Redmi os cards de PDF com senha e danificado, os avisos de importação e a faixa do OCR (M5D-T03, grupo importação).
 - Olhar no Redmi os três bugs corrigidos: voltar aos Destaques, livro em processamento e gradiente dos botões (A-117).
 - Conferir a M2-T04 no Redmi e o checklist manual do M2 (passo a passo na mensagem final da sessão).
 - Conferir a seleção da M3-T02 no Redmi (`tests/manual/m3-t02-selection-checklist.md`).
@@ -37,6 +39,8 @@
 
 ## Log
 
+- **2026-12-19 · M5D-T03 Rodada de importação e OCR.** Cards de falha, avisos flutuantes, faixa do OCR, balão da nota (26) e ↺ do fim do trecho (27) ajustados aos quadros e conferidos no Redmi.
+
+
 - **2026-12-18 · M5D-T03 Bugs do PO e rodada de notas.** Destaques voltam do PDF; livro em processamento pergunta o modo e a extração pausa (A-117); gradiente central nos botões (PR 154). Notas e Destaques ajustados aos quadros 29–37 no emulador.
 
-- **2026-12-18 · M5D-T03 Rodada visual: PDF original e seleção.** Barra de cima, barra de seleção, seletor, menu ⋮ e erro de página do leitor nativo ajustados aos quadros 21–24, 66 e 68; conferidos no Redmi nos quatro temas e em inglês. Busca, Sumário, Ajustes, Detalhes e alça ainda não existem.
