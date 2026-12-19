@@ -24,6 +24,13 @@ The fonts in `packages/extractor/test/fonts/` (Regular, Bold, Italic) are used
 by the test suite only. They are licensed under the SIL Open Font License
 1.1 — see `packages/extractor/test/fonts/LICENSE-SourceSerif4.md`.
 
+## Interface fonts (Inter and Playfair Display)
+
+The reader app bundles unmodified Fontsource subsets (latin and latin-ext,
+variable weight) of Inter and Playfair Display in `apps/reader/src/fonts/`.
+Both are licensed under the SIL Open Font License 1.1; the license texts are
+`LICENSE-Inter.txt` and `LICENSE-PlayfairDisplay.txt` in the same folder.
+
 ## Public corpus (downloaded at runtime, not redistributed)
 
 Most of the evaluation corpus is **not** committed to this repository:
