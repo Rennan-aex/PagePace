@@ -83,7 +83,9 @@ button:disabled {
 .primary,
 button[aria-pressed="true"],
 .icon[aria-expanded="true"] {
-  background: var(--hot);
+  /* The gradient covers the border box too: with the default origin it is sized to the
+     padding box and tiles again under the transparent border, a seam at the edges. */
+  background: var(--hot) border-box no-repeat;
   color: var(--on-amber);
   border-color: transparent;
 }
@@ -434,11 +436,6 @@ input[type="radio"] {
   grid-area: search;
   background-origin: border-box;
   background-repeat: no-repeat;
-}
-
-/* The shorthand in .icon[aria-expanded] resets the origin, which tiled the gradient under the transparent border. */
-.library-search[aria-expanded="true"] {
-  background: var(--hot) border-box no-repeat;
 }
 
 .library-search-glyph {
@@ -985,9 +982,8 @@ dialog.book-popover {
   font-weight: 500;
 }
 
-/* Painting under the transparent border avoids a seam at the gradient edge. */
-.title-dialog .tag-options .chip[aria-pressed="true"],
-.title-dialog .form-actions > .primary {
+/* The rule above sets its own background, so the chosen chip repeats the shared one. */
+.title-dialog .tag-options .chip[aria-pressed="true"] {
   border-color: transparent;
   background: var(--hot) border-box no-repeat;
 }
@@ -1248,7 +1244,6 @@ dialog.book-popover {
 .tags-dialog .book-tag-create .primary,
 .tags-dialog .form-actions > .primary {
   min-block-size: 52px;
-  background: var(--hot) border-box no-repeat;
   font-weight: 600;
 }
 
@@ -2409,6 +2404,21 @@ dialog.dyn-settings {
 .open-mode {
   inline-size: 100%;
   border-color: var(--line);
+}
+
+/* M5D-T03: while the book is processed the dynamic card is off; its note stays readable. */
+.open-mode:disabled {
+  opacity: 1;
+}
+
+.open-mode:disabled .open-preview,
+.open-mode:disabled .open-card-text > :not(.open-waiting) {
+  opacity: 0.55;
+}
+
+.open-waiting {
+  color: var(--ink);
+  font-weight: 500;
 }
 
 .open-mode-standard {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BookRemovedError,
   eitherSignal,
+  runPausingWhileHidden,
   runWhileVisible,
   type Visibility,
 } from "./foreground-work";
@@ -119,5 +120,55 @@ describe("eitherSignal (REV-X03)", () => {
     const both = eitherSignal(new AbortController().signal, removal.signal);
     expect(both.aborted).toBe(true);
     expect(both.reason).toBeInstanceOf(BookRemovedError);
+  });
+});
+
+describe("runPausingWhileHidden (A-117)", () => {
+  it("pauses while the viewer covers the screen and resumes without starting over", async () => {
+    const screen = fakeVisibility(true);
+    const events: string[] = [];
+    let starts = 0;
+    let finish: (value: string) => void = () => undefined;
+    const result = runPausingWhileHidden(
+      screen.visibility,
+      (onPause) => {
+        starts++;
+        onPause((paused) => events.push(paused ? "pause" : "resume"));
+        return new Promise<string>((resolve) => {
+          finish = resolve;
+        });
+      },
+      () => events.push("waiting"),
+      () => events.push("resumed"),
+    );
+    await tick();
+    screen.set(false);
+    screen.set(false);
+    screen.set(true);
+    finish("book");
+    expect(await result).toBe("book");
+    expect(starts).toBe(1);
+    expect(events).toEqual(["waiting", "pause", "resumed", "resume"]);
+    expect(screen.listeners.size).toBe(0);
+  });
+
+  it("waits for the screen before it starts", async () => {
+    const screen = fakeVisibility(false);
+    let starts = 0;
+    const result = runPausingWhileHidden(screen.visibility, async () => ++starts);
+    await tick();
+    expect(starts).toBe(0);
+    screen.set(true);
+    expect(await result).toBe(1);
+  });
+
+  it("lets a failure through and stops listening", async () => {
+    const screen = fakeVisibility(true);
+    await expect(
+      runPausingWhileHidden(screen.visibility, async () => {
+        throw new Error("failed");
+      }),
+    ).rejects.toThrow("failed");
+    expect(screen.listeners.size).toBe(0);
   });
 });

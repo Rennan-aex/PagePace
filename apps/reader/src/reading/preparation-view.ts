@@ -23,6 +23,11 @@ export interface PreparationOptions {
   start(reading: BookReading): void;
   /** With it, the dialog starts on the two mode cards (frame 8). */
   standard?: () => void;
+  /**
+   * The book is still being processed: the dynamic card stays off, saying it comes once
+   * the text is ready, and only the PDF opens (LACUNAS M5D-T03).
+   */
+  dynamicWaiting?: boolean;
 }
 
 export function passageOptions(text: Text) {
@@ -166,7 +171,12 @@ export function openPreparation(text: Text, options: PreparationOptions) {
     const dynamicChoice = button("", () => showPanel(true), "open-card open-mode");
     const dynamicPreview = node("div", undefined, "open-preview");
     dynamicPreview.append(chooserWord.element);
-    dynamicChoice.append(dynamicPreview, modeText(text, "dynamic"));
+    const dynamicText = modeText(text, "dynamic");
+    if (options.dynamicWaiting) {
+      dynamicChoice.disabled = true;
+      dynamicText.append(node("span", text("open.dynamic.waiting"), "open-card-desc open-waiting"));
+    }
+    dynamicChoice.append(dynamicPreview, dynamicText);
     const standardChoice = button(
       "",
       () => {

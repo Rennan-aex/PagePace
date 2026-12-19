@@ -119,6 +119,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `open.dynamic.desc` | Palavra por palavra, no seu ritmo. | One word at a time, at your pace. |
 | `open.standard` | Leitura padrão | Standard reading |
 | `open.standard.desc` | O PDF original, com anotações. | The original PDF, with annotations. |
+| `open.dynamic.waiting` | Disponível quando o texto terminar de ser processado. | Available once the text is processed. |
 | `speed.label` | Velocidade | Speed |
 | `speed.unit` | palavras por minuto | words per minute |
 | `speed.short` | {n} ppm | {n} wpm |
