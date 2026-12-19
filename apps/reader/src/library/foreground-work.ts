@@ -60,6 +60,41 @@ export async function runWhileVisible<T>(
   }
 }
 
+/**
+ * Runs work that can hold still (A-117): it starts only with the screen visible and, when
+ * the screen is hidden mid-way (the PDF viewer opened over the library), it is told to
+ * pause and later to resume, keeping its progress. `waiting` runs each time the screen
+ * hides and `resumed` each time it comes back.
+ */
+export async function runPausingWhileHidden<T>(
+  visibility: Visibility,
+  work: (onPause: (listener: (paused: boolean) => void) => void) => Promise<T>,
+  waiting: () => void = () => undefined,
+  resumed: () => void = () => undefined,
+): Promise<T> {
+  if (!visibility.visible()) {
+    waiting();
+    await whenVisible(visibility);
+  }
+  let paused = false;
+  const listeners: ((paused: boolean) => void)[] = [];
+  const stop = visibility.onChange(() => {
+    const hidden = !visibility.visible();
+    if (hidden === paused) return;
+    paused = hidden;
+    if (hidden) waiting();
+    else resumed();
+    for (const listener of listeners) listener(hidden);
+  });
+  try {
+    return await work((listener) => {
+      listeners.push(listener);
+    });
+  } finally {
+    stop();
+  }
+}
+
 /** The book left the library while it was being processed (REV-X03). */
 export class BookRemovedError extends Error {
   constructor() {

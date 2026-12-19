@@ -403,7 +403,7 @@ Ver `OPEN-QUESTIONS.md`.
 **Decisão** B. Cada ação é um grupo de ops (`<id>` e `<id>+space`) e Desfazer remove o último grupo. Juntar põe um espaço na emenda com `edit_text` sobre as duas palavras vizinhas, exceto se já houver espaço ou hífen no fim (o `merge_with_next` só concatena). Título marcado tem nível 2. A palavra salva do Dinâmico vai para a mesma posição no novo plano (juntar, separar e marcar não mudam a sequência de palavras). Ver original abre o PDF na primeira página do trecho. A perde a ligação com a reextração; C não está desenhada.
 **Consequências** Dinâmico, seleção e troca de modo leem o livro corrigido. Sumário do card segue o da extração. Testes em `corrections.test.ts` e `storage.test.ts`; o PO confere `tests/manual/m3-t05-corrections-checklist.md`.
 
-### A-093 · Extração só com a biblioteca visível · aceita · 2026-12-13
+### A-093 · Extração só com a biblioteca visível · aceita (recomeço trocado pela pausa da A-117) · 2026-12-13
 
 **Contexto** A M3-T06 repetiu a S-A4 com o leitor Kotlin (A-042, A-045). Rolando junto, a extração ficou 4 a 5 vezes mais lenta (Rebus 135 ms/página, Phobos 1.913) e o pico somado foi 398/555 MB; a rolagem não piorou (pior quadro 40 ms). Orçamento: 150 ms/página e 300 MB.
 **Alternativas** A) liberar a simultânea; B) bloquear "Leitura padrão" durante a extração (contraria A-020 e LACUNAS 2026-12-12); C) parar a extração quando a página fica oculta e recomeçar do início na volta; D) pausar sem perder o progresso (o extrator não tem retomada).
@@ -560,3 +560,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Contexto** Pergunta 27, opção A: a entrada provisória do card (Leitura padrão, Leitura dinâmica e sumário) dá lugar ao fluxo da spec (TELAS-biblioteca §§5–6, quadros 7, 8 e 70–72).
 **Decisão** O toque no card abre o livro no último modo, guardado no `mode` da leitura do livro (`"dynamic"` ou `"standard"`), sem mudar o progresso. Sem leitura guardada, um livro com posição no PDF abre no PDF; senão, "Como você quer ler?" mostra os dois cartões (Dinâmica leva ao painel, com "Escolher outro modo"). Sem texto extraído, o toque abre o PDF. O ⋮ ganha Modo de leitura, Velocidade e Tamanho do trecho do livro, com o valor atual.
 **Consequências** O sumário sai do card (fica no ⋮ do PDF). Textos novos `menu.mode.dynamic` e `menu.mode.standard`. Escolhas menores na LACUNAS (M5D-T03).
+
+### A-117 · Extração em pausa, sem recomeçar, enquanto o PDF está aberto · aceita (PO) · 2026-12-18
+
+**Contexto** O PO relatou que abrir um livro em processamento e sair dele recomeçava a extração do zero (alternativa C da A-093). Ele quer que continue de onde estava.
+**Alternativas** A) liberar a extração junto com o PDF (pico somado de 555 MB na M3-T06, acima dos 500 da A-094); B) retomada no extrator, com `pageRange` e as páginas já lidas (mexe no núcleo e nas métricas); C) segurar o worker entre duas páginas enquanto a biblioteca está oculta.
+**Decisão** C. `runPausingWhileHidden` (`foreground-work.ts`) manda `pause`/`resume` ao worker (`extraction.worker.ts`), que espera antes de ler a página seguinte; o card mantém a contagem. Substitui a parte "recomeçar do início" da A-093; a extração continua sem rodar junto com o PDF.
+**Consequências** No Redmi, um PDF sintético de 3.000 páginas parou na 1.704 com o PDF aberto e seguiu da 1.704 ao voltar. O worker parado segura o que já leu enquanto o leitor está aberto: com ele parado na página 406, a soma (app, WebView e `:pdf`, PSS) deu 478 MB; com o mesmo livro já extraído e o PDF aberto, 595 MB. Excluir ainda aborta o worker na hora.

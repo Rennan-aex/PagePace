@@ -1,5 +1,6 @@
 // M3-T04: the Highlights screen of a book (TELAS-notas-config §2, frames 34-35), opened
-// from the book's ⋮ or the PDF's ⋮. A screen over the library, closed by Voltar.
+// from the book's ⋮ or the PDF's ⋮. A screen over the library, closed by Voltar. "Ir para o
+// trecho" opens the PDF over it, so leaving the PDF comes back here.
 import type { Annotation } from "@pagepace/schema";
 import type { BookRecord, LibraryStorage } from "../library/storage";
 import { button, icon, node, type Text, vectorIcon } from "../ui";
@@ -11,6 +12,8 @@ export interface HighlightsDeps {
   text: Text;
   goTo(annotation: Annotation): void;
   changed(): void;
+  /** Runs the listener after every change of annotations; returns the unsubscribe. */
+  subscribe?(listener: () => void): () => void;
 }
 
 const PENCIL_PATH = "M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z";
@@ -84,10 +87,8 @@ export async function openHighlights(
       annotation,
       text,
       library: deps.library,
-      goTo(target) {
-        close();
-        deps.goTo(target);
-      },
+      // The screen stays open behind the PDF: Voltar there comes back to this list.
+      goTo: (target) => deps.goTo(target),
       changed() {
         void refresh();
         deps.changed();
@@ -101,12 +102,16 @@ export async function openHighlights(
   }
 
   const onBack = (event: Event) => {
-    if (event.defaultPrevented) return;
+    // A screen opened over this one (the PDF on Windows) handles its own Voltar first.
+    if (event.defaultPrevented || document.querySelector(".highlights-screen ~ section")) return;
     event.preventDefault();
     close();
   };
 
+  let unsubscribe: (() => void) | undefined;
+
   function close() {
+    unsubscribe?.();
     window.removeEventListener("pagepace-back", onBack);
     screen.remove();
     if (app) app.inert = false;
@@ -118,6 +123,8 @@ export async function openHighlights(
   await refresh();
   if (app) app.inert = true;
   window.addEventListener("pagepace-back", onBack);
+  // Highlights changed in the PDF show up when the person comes back.
+  unsubscribe = deps.subscribe?.(() => void refresh());
   document.body.append(screen);
   back.focus({ preventScroll: true });
   return { close };

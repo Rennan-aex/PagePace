@@ -207,6 +207,10 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
       text,
       goTo: (annotation) => void goTo(annotation),
       changed: notify,
+      subscribe(listener) {
+        listeners.add(listener);
+        return () => void listeners.delete(listener);
+      },
     });
   }
 
@@ -296,10 +300,33 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
 
   /**
    * A tap on a book in the library (TELAS-biblioteca §5): its last mode, or "Como você
-   * quer ler?" the first time. Without extracted text only the PDF can open.
+   * quer ler?" the first time. Without extracted text only the PDF can open; while the text
+   * is still being processed, the first time still asks, with the dynamic card off.
    */
-  async function openBook(target: BookRecord) {
-    if (target.pageCount === 0) return openStandard(target);
+  async function openBook(target: BookRecord, processing = false) {
+    if (target.pageCount === 0) {
+      if (!processing) return openStandard(target);
+      const reading = await storedReading(target.id);
+      const position = reading ? null : await library.readPdfPosition(target.id).catch(() => null);
+      if (lastReadingMode(reading, position !== null) !== null) return openStandard(target);
+      openPreparation(text, {
+        title: target.title,
+        plan: {
+          bookId: target.id,
+          lang: "pt",
+          words: [],
+          sentences: [],
+          paragraphs: [],
+          pages: [],
+        },
+        pageCount: 0,
+        defaults: defaults(),
+        start: () => undefined,
+        standard: () => void openStandard(target).catch(() => undefined),
+        dynamicWaiting: true,
+      });
+      return;
+    }
     const reading = await storedReading(target.id);
     const position = reading ? null : await library.readPdfPosition(target.id).catch(() => null);
     const mode = lastReadingMode(reading, position !== null);

@@ -3,6 +3,7 @@ import { Directory, Filesystem } from "@capacitor/filesystem";
 import type { Book } from "@pagepace/schema";
 import { desktopFileUrl, isDesktop } from "./desktop";
 import type {
+  ExtractionControl,
   ExtractionFailure,
   ExtractionRequest,
   ExtractionResponse,
@@ -21,6 +22,7 @@ export async function extractPrivatePdf(
   record: BookRecord,
   onUpdate: (update: ExtractionUpdate) => void,
   signal?: AbortSignal,
+  onPause?: (listener: (paused: boolean) => void) => void,
 ): Promise<{ book: Book; extractionMs: number }> {
   signal?.throwIfAborted();
   const url = isDesktop()
@@ -46,7 +48,11 @@ export async function extractPrivatePdf(
       const fail = () => reject(new PdfExtractionError("failed"));
       worker.onerror = fail;
       worker.onmessageerror = fail;
-      // Stopping the worker frees its memory at once (M3-T06): the extraction restarts later.
+      // Holding keeps the pages read so far (A-117); only an abort stops the worker.
+      onPause?.((paused) => {
+        const message: ExtractionControl = { type: paused ? "pause" : "resume" };
+        worker.postMessage(message);
+      });
       signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
       const request: ExtractionRequest = {
         url,

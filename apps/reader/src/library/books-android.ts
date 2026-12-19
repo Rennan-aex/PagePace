@@ -3,11 +3,12 @@ import { button, node, type Text, toast } from "../ui";
 import { isDesktop } from "./desktop";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
-import type { ExtractionFailure } from "./extraction-protocol";
+import type { ExtractionFailure, ExtractionUpdate } from "./extraction-protocol";
 import {
   BookRemovedError,
   documentVisibility,
   eitherSignal,
+  runPausingWhileHidden,
   runWhileVisible,
 } from "./foreground-work";
 import {
@@ -77,8 +78,9 @@ export function mountBooks(
       if (opening) return;
       if (record.pageCount === 0 && !busy && !failed) work = load();
       opening = true;
+      // A book still being processed (extraction or OCR) asks the mode like any other.
       void flow
-        .openBook(record)
+        .openBook(record, record.pageCount === 0 && !failed)
         .catch((error: unknown) => {
           // The reason goes to the log and, for testers' reports, after the notice (REV-X04).
           console.error("Could not open the book", error);
@@ -228,33 +230,45 @@ export function mountBooks(
     }
 
     async function extract() {
-      // Never alongside the PDF viewer or in the background (M3-T06, A-093).
-      return runWhileVisible(
-        documentVisibility(),
-        (signal) => {
+      // Never alongside the PDF viewer or in the background (M3-T06, A-093): while hidden it
+      // holds between two pages and goes on from there when the library is back (A-117).
+      let last: ExtractionUpdate | null = null;
+      const show = (update: ExtractionUpdate | null) => {
+        if (!update) {
           status.textContent = text("import.extracting");
+        } else if (update.type === "organizing") {
+          status.textContent = text("import.organizing");
+          progress.removeAttribute("value");
+        } else {
+          progress.max = update.total;
+          progress.value = update.page;
+          progress.hidden = false;
+          status.textContent = text("card.processing")
+            .replace("{x}", String(update.page))
+            .replace("{y}", String(update.total));
+        }
+      };
+      return runPausingWhileHidden(
+        documentVisibility(),
+        (onPause) => {
+          show(null);
           return extractPrivatePdf(
             record,
             (update) => {
-              if (update.type === "organizing") {
-                status.textContent = text("import.organizing");
-                progress.removeAttribute("value");
-              } else {
-                progress.max = update.total;
-                progress.value = update.page;
-                progress.hidden = false;
-                status.textContent = text("card.processing")
-                  .replace("{x}", String(update.page))
-                  .replace("{y}", String(update.total));
-              }
+              last = update;
+              show(update);
             },
-            eitherSignal(signal, removal.signal),
+            removal.signal,
+            onPause,
           );
         },
+        // Once pages were read, the card keeps their count while the extraction holds.
         () => {
+          if (last) return;
           status.textContent = text("import.pending");
           progress.hidden = true;
         },
+        () => show(last),
       );
     }
 

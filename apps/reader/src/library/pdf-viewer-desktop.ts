@@ -116,6 +116,8 @@ class ViewerSession {
   private readonly bar = node("div", undefined, "pdfv-bar");
   private readonly balloon = node("div", undefined, "pdfv-balloon");
   private readonly app = document.querySelector("main");
+  /** Whether the library was already out of reach (the Highlights screen is open below). */
+  private readonly appWasInert = this.app?.inert ?? false;
   private readonly returnFocus = document.activeElement as HTMLElement | null;
   private loading?: PDFDocumentLoadingTask;
   private doc?: PDFDocumentProxy;
@@ -1204,7 +1206,7 @@ class ViewerSession {
     for (const state of this.pages) this.release(state);
     void this.loading?.destroy();
     this.root.remove();
-    if (this.app) this.app.inert = false;
+    if (this.app) this.app.inert = this.appWasInert;
     this.returnFocus?.focus({ preventScroll: true });
   }
 }
