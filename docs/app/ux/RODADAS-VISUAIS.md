@@ -158,6 +158,19 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [ ] **Alça lateral e balão (22), busca (65), Sumário (69), Ajustes de página (67) e Detalhes no ⋮.** Ainda não existem no app (A-110 e o S-A8 para a alça). Ficam para a M5D-T04 ou para tarefa própria.
 - [x] **Páginas.** Seguem coladas e na largura toda, como o PO pediu na M3 (LACUNAS 2026-12-12); o quadro 21 mostra margens.
 
+## Notas, destaques e troca de modo (M5D-T03)
+
+**Comparação · 2026-12-18.** No emulador do PC (API 34, fonte em 90%), com a instalação `com.pagepace.reader.m5dt03`, o Rebus extraído no PC e seis anotações de teste gravadas no banco pelo CDP; o diálogo de criar nota (25) foi visto no Redmi. Quadros 25–37 em 390 × 844. Evidência local em `.pagepace-cache/m5dt03/`: `cmp29b.png`, `cmp30-31.png`, `cmp31.png`, `cmp32-33.png`, `cmp35.png`, `cmp34-37.png`, `cmp37.png`, `themes-notas.png` e `themes-nota-dialogo.png` (Dia, Tarde, Noite, Meia-noite e inglês).
+
+- [x] **Notas · 29–31.** Folha de ponta a ponta com cantos de cima de 20, até o pé da tela; grupos em Inter 600; linhas com 20 de margem; capas de 56 com 12 entre elas; "Todos" com o ícone de camadas, contorno `--ink` e fundo da tela; anel do escolhido em `--ink` (o `--hot` num contorno não aparecia); campo de busca de 48; × da busca desenhado pelo app (o azul do WebView sumiu).
+- [x] **Abrir nota · 32 e Destaque aberto · 36.** Rótulos em 12/600, trecho em `--ink2` 13 px, campo da nota no fundo `--bg`, cores centradas, Excluir e "Ir para o trecho" com 52 dp em 600/700.
+- [x] **Excluir com Desfazer · 33.** Já batia.
+- [x] **Vazios · 34 e 37.** Anel de 90 com o lápis ou o marca-texto, título 22 px, no meio do espaço livre; "Nenhuma nota" no lugar de "0 notas · 0 livros"; nos Destaques, só o nome do livro.
+- [x] **Destaques · 35.** Curvas atrás do cabeçalho, folha de ponta a ponta até o pé, página em 12/500.
+- [x] **Criar nota · 25.** Diálogo nativo igual ao quadro, com o quarto estilo "Só a nota" (REV-X02).
+- [ ] **Balão da nota (26) e fim do Dinâmico por trecho (27).** Não conferidos: a seleção do leitor nativo não funciona no emulador, e o Redmi estava em uso (a rodada parou nele).
+- [x] **Troca de modo.** Sem quadro novo além dos já conferidos (66 e 70–72); o ponto de leitura segue a A-029.
+
 ## Limites das referências
 
 - Os quadros estáticos orientam a forma e a composição. A preferência de reduzir movimento do Android, a persistência, as transições e as combinações de busca precisam ser conferidas no app.

@@ -30,7 +30,7 @@
 - **Fora de escopo:** Código do app.
 
 ### M5D-T03 · Rodadas visuais do celular
-- **Status:** `in-progress` (grupo 1 e grupo PDF feitos em 2026-12-18)
+- **Status:** `in-progress` (grupo 1, grupo PDF e grupo notas feitos em 2026-12-18)
 - **Objetivo:** Deixar todas as telas existentes do Android o mais próximo possível do protótipo, retomando as rodadas que já cumpriram o marco e não foram feitas.
 - **Entradas / dependências:** M5D-T02; `RODADAS-VISUAIS.md` (marcos e referências por grupo); protótipo local.
 - **Passos sugeridos:** Uma rodada por grupo, em PRs separados: abertura do livro e leitura dinâmica · PDF original e seleção · notas, destaques e troca de modo · importação e OCR · rever de novo primeiro uso, biblioteca e configurações contra o app atual · comparar lado a lado no Redmi (instalação de teste separada, removida no fim) nos quatro temas e dois idiomas.

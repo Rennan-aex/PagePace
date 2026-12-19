@@ -2,6 +2,7 @@
 // from the book's ⋮ or the PDF's ⋮. A screen over the library, closed by Voltar. "Ir para o
 // trecho" opens the PDF over it, so leaving the PDF comes back here.
 import type { Annotation } from "@pagepace/schema";
+import { libraryTopography } from "../library/artwork";
 import type { BookRecord, LibraryStorage } from "../library/storage";
 import { button, icon, node, type Text, vectorIcon } from "../ui";
 import { openAnnotationDialog } from "./annotation-dialog";
@@ -33,7 +34,7 @@ export async function openHighlights(
   const titles = node("div", undefined, "highlights-titles");
   const kicker = node("p", undefined, "settings-kicker highlights-kicker");
   titles.append(node("h1", text("hl.title")), kicker);
-  header.append(back, titles);
+  header.append(libraryTopography(true), back, titles);
 
   const searchBox = node("div", undefined, "search-tools notes-search");
   const glyph = vectorIcon("M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z");
@@ -45,7 +46,12 @@ export async function openHighlights(
   searchBox.append(glyph, search);
   const sheet = node("div", undefined, "notes-sheet");
   const empty = node("div", undefined, "library-message notes-empty");
-  empty.append(node("h2", text("hl.empty.title")), node("p", text("hl.empty.body")));
+  // Frame 37: a highlighter in the ring.
+  const emptyIcon = node("span", undefined, "empty-icon");
+  emptyIcon.append(
+    vectorIcon("M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"),
+  );
+  empty.append(emptyIcon, node("h2", text("hl.empty.title")), node("p", text("hl.empty.body")));
   const noResult = node("p", text("hl.noResult"), "notes-no-result");
   screen.append(header, searchBox, sheet, noResult, empty);
 
@@ -57,7 +63,8 @@ export async function openHighlights(
     const total = annotations.length;
     const count =
       total === 1 ? text("hl.countOne") : text("hl.count").replace("{n}", number.format(total));
-    kicker.textContent = `${record.title} · ${count}`;
+    // Frame 37: with nothing highlighted, the kicker keeps only the book.
+    kicker.textContent = total === 0 ? record.title : `${record.title} · ${count}`;
     empty.hidden = total !== 0;
     searchBox.hidden = total === 0;
     sheet.hidden = list.length === 0;

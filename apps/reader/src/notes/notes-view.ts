@@ -29,7 +29,7 @@ export interface NotesDeps {
 
 const groupKeys = { today: "notes.today", thisWeek: "notes.thisWeek", older: "notes.older" };
 const SEARCH_PATH = "M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z";
-const ALL_PATH = "M4 6h16M4 12h16M4 18h16";
+const ALL_PATH = "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5";
 
 function marked(value: string, query: string, className: string) {
   const line = node("span", undefined, className);
@@ -64,7 +64,9 @@ export function mountNotes(host: HTMLElement, deps: NotesDeps) {
     },
     "icon search-sort",
   );
-  clear.append(vectorIcon("M6 6l12 12M18 6L6 18"));
+  const clearGlyph = vectorIcon("M6 6l12 12M18 6L6 18");
+  clearGlyph.classList.add("search-tool-glyph");
+  clear.append(clearGlyph);
   searchBox.append(glyph, search, clear);
 
   const carousel = node("div", undefined, "notes-carousel");
@@ -80,11 +82,8 @@ export function mountNotes(host: HTMLElement, deps: NotesDeps) {
   const sheet = node("div", undefined, "notes-sheet");
   const empty = node("div", undefined, "library-message notes-empty");
   const emptyIcon = node("span", undefined, "empty-icon");
-  emptyIcon.append(
-    vectorIcon(
-      "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6m-6 4h6m-6 4h4",
-    ),
-  );
+  // Frame 34: the pencil of the note, in the ring.
+  emptyIcon.append(vectorIcon("M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"));
   empty.append(
     emptyIcon,
     node("h2", text("notes.empty.title")),
@@ -99,7 +98,11 @@ export function mountNotes(host: HTMLElement, deps: NotesDeps) {
   search.addEventListener("input", () => render());
 
   function cover(book: NoteBook | null, size: "large" | "small") {
-    const box = node("span", undefined, `notes-cover notes-cover-${size}`);
+    const box = node(
+      "span",
+      undefined,
+      `notes-cover notes-cover-${size}${book ? "" : " notes-cover-all"}`,
+    );
     box.setAttribute("aria-hidden", "true");
     box.append(book ? libraryDocumentIcon() : vectorIcon(ALL_PATH));
     return box;
@@ -126,6 +129,7 @@ export function mountNotes(host: HTMLElement, deps: NotesDeps) {
       kicker.textContent = `${count(total.length, "notes.noteOne", "notes.notes")} · ${count(bookCount, "notes.bookOne", "notes.books")}`;
     }
     const nothing = withNotes.length === 0 || total.length === 0;
+    if (nothing && !query.trim()) kicker.textContent = text("notes.none");
     empty.hidden = !nothing;
     searchBox.hidden = nothing;
     carousel.hidden = nothing;
