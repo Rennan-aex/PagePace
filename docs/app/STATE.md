@@ -4,7 +4,7 @@
 - **Próxima tarefa:** M5D-T04 (desenhar e implementar as telas do celular sem protótipo, `phases/M5D-telas-pc.md`). M5D-T03 concluída em 2026-12-19 (fontes na A-118). Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
-- **M5D-T04 · desenhos (2026-12-19, branch `m5d-t04-unprototyped-screens`):** 17 quadros novos (fora do git) em `ux/prototipos/celular-novas/` (`index.html`, n01–n17: Corrigir texto, Como você quer ler? em processamento, Ajustes de leitura completos, Páginas a pular, pausa com contexto, diálogos de tag, estados do card, ⋮ com Parar processamento, várias notas no mesmo ponto, avisos de importação). Gerador em `.pagepace-cache/m5dt04/build.py` (copia os quadros do protótipo). **Esperando o aceite do PO; nada implementado.** Quadros que já existem e não estão no app (22, 64, 65, 67, 69, 77, 78) ficam fora desta lista.
+- **M5D-T04 · implementação (2026-12-19, branch `m5d-t04-unprototyped-screens`, A-119):** PO aprovou n01–n17 (número centralizado na pausa, contexto 25%, 3A). Implementado: Corrigir texto, barra de espera em "Como você quer ler?", Ajustes com Pronto fixo, Páginas a pular, pausa com contexto, estados do card e ⋮, popover de notas no PDF (Kotlin), aviso flutuante da cópia. Spec em `ux/TELAS-celular-sem-quadro.md`. Conferido no harness Vite local e no emulador `pagepace-api34` (instalação `.m5dt03`). **Falta conferir no Redmi** (a instalação de teste pede aprovação do PO na tela do celular). Harness e desenhos em `.pagepace-cache/m5dt04/`.
 - **M5D-T03 · fontes (2026-12-19, branch `m5d-t03-bundle-fonts`, A-118):** Inter e Playfair (OFL, Fontsource sem mudança) em `apps/reader/src/fonts/`, importadas em `main.ts`; conferidas no Redmi no app principal. M5D-T03 concluída; próximo: M5D-T04.
 - **M5D-T03 · revisão final (2026-12-19, branch `m5d-t03-final-review`):** primeiro uso, biblioteca e configurações contra os quadros no Redmi, nos quatro temas e em inglês (`RODADAS-VISUAIS.md`). Fundo do primeiro uso igual à biblioteca vazia (`main.ts`), margens de 20, lupa fina, + desenhado (`artwork.ts`, `import-android.ts`), pesos de card e Tags, explicação da Contagem acima das opções. Achado: Inter e Playfair não estão no app (pergunta 28). Scripts: `libshots.sh`, `setshots.sh`, `final-themes.sh`. PDFs de teste em `Download/PagePaceRevisao` (apagar no fim).
 - **M5D-T03 · pedidos do PO (2026-12-19, branch `m5d-t03-po-dynamic-weight`):** Abrir do aviso de livro repetido abre o livro (`catalog-view.ts`, `open` do card); "Espessura da letra" (Fina 400 padrão, Grossa 600) nos Ajustes do Dinâmico (`dynamic-view.ts`, `book-reading.ts`, LACUNAS). Conferidos no Redmi.
@@ -16,6 +16,7 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
+- Aprovar no Redmi a instalação de teste da M5D-T04 e olhar as telas novas (A-119).
 - Olhar no Redmi as letras novas (Inter e Playfair) em todo o app (A-118).
 - Olhar no Redmi o primeiro uso, a biblioteca e a Contagem nas Configurações (M5D-T03, revisão final).
 - Olhar no Redmi a abertura nova do livro e o leitor dinâmico (M5D-T03, grupo 1, A-116).

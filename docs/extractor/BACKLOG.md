@@ -74,3 +74,4 @@ Notas (2026-10-04):
 | 2026-12-19 | **Abrir PDF com senha** — "Inserir senha" e o diálogo "PDF protegido" (quadros 63 e 64, TELAS-biblioteca §4) pedem que o extrator e o leitor nativo recebam a senha; hoje o card só diz "Protegido por senha" | M5D-T03 | P3 |
 | 2026-12-19 | **Guardar o estado de falha do card** — senha e arquivo danificado só aparecem depois de uma tentativa de extração na sessão; ao reabrir o app o card mostra só o título até ser tocado | M5D-T03 | P3 |
 | 2026-12-18 | **Cópia de segurança automática no Windows** — hoje a cópia é feita à mão em Configurações (A-111); lembrar ou copiar sozinho de tempos em tempos, e apagar a pasta `before-restore` depois de um tempo | M5-T04 | P3 |
+| 2026-12-19 | **Sobre e Licenças como nos quadros 77 e 78** — o app tem as duas telas, mas não foram conferidas contra os quadros; o PO deixou para outra tarefa junto com busca, Sumário, Ajustes de página e alça do PDF (3A da M5D-T04) | M5D-T04 | P3 |
