@@ -1,5 +1,6 @@
 import type { Book } from "@pagepace/schema";
-import { button, node, type Text, toast } from "../ui";
+import { button, node, type Text, toast, vectorIcon } from "../ui";
+import { libraryDocumentIcon } from "./artwork";
 import { isDesktop } from "./desktop";
 import { saveExtractedBook } from "./extract";
 import { extractPrivatePdf, PdfExtractionError } from "./extract-android";
@@ -30,21 +31,35 @@ const failureText = {
   scanned: "import.noText",
   password: "card.password",
   failed: "card.corrupt",
+  ocr: "card.corrupt",
   reopen: "import.openBookFailed",
   save: "import.saveBookFailed",
 } as const;
 
-type BookFailure = ExtractionFailure | "reopen" | "save";
+type BookFailure = ExtractionFailure | "ocr" | "reopen" | "save";
+
+// M5D-T03 (frame 63): a PDF that cannot be opened has an empty dashed cover with a lock or a
+// warning sign in place of the page.
+const ghostGlyph: Partial<Record<BookFailure, string>> = {
+  password: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
+  failed: "M12 3l10 18H2zM12 10v5M12 18v.5",
+};
 
 export function mountBooks(
   library: LibraryStorage,
   text: Text,
   changed: () => void,
   flow: ReadingFlow,
+  askRemove: (id: string) => void,
 ) {
   let queue: Promise<void> = Promise.resolve();
 
-  function add(initial: BookRecord, extractNow = false, after?: Promise<unknown>) {
+  function add(
+    initial: BookRecord,
+    cover: HTMLElement,
+    extractNow = false,
+    after?: Promise<unknown>,
+  ) {
     let record = initial;
     let busy = false;
     let work: Promise<void> | undefined;
@@ -59,14 +74,15 @@ export function mountBooks(
     const removal = new AbortController();
     const status = node("p", undefined, "book-progress-label");
     const progress = node("progress", undefined, "book-progress");
-    const retry = document.createElement("button");
+    const retry = button(text("common.retry"), undefined, "book-action");
     status.setAttribute("role", "status");
     progress.setAttribute("aria-label", text("import.extracting"));
     progress.hidden = true;
-    retry.textContent = text("common.retry");
     retry.hidden = true;
-    const resume = button(text("ocr.resume"), () => resumeOcr());
+    const resume = button(text("ocr.resume"), () => resumeOcr(), "book-action");
     resume.hidden = true;
+    const remove = button(text("common.remove"), () => askRemove(record.id), "book-action danger");
+    remove.hidden = true;
     const cardBody = node("div", undefined, "book-body");
     // M5D-T03 (A-116): a tap opens the book in its last mode or asks "Como você quer ler?"
     // the first time (frame 8). The original PDF opens even before or without the text.
@@ -99,7 +115,7 @@ export function mountBooks(
       event.preventDefault();
       openBook();
     });
-    cardBody.append(entry, retry, resume);
+    cardBody.append(entry, retry, resume, remove);
 
     async function load() {
       if (busy || loaded) return;
@@ -112,13 +128,26 @@ export function mountBooks(
       queue = job.catch(() => undefined);
       status.textContent = text("import.pending");
       retry.hidden = true;
+      setCover(null);
       await job;
+    }
+
+    function setCover(reason: BookFailure | null) {
+      const glyph = reason ? ghostGlyph[reason] : undefined;
+      if (cover.classList.contains("ghost") === Boolean(glyph)) return;
+      cover.classList.toggle("ghost", Boolean(glyph));
+      const graphic = glyph ? vectorIcon(glyph) : libraryDocumentIcon();
+      if (glyph) graphic.classList.add("ghost-glyph");
+      cover.querySelector("svg")?.replaceWith(graphic);
     }
 
     function showFailure(reason: BookFailure) {
       failed = true;
       status.textContent = text(failureText[reason]);
-      retry.hidden = reason === "scanned" || reason === "password";
+      // A damaged PDF can only leave the library (frame 63); a failed step can be tried again.
+      retry.hidden = reason === "scanned" || reason === "password" || reason === "failed";
+      remove.hidden = reason !== "failed";
+      setCover(reason);
     }
 
     function showOcrProgress(ready: number, total: number) {
@@ -322,7 +351,7 @@ export function mountBooks(
           error instanceof PdfExtractionError
             ? error.reason
             : error instanceof OcrFailedError
-              ? "failed"
+              ? "ocr"
               : failure,
         );
       } finally {

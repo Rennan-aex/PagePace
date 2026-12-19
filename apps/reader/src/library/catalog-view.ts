@@ -160,7 +160,16 @@ export function mountCatalog(
 
   const selectedTags = new Set<number>();
   const filter: CatalogFilter = { query: "", status: null, tags: selectedTags, order: "recent" };
-  const makeBook = mountBooks(library, text, () => void refresh().catch(showIssue), flow);
+  const makeBook = mountBooks(
+    library,
+    text,
+    () => void refresh().catch(showIssue),
+    flow,
+    (id) => {
+      const book = books.find((item) => item.id === id);
+      if (book) confirmDelete(book);
+    },
+  );
   const cards = new Map<
     string,
     {
@@ -223,9 +232,9 @@ export function mountCatalog(
 
   function addCard(record: BookRecord, extract = false, after?: Promise<unknown>) {
     if (cards.has(record.id)) return;
-    const view = makeBook(record, extract, after);
-    const card = node("article", undefined, "book-card");
     const cover = node("div", undefined, "book-cover");
+    const view = makeBook(record, cover, extract, after);
+    const card = node("article", undefined, "book-card");
     const tag = node("span", undefined, "cover-tag");
     const tagLabel = node("span", undefined, "cover-tag-label");
     const tagCount = node("span", undefined, "cover-tag-count");
