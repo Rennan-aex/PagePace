@@ -581,3 +581,10 @@ Ver `OPEN-QUESTIONS.md`.
 **Alternativas** A) desenhar em HTML local no estilo dos quadros e implementar depois do aceite; B) implementar direto pela spec.
 **Decisão** A, pedida pelo PO. Desenhos n01–n17 fora do git (prototipos/celular-novas); aceite com ajustes: número centralizado no campo da pausa, contexto a 25% (2B) e sete telas com quadro para outra tarefa (3A).
 **Consequências** Especificação em `TELAS-celular-sem-quadro.md`; lacunas em LACUNAS 2026-12-19.
+
+### A-120 · Curvas de nível animadas no PC (M5D-T05) · aceita (PO) · 2026-12-19
+
+**Contexto** O PO pediu um ornamento próprio para as telas do PC: o padrão topográfico do celular, animado (ideia de After Effects: ruído grande, posterizado, só as bordas).
+**Alternativas** A) só nas faixas de título; B) faixas e barra lateral borrada; C) fundo inteiro e barra lateral. Técnica: vídeo, SVG fixo, ou canvas com ruído calculado.
+**Decisão** B, com 3 linhas, intensidade suave (`--orn`/`--ornA`) e lateral mais borrada. Canvas 2D: ruído simplex 3D (o tempo é o 3º eixo) numa grade de 7 px, bordas por marching squares, 24 quadros/s, só nas áreas visíveis; para com a janela escondida. Meia-noite e Reduzir efeitos: sem ornamento; animação reduzida: quadro parado.
+**Consequências** Motor em `apps/reader/src/library/topography-motion.ts`, só no Windows; protótipo local `prototipos/PagePace-pc-topo.html`. A-024 continua valendo no celular.
