@@ -2845,10 +2845,12 @@ dialog.dyn-settings {
 .highlights-screen > .notes-sheet {
   flex: 1 0 auto;
   margin-block-end: calc(
-    -1 * (var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--s5))
+    -1 *
+    (var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--s5))
   );
   padding-block-end: calc(
-    var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--s5)
+    var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) +
+    var(--s5)
   );
 }
 
