@@ -46,7 +46,7 @@
 - **Fora de escopo:** Telas do PC.
 
 ### M5D-T05 · Biblioteca, importação e configurações no PC
-- **Status:** `todo`
+- **Status:** `done` (2026-12-19, A-120; checklist `tests/manual/m5d-t05-pc-library-checklist.md`)
 - **Objetivo:** Implementar as telas aprovadas da biblioteca (lista, busca, filtros, cartões, menus, diálogos), importação e configurações.
 - **Entradas / dependências:** M5D-T02 e M5D-T04.
 - **Aceite (verificável):** Fluxos da biblioteca iguais ao celular, com o layout do PC acima da largura de quebra; teclado e mouse funcionam; checklist manual da tela.

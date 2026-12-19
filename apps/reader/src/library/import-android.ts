@@ -219,5 +219,5 @@ export async function mountPdfImport(
   });
   main.append(section);
   void drain();
-  return { ...catalog, flow, library };
+  return { ...catalog, flow, library, add: pick };
 }

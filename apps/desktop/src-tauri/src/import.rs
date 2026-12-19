@@ -11,7 +11,7 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, DragDropEvent, Manager, Runtime, State, Window};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::library::{io_failure, DataRoot, Failure};
@@ -21,6 +21,8 @@ const CHUNK: usize = 64 * 1024;
 #[derive(Default)]
 pub struct Importer {
     queue: Mutex<VecDeque<PathBuf>>,
+    /// PDFs dropped on the window, waiting for the page to accept them (M5D-T05).
+    dropped: Mutex<Vec<PathBuf>>,
     active: Mutex<Option<Published>>,
     busy: AtomicBool,
     cancelled: AtomicBool,
@@ -150,6 +152,56 @@ pub fn copied_record(source: &Path, published: &Published) -> CopiedPdf {
         pdf_path: format!("pdfs/{}.pdf", published.id),
         file_name: file_name.filter(|name| !name.is_empty()),
     }
+}
+
+pub fn is_pdf(path: &Path) -> bool {
+    path.is_file()
+        && path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
+}
+
+/// Splits dragged paths into PDFs and everything else.
+pub fn split_dragged(paths: &[PathBuf]) -> (Vec<PathBuf>, usize) {
+    let pdfs: Vec<PathBuf> = paths.iter().filter(|path| is_pdf(path)).cloned().collect();
+    let others = paths.len() - pdfs.len();
+    (pdfs, others)
+}
+
+/// Files dragged over the window (TELAS-pc §11). The page shows "Solte para adicionar" and,
+/// on a drop, decides whether to take the PDFs (never inside a reader) with
+/// `import_take_dropped`. The call goes through `eval`, so no event permission is needed.
+pub fn drag_drop<R: Runtime>(window: &Window<R>, event: &DragDropEvent) {
+    let importer = window.state::<Importer>();
+    let (kind, pdfs, others) = match event {
+        DragDropEvent::Enter { paths, .. } => {
+            let (pdfs, others) = split_dragged(paths);
+            ("enter", pdfs.len(), others)
+        }
+        DragDropEvent::Drop { paths, .. } => {
+            let (pdfs, others) = split_dragged(paths);
+            let count = pdfs.len();
+            *importer.dropped.lock().unwrap() = pdfs;
+            ("drop", count, others)
+        }
+        DragDropEvent::Leave => ("leave", 0, 0),
+        _ => return,
+    };
+    if let Some(webview) = window.get_webview_window(window.label()) {
+        let _ = webview.eval(format!(
+            "window.__pagepaceDrag && window.__pagepaceDrag({kind:?}, {pdfs}, {others})"
+        ));
+    }
+}
+
+/// Moves the dropped PDFs to the import queue; returns how many PDFs now wait to be copied.
+#[tauri::command]
+pub fn import_take_dropped(importer: State<'_, Importer>) -> usize {
+    let dropped = std::mem::take(&mut *importer.dropped.lock().unwrap());
+    if dropped.is_empty() {
+        return 0;
+    }
+    importer.enqueue(dropped)
 }
 
 /// Opens the Windows file picker; returns how many PDFs now wait to be copied.
@@ -322,5 +374,29 @@ mod tests {
             hash(SAMPLE)
         );
         assert_eq!(copy, SAMPLE);
+    }
+
+    #[test]
+    fn only_pdf_files_count_as_dropped_pdfs() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf = dir.path().join("Livro.PDF");
+        let text = dir.path().join("notas.txt");
+        let folder = dir.path().join("pasta.pdf");
+        fs::write(&pdf, SAMPLE).unwrap();
+        fs::write(&text, b"text").unwrap();
+        fs::create_dir_all(&folder).unwrap();
+
+        let (pdfs, others) = split_dragged(&[pdf.clone(), text, folder]);
+        assert_eq!(pdfs, vec![pdf]);
+        assert_eq!(others, 2);
+    }
+
+    #[test]
+    fn dropped_pdfs_join_the_queue_once() {
+        let importer = Importer::default();
+        *importer.dropped.lock().unwrap() = vec![PathBuf::from("a.pdf"), PathBuf::from("b.pdf")];
+        let taken = std::mem::take(&mut *importer.dropped.lock().unwrap());
+        assert_eq!(importer.enqueue(taken), 2);
+        assert!(importer.dropped.lock().unwrap().is_empty());
     }
 }

@@ -84,6 +84,13 @@ export const desktopImporter: PdfImporter = {
   },
 };
 
+/** PDFs dropped on the window (TELAS-pc §11) join the import queue, like picked ones. */
+export async function takeDroppedPdfs(): Promise<number> {
+  const waiting = await invoke<number>("import_take_dropped");
+  if (waiting > 0) for (const listener of listeners) listener();
+  return waiting;
+}
+
 async function open(): Promise<LibraryStorage> {
   await invoke("library_open", { migrations: libraryMigrations });
   const library = createLibraryStorage(

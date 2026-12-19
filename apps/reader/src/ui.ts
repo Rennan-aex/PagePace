@@ -122,13 +122,20 @@ export function popover(
   anchor: HTMLElement,
   label: string,
   items: HTMLElement[],
-  { className = "", gap = 0 }: { className?: string; gap?: number } = {},
+  {
+    className = "",
+    gap = 0,
+    align = "end",
+  }: { className?: string; gap?: number; align?: "start" | "end" } = {},
 ) {
   const dialog = node("dialog", undefined, "popover");
   if (className) dialog.classList.add(className);
   dialog.setAttribute("aria-label", label);
   const bounds = anchor.getBoundingClientRect();
-  dialog.style.insetInlineEnd = `${Math.max(8, document.documentElement.clientWidth - bounds.right)}px`;
+  // "start" (PC menus opened at the pointer or under a dropdown) lines up the left edges.
+  if (align === "start") dialog.style.insetInlineStart = `${Math.max(8, bounds.left)}px`;
+  else
+    dialog.style.insetInlineEnd = `${Math.max(8, document.documentElement.clientWidth - bounds.right)}px`;
   dialog.style.insetBlockStart = `${bounds.bottom + gap}px`;
   dialog.append(...items);
   document.body.append(dialog);
@@ -144,10 +151,15 @@ export function popover(
   });
   dialog.showModal();
   // Keep the menu clear of the bottom navigation, not only of the window edge.
-  const nav = document.querySelector<HTMLElement>("nav.app-nav");
+  const nav = document.querySelector<HTMLElement>("nav.app-nav:not(.pc-sidebar)");
   const floor = nav?.getClientRects().length ? nav.getBoundingClientRect().top : window.innerHeight;
   if (dialog.getBoundingClientRect().bottom > floor - 8) {
     dialog.style.insetBlockStart = `${Math.max(8, bounds.top - gap - dialog.offsetHeight)}px`;
+  }
+  const overflow =
+    dialog.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
+  if (align === "start" && overflow > 0) {
+    dialog.style.insetInlineStart = `${Math.max(8, bounds.left - overflow)}px`;
   }
   return dialog;
 }

@@ -21,12 +21,13 @@ Janela de boas-vindas em duas colunas sobre o ornamento: à esquerda o nome e o 
 
 ## 4. Biblioteca (1–4, 38–64, 80–81, 86–92)
 - **Barra de ferramentas:** campo de busca sempre visível, Ordenar (lista suspensa), status (Lendo · Não iniciados · Concluídos) como abas, "Tags" (lista suspensa com caixas e contagem), "N de M · Limpar" quando há filtro. Ornamento só na faixa do título.
+- **Curvas de nível animadas** (A-120): na barra lateral (mais borrada), na faixa do título e na área vazia; paradas com animação reduzida, somem em Meia-noite e em Reduzir efeitos.
 - **Grade de capas grandes** (P-26): colunas conforme a largura (capa de cerca de 160 px na estreita a 200 px na larga, proporção da página). Embaixo da capa: título (2 linhas) e autor.
 - **Card, estados:**
   - *Fechado:* capa, etiqueta da primeira tag e barra de progresso fina na base da capa.
   - *Ponteiro em cima:* contorno `--ink`; aparece ⋮ no canto da capa.
   - *Foco pelo teclado:* contorno de foco (DESIGN-pc §5).
-  - *Aberto:* clique (ou Espaço) faz o painel de informações sair de trás da capa e deslizar para o lado, contínuo, 250 ms; os cards seguintes da linha se afastam para dar lugar. Mostra título, autor, páginas, progresso ou estado, tags, adicionado em, e os botões "Ler" (primário), "Detalhes" e ⋮. Perto da borda direita, desliza para a esquerda. Um aberto por vez; Esc ou clique fora fecha.
+  - *Aberto:* clique (ou Espaço) faz o painel de informações sair de trás da capa e deslizar para o lado, contínuo, 250 ms, por cima dos cards vizinhos, sem mudar a grade (pedido do PO na M5D-T05: afastar os cards fazia o último da linha pular para a seguinte). Mostra título, autor, páginas, progresso ou estado, tags, adicionado em, e os botões "Ler" (primário), "Detalhes" e ⋮. Perto da borda direita, desliza para a esquerda. Um aberto por vez; Esc ou clique fora fecha.
   - *Animação reduzida ou Reduzir efeitos:* o painel aparece já aberto, sem deslizar.
   - *Processando / OCR:* faixa na base da capa com "página X de Y"; abre o painel normalmente.
   - *Protegido:* capa `--card` com cadeado; o painel traz "Inserir senha". *Danificado:* capa `--card` com aviso; painel com "Remover" (perigo).
