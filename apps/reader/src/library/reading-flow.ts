@@ -311,7 +311,14 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
       if (lastReadingMode(reading, position !== null) !== null) return openStandard(target);
       openPreparation(text, {
         title: target.title,
-        plan: { bookId: target.id, lang: "pt", words: [], sentences: [], paragraphs: [], pages: [] },
+        plan: {
+          bookId: target.id,
+          lang: "pt",
+          words: [],
+          sentences: [],
+          paragraphs: [],
+          pages: [],
+        },
         pageCount: 0,
         defaults: defaults(),
         start: () => undefined,
