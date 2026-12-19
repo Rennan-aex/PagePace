@@ -152,6 +152,10 @@ button[aria-pressed="true"],
   text-align: start;
 }
 
+.library-count {
+  font-weight: 500;
+}
+
 .library-count,
 .library-filter-controls {
   display: inline-flex;
@@ -364,6 +368,10 @@ input[type="radio"] {
   isolation: isolate;
 }
 
+.pdf-import:not(.library-is-empty) {
+  margin-inline: var(--s1);
+}
+
 .pdf-import:has(> .library-no-results:not([hidden])) {
   display: flex;
   flex-direction: column;
@@ -439,10 +447,13 @@ input[type="radio"] {
 
 .library-search {
   grid-area: search;
+  border-width: 1px;
+  background-color: transparent;
   background-origin: border-box;
   background-repeat: no-repeat;
 }
 
+.library-add-glyph,
 .library-search-glyph {
   inline-size: var(--s6);
   block-size: var(--s6);
@@ -456,7 +467,7 @@ input[type="radio"] {
 :where(.pdf-import:not(.library-is-empty)) .library-count {
   grid-area: count;
   font-size: 0.6875rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
@@ -478,7 +489,7 @@ input[type="radio"] {
 .library-is-empty .library-count {
   grid-area: count;
   font-size: 0.6875rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
@@ -682,7 +693,7 @@ input[type="radio"] {
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font: 700 17px / 1.15 var(--f-title);
+  font: 600 17px / 1.15 var(--f-title);
 }
 
 .book-meta,
@@ -1258,14 +1269,16 @@ dialog.book-popover {
 
 .book-tag-name {
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .book-tag-count {
   color: var(--ink2);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
 }
 
 .book-tag-create {
@@ -1622,6 +1635,8 @@ input.settings-switch:checked {
 
 .onboarding-step {
   margin-block: 0 var(--s2);
+  font-weight: 500;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
@@ -1701,10 +1716,7 @@ input.settings-switch:checked {
   display: none;
 }
 
-.first-use-background .library-message {
-  box-sizing: border-box;
-  min-block-size: 64dvh;
-  padding-block-start: 16dvh;
+.first-use-background .library-empty {
   text-align: center;
 }
 
@@ -1717,12 +1729,37 @@ input.settings-switch:checked {
   border-radius: 50%;
 }
 
-.first-use-background .app-nav span {
+.first-use-background .app-nav {
+  padding-inline: 0;
+}
+
+.first-use-background .app-nav > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  min-block-size: 56px;
+  color: var(--ink2);
+  font-size: 0.75rem;
+}
+
+.first-use-background .app-nav > .current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.first-use-background .app-nav .app-nav-glyph {
   display: grid;
   place-items: center;
-  min-block-size: var(--tap);
+  inline-size: 56px;
+  block-size: 30px;
   border-radius: var(--r-btn);
-  text-align: center;
+}
+
+.first-use-background .app-nav .current .app-nav-glyph {
+  background: var(--hot);
+  color: var(--on-amber);
 }
 
 .swatches {
@@ -1996,6 +2033,13 @@ input.settings-switch:checked {
   margin-block: var(--s2) 0;
   color: var(--ink2);
   font-size: 0.75rem;
+}
+
+/* Frame 76: the explanation sits under the title, before the choices. */
+.dyn-settings-hint.countdown-hint {
+  margin-block: 0 var(--s4);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .segmented {

@@ -1,7 +1,7 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
-import { libraryTopography } from "./library/artwork";
+import { addGlyph, libraryDocumentIcon, libraryTopography } from "./library/artwork";
 import { desktopImporter, escapeAsBack, isDesktop, openDesktopLibrary } from "./library/desktop";
 import { backupActions } from "./library/desktop-backup";
 import {
@@ -132,9 +132,23 @@ function choiceDialog(title: string) {
   return view;
 }
 
+const NAV_GLYPHS = {
+  home: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  notes:
+    "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6m-6 4h6m-6 4h4",
+  settings:
+    "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.73v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0z",
+} as const;
+
+function navGlyph(path: string) {
+  const glyph = node("span", undefined, "app-nav-glyph");
+  glyph.append(vectorIcon(path));
+  return glyph;
+}
+
 function firstUse(home: HTMLElement) {
   let step = 0;
-  const background = node("div", undefined, "first-use-background");
+  const background = node("div", undefined, "first-use-background library-is-empty");
   background.setAttribute("aria-hidden", "true");
   const topography = libraryTopography();
   const { dialog, body, heading } = choiceDialog(text("set.language"));
@@ -151,16 +165,36 @@ function firstUse(home: HTMLElement) {
     dialog.setAttribute("aria-label", heading.textContent);
     progress.textContent = text("onboarding.step").replace("{n}", String(step + 1));
     const header = node("header", undefined, "library-header");
-    header.append(node("h1", text("app.name")), node("span", "+", "icon primary"));
-    const empty = node("div", undefined, "library-message");
+    const arrow = vectorIcon("M6 54C10 30 30 18 56 10M42 6l16 4-8 14", "0 0 64 60");
+    arrow.classList.add("library-add-arrow");
+    const addIcon = node("span", undefined, "icon primary");
+    addIcon.append(addGlyph());
+    header.append(
+      node("h1", text("app.name")),
+      addIcon,
+      node("p", text("lib.countEmpty"), "library-count"),
+      arrow,
+    );
+    const empty = node("div", undefined, "library-message library-empty");
+    const documentIcon = node("span", undefined, "empty-icon");
+    documentIcon.append(libraryDocumentIcon());
     empty.append(
-      node("span", "▤", "empty-icon"),
-      node("h2", text("lib.empty.title")),
-      node("p", text("lib.empty.hint")),
+      documentIcon,
+      node("h2", text("lib.empty.title"), "empty-library-title"),
+      node("p", text("lib.empty.hint"), "empty-library-hint"),
     );
     const nav = node("div", undefined, "app-nav");
-    const homeLabel = node("span", text("nav.home"), "primary");
-    nav.append(homeLabel, node("span", text("nav.notes")), node("span", text("nav.settings")));
+    const tabs = [
+      ["nav.home", NAV_GLYPHS.home],
+      ["nav.notes", NAV_GLYPHS.notes],
+      ["nav.settings", NAV_GLYPHS.settings],
+    ] as const;
+    for (const [label, path] of tabs) {
+      const tab = node("span", text(label));
+      tab.prepend(navGlyph(path));
+      nav.append(tab);
+    }
+    nav.firstElementChild?.classList.add("current");
     background.replaceChildren(topography, header, empty, nav);
     const controls = node("div", undefined, "onboarding-controls");
     const back = onboardingIcon(text("common.back"), "back", () => {
@@ -430,9 +464,11 @@ async function start(container: HTMLElement) {
         showReadingDefaults();
       },
     );
+    const hint = settingsHint(text("set.countdown.body"));
+    hint.classList.add("countdown-hint");
     body.append(
+      hint,
       choice.group,
-      settingsHint(text("set.countdown.body")),
       button(text("common.done"), () => dialog.close()),
     );
     dialog.showModal();
@@ -510,21 +546,11 @@ async function start(container: HTMLElement) {
   notesTab.disabled = !refreshNotes;
   const settingsTab = button(text("nav.settings"), () => show("settings"));
   const tabArtwork = [
-    [homeTab, "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"],
-    [
-      notesTab,
-      "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6m-6 4h6m-6 4h4",
-    ],
-    [
-      settingsTab,
-      "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.73v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0z",
-    ],
+    [homeTab, NAV_GLYPHS.home],
+    [notesTab, NAV_GLYPHS.notes],
+    [settingsTab, NAV_GLYPHS.settings],
   ] as const;
-  for (const [tab, path] of tabArtwork) {
-    const glyph = node("span", undefined, "app-nav-glyph");
-    glyph.append(vectorIcon(path));
-    tab.prepend(glyph);
-  }
+  for (const [tab, path] of tabArtwork) tab.prepend(navGlyph(path));
   function show(screen: "home" | "notes" | "settings") {
     if (screen === "settings") {
       showTagCount();

@@ -17,3 +17,9 @@ export function libraryDocumentIcon() {
   graphic.classList.add("empty-document-glyph");
   return graphic;
 }
+
+export function addGlyph() {
+  const graphic = vectorIcon("M12 5v14M5 12h14");
+  graphic.classList.add("library-add-glyph");
+  return graphic;
+}
