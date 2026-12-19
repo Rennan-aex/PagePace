@@ -258,6 +258,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `notes.resultOne` | 1 resultado | 1 result |
 | `notes.notes` | {n} notas | {n} notes |
 | `notes.noteOne` | 1 nota | 1 note |
+| `notes.none` | Nenhuma nota | No notes |
 | `notes.books` | {n} livros | {n} books |
 | `notes.bookOne` | 1 livro | 1 book |
 | `notes.clear` | Limpar busca | Clear search |
