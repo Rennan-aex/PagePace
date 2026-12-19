@@ -65,7 +65,12 @@ export async function openCorrections(
   const sheet = node("div", undefined, "notes-sheet fix-sheet");
   const more = node("div", undefined, "fix-more");
   const empty = node("div", undefined, "library-message notes-empty");
-  empty.append(node("h2", text("fix.empty.title")), node("p", text("fix.empty.body")));
+  // Frame n04: the ring of the empty Highlights (frame 37).
+  const emptyIcon = node("span", undefined, "empty-icon");
+  emptyIcon.append(
+    vectorIcon("M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"),
+  );
+  empty.append(emptyIcon, node("h2", text("fix.empty.title")), node("p", text("fix.empty.body")));
   screen.append(header, hint, sheet, more, empty);
 
   const loaded = await deps.load();
@@ -104,14 +109,19 @@ export async function openCorrections(
 
   function render() {
     const count = correctionCount(overlay);
-    kicker.textContent = `${record.title} · ${
-      count === 1 ? text("fix.countOne") : text("fix.count").replace("{n}", number.format(count))
-    }`;
-    undo.disabled = busy || overlay.ops.length === 0;
     const blocks = current?.blocks ?? [];
     const rows = blocks
       .map((block, index) => ({ block, index, content: blockText(block).trim() }))
       .filter(({ content }) => content.length > 0);
+    // Frame n04: without text, the kicker keeps only the book and Desfazer goes away.
+    kicker.textContent =
+      rows.length === 0
+        ? record.title
+        : `${record.title} · ${
+            count === 1 ? text("fix.countOne") : text("fix.count").replace("{n}", number.format(count))
+          }`;
+    undo.hidden = rows.length === 0;
+    undo.disabled = busy || overlay.ops.length === 0;
     empty.hidden = rows.length > 0;
     hint.hidden = sheet.hidden = rows.length === 0;
     sheet.replaceChildren(...rows.slice(0, limit).map((row) => passage(row, blocks.length)));
@@ -173,9 +183,13 @@ export async function openCorrections(
       void change(op ? [op] : null);
     });
     role.disabled = busy;
-    const original = button(text("fix.original"), () =>
-      deps.original(raw && current ? sourcePassage(raw, current, index) : { blocks: [block] }),
+    const original = button(
+      text("fix.original"),
+      () => deps.original(raw && current ? sourcePassage(raw, current, index) : { blocks: [block] }),
+      "fix-original",
     );
+    // An eye before the label (frame n02).
+    original.prepend(vectorIcon("M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"));
     tools.append(merge, split, mark, role, original);
     row.append(tools);
     return row;

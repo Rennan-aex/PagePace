@@ -3012,16 +3012,24 @@ dialog.dyn-settings {
   stroke-linejoin: round;
 }
 
-/* Text correction screen (M3-T05, A-032; LACUNAS 2026-12-13). */
+/* Text correction screen (M3-T05, A-032), drawn in M5D-T04 (frames n01–n04, A-119). */
 .fix-undo {
   flex: none;
+  align-self: center;
+  min-block-size: 44px;
   margin-inline-start: auto;
+  padding-inline: var(--s4);
+  border-radius: 22px;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .fix-hint {
   margin: var(--s3) 0;
   color: var(--ink2);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 .fix-row + .fix-row {
@@ -3030,11 +3038,18 @@ dialog.dyn-settings {
 
 .fix-row > .fix-passage {
   inline-size: 100%;
+  padding-block: var(--s3) 14px;
   border-block-start: 0;
 }
 
-.fix-passage[aria-expanded="true"] {
+/* The open passage: page colour and an amber edge, with its actions under it (n02). */
+.fix-row:has(> .fix-passage[aria-expanded="true"]) {
+  border-inline-start: 3px solid var(--amber);
   background: var(--bg);
+}
+
+.fix-row:has(> .fix-passage[aria-expanded="true"]) > .fix-passage {
+  padding-inline-start: 17px;
 }
 
 .fix-meta {
@@ -3044,24 +3059,21 @@ dialog.dyn-settings {
   gap: var(--s2);
 }
 
-.fix-kind {
-  color: var(--amber-ink);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .fix-label {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--s2);
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-/* "Fora do Dinâmico": secondary ink, so the row still reads as text of the book. */
-.fix-out {
-  color: var(--ink2);
-  font-size: 0.75rem;
-  font-weight: 600;
+/* "· Fora do Dinâmico": the same label voice, so the row still reads as text of the book. */
+.fix-out::before {
+  content: "· ";
 }
 
 .fix-text-out {
@@ -3071,7 +3083,10 @@ dialog.dyn-settings {
 .fix-text {
   display: -webkit-box;
   overflow: hidden;
+  margin-block-start: 6px;
   font-family: var(--f-read);
+  font-size: 0.875rem;
+  line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   line-clamp: 4;
@@ -3087,15 +3102,43 @@ dialog.dyn-settings {
 
 .fix-heading {
   font-family: var(--f-title);
+  font-size: 1.0625rem;
   font-weight: 700;
+  line-height: 1.3;
 }
 
+/* Two columns of 44 dp pills; "Ver original" takes the whole row (n02). */
 .fix-actions {
   display: grid;
-  /* Full-width stacked buttons: "Juntar com o seguinte" does not fit in half a row (DESIGN §3). */
+  grid-template-columns: 1fr 1fr;
   gap: var(--s2);
-  padding: var(--s2) var(--s3) var(--s3);
-  background: var(--bg);
+  padding: 0 var(--s5) var(--s4) 17px;
+}
+
+.fix-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding-inline: 10px;
+  border-radius: 22px;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.fix-actions .fix-original {
+  grid-column: 1 / -1;
+}
+
+.fix-original svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
 }
 
 .fix-more {
@@ -3105,19 +3148,21 @@ dialog.dyn-settings {
 .fix-words {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s1);
+  gap: 6px;
   max-block-size: 50vh;
   overflow-y: auto;
-  margin-block: var(--s3);
+  margin-block: var(--s1) var(--s4);
 }
 
 .fix-word {
-  min-block-size: var(--tap);
-  padding-inline: var(--s2);
+  min-block-size: 36px;
+  padding-inline: 10px;
   border-width: 1px;
   border-color: var(--line);
-  border-radius: var(--r-field);
+  border-radius: 10px;
+  background: var(--bg);
   font-family: var(--f-read);
+  font-size: 0.875rem;
 }
 
 /* Note / highlight dialog (frames 31 and 35). */
