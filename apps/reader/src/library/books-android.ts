@@ -72,6 +72,11 @@ export function mountBooks(
     let stopWatching: (() => void) | null = null;
     // REV-X03: Excluir while the book is processed aborts the work instead of waiting for it.
     const removal = new AbortController();
+    const title = node("span", record.title, "book-title");
+    const metadata = node("span", undefined, "book-meta");
+    const reading = node("span", undefined, "book-progress-label");
+    const readingProgress = node("progress", undefined, "book-progress");
+    readingProgress.max = 100;
     const status = node("p", undefined, "book-progress-label");
     const progress = node("progress", undefined, "book-progress");
     const retry = button(text("common.retry"), undefined, "book-action");
@@ -134,6 +139,8 @@ export function mountBooks(
 
     function setCover(reason: BookFailure | null) {
       const glyph = reason ? ghostGlyph[reason] : undefined;
+      // The notice takes the place of "Autor · N págs", right under the title.
+      status.classList.toggle("book-failure", Boolean(glyph));
       if (cover.classList.contains("ghost") === Boolean(glyph)) return;
       cover.classList.toggle("ghost", Boolean(glyph));
       const graphic = glyph ? vectorIcon(glyph) : libraryDocumentIcon();
@@ -150,8 +157,18 @@ export function mountBooks(
       setCover(reason);
     }
 
+    /** Frame 62: while the OCR runs, "Documento digitalizado · N págs" under the title. */
+    function showScanned() {
+      if (record.pageCount > 0 || !ocr || ocr.total <= 0) return;
+      metadata.textContent = text("card.scanned").replace(
+        "{n}",
+        new Intl.NumberFormat(document.documentElement.lang).format(ocr.total),
+      );
+    }
+
     function showOcrProgress(ready: number, total: number) {
       ocr = { phase: "running", ready, total };
+      showScanned();
       if (total <= 0) {
         status.textContent = text("import.extracting");
         return;
@@ -210,6 +227,7 @@ export function mountBooks(
     /** "Processamento parado · página x de y" with Continuar, counting the saved pages. */
     function showStopped(stopped: OcrProgress) {
       ocr = stopped;
+      showScanned();
       if (stopped.total > 0) {
         progress.max = stopped.total;
         progress.value = stopped.ready;
@@ -381,11 +399,6 @@ export function mountBooks(
         .catch(() => undefined);
     }
 
-    const title = node("span", record.title, "book-title");
-    const metadata = node("span", undefined, "book-meta");
-    const reading = node("span", undefined, "book-progress-label");
-    const readingProgress = node("progress", undefined, "book-progress");
-    readingProgress.max = 100;
     entry.replaceChildren(title, metadata, reading, readingProgress, status, progress);
     return {
       cardBody,
@@ -414,6 +427,7 @@ export function mountBooks(
       update(name: string, meta: string, readingLabel: string, percent: number) {
         title.textContent = name;
         metadata.textContent = meta;
+        showScanned();
         readingProgress.hidden = busy || failed || record.pageCount === 0;
         readingProgress.value = percent;
         readingProgress.setAttribute("aria-label", readingLabel);

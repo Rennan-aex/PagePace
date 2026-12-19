@@ -318,7 +318,11 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             }
             pages.setTopPadding((system.top + dp(BAR_HEIGHT)).toFloat())
             bottomInset = system.bottom
-            ocrStrip.setPadding(system.left + dp(16), dp(12), system.right + dp(16), system.bottom + dp(12))
+            ocrStrip.layoutParams = (ocrStrip.layoutParams as FrameLayout.LayoutParams).apply {
+                leftMargin = system.left + dp(16)
+                rightMargin = system.right + dp(16)
+                bottomMargin = system.bottom + dp(24)
+            }
             selectionBar.layoutParams = (selectionBar.layoutParams as FrameLayout.LayoutParams).apply {
                 height = dp(SELECTION_BAR_HEIGHT) + system.bottom
             }
@@ -450,7 +454,7 @@ class PdfViewerActivity : ComponentActivity(), PdfPagesView.Listener {
             .start()
         // The OCR strip leaves with the bar, so the foot of the last page can be read.
         ocrStrip.animate()
-            .translationY(if (show) 0f else ocrStrip.height.toFloat())
+            .translationY(if (show) 0f else (ocrStrip.height + bottomInset + dp(24)).toFloat())
             .setDuration(BAR_ANIMATION_MS)
             .setInterpolator(DecelerateInterpolator())
             .start()

@@ -182,7 +182,7 @@ export async function mountPdfImport(
       const repeated = duplicateId;
       if (messages.length) {
         toast(
-          messages.join(" "),
+          messages.join(". "),
           repeated ? { label: text("common.open"), run: () => catalog.open(repeated) } : undefined,
         );
       }

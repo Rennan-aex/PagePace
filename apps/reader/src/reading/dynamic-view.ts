@@ -316,7 +316,10 @@ export function openDynamicReader(
     },
     "dyn-play primary",
   );
-  play.append(playIcon);
+  // Frame 27: at the end of a selected passage the button goes back to the PDF (↺).
+  const returnIcon = vectorIcon("M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3");
+  returnIcon.classList.add("dyn-return-icon");
+  play.append(playIcon, returnIcon);
   const steps = node("div", undefined, "dyn-steps");
   steps.append(
     step("‹ 5", "dyn.back5", -5),

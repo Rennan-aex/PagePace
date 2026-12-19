@@ -700,6 +700,10 @@ input[type="radio"] {
   font-size: 0.8125rem;
 }
 
+.book-progress-label.book-failure {
+  margin-block-start: var(--s1);
+}
+
 .book-meta:empty,
 .book-progress-label:empty {
   display: none;
@@ -2078,8 +2082,23 @@ input.settings-switch:checked {
 }
 
 /* "Voltar ao PDF" at the end of a selected passage: only the arrow (TELAS-leitor-dinamico §5). */
+.dyn-play .dyn-return-icon {
+  display: none;
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .dyn-return .dyn-play-icon {
-  clip-path: polygon(10% 50%, 45% 15%, 45% 40%, 90% 40%, 90% 60%, 45% 60%, 45% 85%);
+  display: none;
+}
+
+.dyn-return .dyn-return-icon {
+  display: block;
 }
 
 /* Frame 17: 102 dp amber ring, bold number in the reading font. */
