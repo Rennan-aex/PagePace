@@ -402,6 +402,8 @@ export function mountBooks(
     entry.replaceChildren(title, metadata, reading, readingProgress, status, progress);
     return {
       cardBody,
+      /** Abrir on the repeated-book notice: the same as a tap on the card. */
+      open: openBook,
       settled: () => work ?? Promise.resolve(),
       /**
        * REV-X03: Excluir. Stops the extraction or the OCR of this book at once (the library

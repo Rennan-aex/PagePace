@@ -2163,6 +2163,11 @@ input.settings-switch:checked {
 }
 
 /* M2-T04: letter sizes of the dynamic reader (DESIGN §3; Medium is 40 px). */
+/* The thinner word unless the reader chose the frame's 600 (Espessura da letra). */
+.dyn-reader[data-weight="regular"] .dyn-words {
+  font-weight: 400;
+}
+
 .dyn-reader[data-size="small"] .dyn-words {
   font-size: 32px;
 }

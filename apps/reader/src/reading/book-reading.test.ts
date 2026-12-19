@@ -6,6 +6,7 @@ import {
   DEFAULT_RESUME_AT,
   defaultSettings,
   lastReadingMode,
+  letterWeightFrom,
   MAX_SPEED_WPM,
   MIN_SPEED_WPM,
   newBookReading,
@@ -216,5 +217,14 @@ describe("progress", () => {
         [1, "w6 w7"],
       ]),
     );
+  });
+});
+
+describe("letterWeightFrom", () => {
+  it("keeps the thinner letter unless bold was chosen", () => {
+    expect(letterWeightFrom("bold")).toBe("bold");
+    expect(letterWeightFrom("regular")).toBe("regular");
+    expect(letterWeightFrom(null)).toBe("regular");
+    expect(letterWeightFrom("heavy")).toBe("regular");
   });
 });

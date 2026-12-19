@@ -33,6 +33,16 @@ export interface BookReading {
 /** Global preference (A-027): off by default; unset until the first dynamic reading. */
 export const FOCUS_LETTER_KEY = "pagepace.focusLetter";
 
+/** Weight of the word in the dynamic reader, a global taste (asked by the PO in M5D-T03). */
+export type LetterWeight = "regular" | "bold";
+export const LETTER_WEIGHTS: readonly LetterWeight[] = ["regular", "bold"];
+export const LETTER_WEIGHT_KEY = "pagepace.letterWeight";
+
+/** The thinner letter unless "bold" was chosen. */
+export function letterWeightFrom(value: unknown): LetterWeight {
+  return value === "bold" ? "bold" : "regular";
+}
+
 export const MIN_SPEED_WPM = 100;
 export const MAX_SPEED_WPM = 1000;
 export const SPEED_STEP_WPM = 25;
