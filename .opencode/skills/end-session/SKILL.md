@@ -18,7 +18,8 @@ description: Use ao terminar uma tarefa ou quando a sessão estiver perto do fim
    - Todos os checks obrigatórios (o `verify`) passando: **mescle na mesma sessão** com `gh pr merge --auto --squash --delete-branch` (repositório público com a `main` protegida: o auto-merge espera o check sozinho; se o comando recusar porque o auto-merge está desligado, use `gh pr merge --squash --delete-branch`) e depois `git branch -D <nome>` (a branch local; o `-d` minusculo falha depois de squash, e isso é esperado).
    - Algum check falhado ou pendente: **não mescle**; deixe para o `start-session` da próxima sessão conferir e mesclar (corrigir agora só se o erro for desta tarefa).
 7. Se o `gh` falhar por qualquer motivo (rede, auth etc.), não insista: registre em STATE.md (Bloqueios) e entregue ao PO o título e a descrição do PR pela skill `report-to-po`, como era feito antes do `gh`.
-8. Reporte ao PO pela skill `report-to-po` o que aconteceu: PR aberto / mesclado / aguardando CI.
+8. **Versão principal do PO (regra do PO, toda tarefa do app):** depois do merge, atualize o que o PO usa para testar, sem pedir que ele gere nada. Windows: `pnpm --filter @pagepace/desktop build` e, num terminal fora de sandbox, `powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/scripts/install-main.ps1 -Checklist tests/manual/<checklist da tarefa>.md` (instala por cima em `%LOCALAPPDATA%\PagePace`, mantém a biblioteca, refaz o atalho "PagePace" e troca o "PagePace - checklist de teste.txt" na área de trabalho; recusa se o programa estiver aberto: peça ao PO para fechá-lo). Android: `adb install -r` por cima de `com.pagepace.reader` no Redmi.
+9. Reporte ao PO pela skill `report-to-po` o que aconteceu: PR aberto / mesclado / aguardando CI.
 
 ## Se a sessão vai acabar no meio da tarefa
 1. Faça commit `wip: <o que está feito>` com o código no estado mais estável possível (testes que falham de propósito devem estar marcados `it.todo`/`skip` com comentário).
