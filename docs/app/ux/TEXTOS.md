@@ -364,6 +364,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `pc.cancelNote` | Cancelar remove o livro da biblioteca. O arquivo continua no computador. | Cancel removes the book from the library. The file stays on the computer. |
 | `pc.suggest` | Sugestões. Clique para usar. | Suggestions. Click to use. |
 | `pc.pauseHint` | Simples mostra só a linha da palavra. Contexto abaixo divide a tela com a página embaixo. Com contexto mostra a página em volta da palavra. | Simple shows only the line of the word. Context below splits the screen with the page underneath. With context shows the page around the word. |
+| `pc.wpm` | ppm | wpm |
 
 ## Diagnóstico de integração Android (S-A8)
 

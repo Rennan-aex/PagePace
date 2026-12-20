@@ -60,3 +60,34 @@ export function belowScroll(
   if (top >= panelHeight * 0.2 && top + wordHeight <= panelHeight * 0.7) return scrollTop;
   return Math.max(0, wordTop - panelHeight / 3);
 }
+
+/**
+ * M5D-T07 (A-115, TELAS-pc §7): the three pauses of the PC, chosen in Ajustes de leitura.
+ * They are kept as the two older preferences: the pause of the phone (simple or context)
+ * and the context below of M5-T03, so "Contexto abaixo" stays the default.
+ */
+export type PcPause = "simple" | "below" | "context";
+
+export function pcPauseFrom(pauseMode: "simple" | "context", below: boolean): PcPause {
+  if (pauseMode === "context") return "context";
+  return below ? "below" : "simple";
+}
+
+export function pcPauseParts(pause: PcPause): { pauseMode: "simple" | "context"; below: boolean } {
+  return { pauseMode: pause === "context" ? "context" : "simple", below: pause === "below" };
+}
+
+/**
+ * The shift that puts the current word at the centre of the area left between the bars and
+ * the panel (the context pause of the PC): `centerShift` of the whole screen, moved by half
+ * of what each edge takes.
+ */
+export function insetCenter(
+  shift: { x: number; y: number },
+  inset: { top: number; right: number; bottom: number; left: number },
+): { x: number; y: number } {
+  return {
+    x: shift.x + (inset.left - inset.right) / 2,
+    y: shift.y + (inset.top - inset.bottom) / 2,
+  };
+}

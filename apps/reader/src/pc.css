@@ -2006,3 +2006,484 @@
     transition: none;
   }
 }
+
+/* ---------- dynamic reader (TELAS-pc §7, frames PC 35 to 41) ---------- */
+/* The bars and the panel take the edges; the word sits in what they leave. Reading, they
+   slide away and the word has the whole window (frame PC 38). */
+:root.pc .dyn-pc {
+  --r-btn: 4px;
+  --r-field: 4px;
+  --tap: 32px;
+  box-sizing: border-box;
+  padding: 48px var(--dyn-panel-space, 0px) var(--dyn-strip, 0px) 0;
+  font-size: 14px;
+  touch-action: auto;
+}
+
+:root.pc .dyn-pc.dyn-panel-open {
+  --dyn-panel-space: var(--dyn-panel-width, 320px);
+}
+
+:root.pc.pc-narrow .dyn-pc.dyn-panel-open {
+  --dyn-panel-space: 0px;
+}
+
+:root.pc .dyn-pc:is([data-state="reading"], [data-state="countdown"]) {
+  padding: 0;
+}
+
+/* Reading, moving the pointer shows nothing (TELAS-pc §7). */
+:root.pc .dyn-pc[data-state="reading"] {
+  cursor: none;
+}
+
+:root.pc .dyn-pc :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+:root.pc .dyn-pc button {
+  min-block-size: 32px;
+  border-width: 1px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:root.pc .dyn-pc .dyn-bar {
+  z-index: 2;
+  box-sizing: border-box;
+  background: var(--card);
+  transition: transform 200ms ease-out;
+}
+
+:root.pc .dyn-pc .dyn-top {
+  top: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  block-size: 48px;
+  padding: 0 16px 0 8px;
+  border-block-end: 1px solid var(--line);
+}
+
+:root.pc .dyn-pc .icon {
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+}
+
+:root.pc .dyn-pc .icon:hover,
+:root.pc .dyn-pc .icon[aria-pressed="true"] {
+  background: var(--line);
+}
+
+:root.pc .dyn-pc .icon svg,
+:root.pc .dyn-pc .dyn-to-pdf svg,
+:root.pc .dyn-pc .dyn-control svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+:root.pc .dyn-title {
+  min-inline-size: 0;
+  max-inline-size: 360px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root.pc .dyn-top-space {
+  flex: 1;
+}
+
+:root.pc .dyn-pc .dyn-gear {
+  margin-inline-start: 0;
+}
+
+:root.pc .dyn-pc .dyn-to-pdf {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+:root.pc .dyn-pc .dyn-to-pdf:hover {
+  background: var(--line);
+}
+
+:root.pc .dyn-to-pdf svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+/* The strip of controls, like a player: the track across, then the place, the steps and
+   the speed with the passage. */
+:root.pc .dyn-pc .dyn-bottom {
+  inset-inline: 0 var(--dyn-panel-space, 0px);
+  bottom: 0;
+  display: block;
+  padding: 2px 16px 8px;
+  border-block-start: 1px solid var(--line);
+}
+
+:root.pc .dyn-pc .dyn-track {
+  display: block;
+  block-size: 20px;
+}
+
+:root.pc .dyn-pc .dyn-track::before,
+:root.pc .dyn-pc .dyn-track-fill {
+  inset-block-start: calc(50% - 1px);
+  block-size: 2px;
+  border-radius: 0;
+}
+
+:root.pc .dyn-pc .dyn-track-fill::after {
+  inset-block-start: -5px;
+  inset-inline-end: -6px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-width: 1.5px;
+}
+
+:root.pc .dyn-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+:root.pc .dyn-pc .dyn-progress-label {
+  justify-self: start;
+  max-inline-size: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root.pc .dyn-pc .dyn-steps {
+  gap: 4px;
+  justify-content: center;
+  inline-size: auto;
+  margin: 0;
+}
+
+:root.pc .dyn-pc .dyn-control {
+  inline-size: 36px;
+  block-size: 32px;
+  border: 0;
+  background: none;
+}
+
+:root.pc .dyn-pc .dyn-control:hover:not(:disabled) {
+  background: var(--line);
+}
+
+:root.pc .dyn-pc .dyn-step {
+  font: 600 13px / 1 var(--f-ui);
+}
+
+:root.pc .dyn-pc .dyn-play {
+  inline-size: 36px;
+  block-size: 32px;
+  margin-inline: 4px;
+}
+
+:root.pc .dyn-pc .dyn-play-icon {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root.pc .dyn-pc .dyn-play .dyn-return-icon {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+:root.pc .dyn-strip-extras {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-self: end;
+}
+
+:root.pc .dyn-strip-extras .number-field,
+:root.pc .dyn-panel .number-field {
+  grid-template-columns: 30px 56px 30px auto;
+  gap: 0;
+}
+
+:root.pc .dyn-pc .number-step {
+  inline-size: 30px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--bg);
+}
+
+:root.pc .dyn-pc .number-step:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+:root.pc .dyn-pc .number-step:nth-child(3) {
+  border-radius: 0 4px 4px 0;
+}
+
+:root.pc .dyn-pc .number-step:hover {
+  background: var(--line);
+}
+
+:root.pc .dyn-pc .number-step svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root.pc .dyn-pc .number-box {
+  min-block-size: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-inline: 0;
+  border-radius: 0;
+}
+
+:root.pc .dyn-pc .number-box:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+
+:root.pc .dyn-pc .number-field .number-box input {
+  font: 600 14px var(--f-ui);
+}
+
+:root.pc .dyn-pc .number-unit {
+  padding-inline-start: 8px;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+/* In the strip the unit is short ("ppm"). */
+:root.pc .dyn-strip-extras .number-unit {
+  display: none;
+}
+
+:root.pc .dyn-wpm {
+  padding-inline-start: 8px;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+:root.pc .dyn-chunk {
+  min-inline-size: 120px;
+}
+
+/* Contexto abaixo (A-115, frame PC 35): the line of the word above, the page below. */
+:root.pc .dyn-pc.dyn-below {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+:root.pc .dyn-pc.dyn-below .dyn-passage {
+  grid-row: 1;
+}
+
+:root.pc .dyn-pc.dyn-below .dyn-below-panel {
+  position: static;
+  grid-row: 2;
+  align-self: stretch;
+  min-block-size: 0;
+  padding: 20px max(24px, calc((100% - 44rem) / 2));
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+:root.pc .dyn-pc.dyn-below:is([data-state="reading"], [data-state="countdown"]) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+:root.pc .dyn-pc.dyn-below:is([data-state="reading"], [data-state="countdown"]) .dyn-below-panel {
+  display: none;
+}
+
+/* Com contexto (frame PC 37): the page in a reading column around the word. */
+:root.pc .dyn-pc .dyn-context {
+  inline-size: min(100%, 44rem);
+  padding-inline: 24px;
+  font-size: 1.25rem;
+  line-height: 1.7;
+}
+
+:root.pc .dyn-pc[data-pause="context"] .dyn-top {
+  padding-block-start: 0;
+}
+
+:root.pc .dyn-pc[data-pause="context"] .dyn-bottom {
+  padding-block-end: 8px;
+}
+
+/* Ajustes de leitura (frame PC 39): a panel at the right, under the top bar. */
+:root.pc .dyn-panel {
+  position: absolute;
+  inset: 48px 0 0 auto;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  inline-size: var(--dyn-panel-width, 320px);
+  max-inline-size: calc(100% - 48px);
+  border-inline-start: 1px solid var(--line);
+  background: var(--card);
+}
+
+:root.pc .dyn-panel[hidden] {
+  display: none;
+}
+
+:root.pc .dyn-pc:is([data-state="reading"], [data-state="countdown"]) .dyn-panel {
+  visibility: hidden;
+}
+
+:root.pc .dyn-panel-grip {
+  position: absolute;
+  inset: 0 auto 0 -3px;
+  z-index: 1;
+  inline-size: 6px;
+  cursor: col-resize;
+}
+
+:root.pc .dyn-panel-head {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  block-size: 48px;
+  padding: 0 8px 0 16px;
+  border-block-end: 1px solid var(--line);
+}
+
+:root.pc .dyn-panel-title {
+  flex: 1;
+  margin: 0;
+  font: 700 20px / 1.2 var(--f-title);
+}
+
+:root.pc .dyn-panel-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 4px 16px 24px;
+  scrollbar-width: thin;
+}
+
+:root.pc .dyn-panel .dyn-settings-label {
+  margin: 16px 0 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root.pc .dyn-panel .dyn-settings-hint {
+  margin-block-start: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+:root.pc .dyn-panel .segmented {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+:root.pc .dyn-panel .segmented-option {
+  position: relative;
+  min-block-size: 32px;
+  padding-inline: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:root.pc .dyn-panel .segmented-option + .segmented-option {
+  border-inline-start: 1px solid var(--line);
+}
+
+:root.pc .dyn-panel .segmented-option:hover {
+  background: var(--line);
+}
+
+:root.pc .dyn-panel .segmented [aria-checked="true"] {
+  background: var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+:root.pc .dyn-panel .segmented [aria-checked="true"]::after {
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 3px;
+  background: var(--hot);
+  content: "";
+}
+
+:root.pc .dyn-panel .settings-row {
+  gap: 16px;
+  min-block-size: 40px;
+  margin-block-start: 12px;
+  padding: 8px 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-size: 14px;
+}
+
+:root.pc .dyn-panel button.settings-row:hover {
+  background: var(--line);
+}
+
+/* Fim do livro (frame PC 41): the buttons side by side at the right. */
+:root.pc .dyn-end-dialog .dyn-end-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+:root.pc .dyn-end-dialog .dyn-end-actions button {
+  min-block-size: 32px;
+  padding-inline: 14px;
+  font-size: 14px;
+}
+
+:root.pc .dyn-end-dialog .dyn-end-actions .primary {
+  min-block-size: 36px;
+}
+
+/* A narrow window keeps the strip on one line: the place leaves first. */
+:root.pc.pc-narrow .dyn-pc .dyn-progress-label {
+  display: none;
+}
+
+:root.pc.pc-narrow .dyn-strip {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.pc .dyn-pc .dyn-bar {
+    transition: none;
+  }
+}

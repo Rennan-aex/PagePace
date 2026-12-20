@@ -151,6 +151,8 @@ export function skipPagesRow(
   plan: ReadingPlan,
   pageCount: number,
   initial: readonly number[],
+  /** Called after Pronto with the new pages (the PC panel applies them at once). */
+  changed?: (pages: readonly number[]) => void,
 ) {
   let selected = normalizePages(initial);
   const value = node("span", skippedSummary(text, selected.length), "settings-value");
@@ -192,6 +194,7 @@ export function skipPagesRow(
         selected = normalizePages([...chosen]);
         value.textContent = skippedSummary(text, selected.length);
         dialog.close();
+        changed?.(selected);
       },
       "primary",
     );

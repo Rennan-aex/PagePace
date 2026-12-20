@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { belowContextFrom, belowScroll, belowTone, readerKey } from "./desktop-reading";
+import {
+  belowContextFrom,
+  belowScroll,
+  belowTone,
+  insetCenter,
+  pcPauseFrom,
+  pcPauseParts,
+  readerKey,
+} from "./desktop-reading";
 
 describe("dynamic reader on the Windows program (M5-T03)", () => {
   it("maps the reading shortcuts", () => {
@@ -29,5 +37,23 @@ describe("dynamic reader on the Windows program (M5-T03)", () => {
     expect(belowScroll(300, 20, 100, 600)).toBe(100);
     expect(belowScroll(1000, 20, 100, 600)).toBe(800);
     expect(belowScroll(50, 20, 100, 600)).toBe(0);
+  });
+
+  it("keeps the three PC pauses in the two saved preferences (M5D-T07)", () => {
+    expect(pcPauseFrom("simple", true)).toBe("below");
+    expect(pcPauseFrom("simple", false)).toBe("simple");
+    expect(pcPauseFrom("context", true)).toBe("context");
+    expect(pcPauseParts("below")).toEqual({ pauseMode: "simple", below: true });
+    expect(pcPauseParts("simple")).toEqual({ pauseMode: "simple", below: false });
+    expect(pcPauseParts("context")).toEqual({ pauseMode: "context", below: false });
+  });
+
+  it("centres the context page between the bars and the panel", () => {
+    const shift = { x: 10, y: 20 };
+    expect(insetCenter(shift, { top: 48, right: 320, bottom: 80, left: 0 })).toEqual({
+      x: -150,
+      y: 4,
+    });
+    expect(insetCenter(shift, { top: 0, right: 0, bottom: 0, left: 0 })).toEqual(shift);
   });
 });
