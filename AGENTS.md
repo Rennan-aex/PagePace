@@ -43,6 +43,7 @@ Atalho: skill `end-session`.
 1. `pnpm verify` e a avaliação do corpus (`pnpm eval`, quando existir) devem passar.
 2. Marque a tarefa na fase (`[x]`), atualize `STATE.md` (estado, próximo passo, bloqueios) e `DECISIONS.md` se houve decisão.
 3. Commit, push, abra PR (use `.github/pull_request_template.md`).
+4. Tarefa do app: atualize a versão principal do PO (skill `end-session`, passo 8).
 
 ## Branches, PR e merge
 - Nunca dar push direto na main, nunca mexer em configuracoes do repositorio, nunca mexer em outro repositorio, nunca usar --force, nunca apagar branch remota manualmente.

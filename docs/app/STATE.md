@@ -12,7 +12,7 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Olhar no PC a biblioteca, a importação (inclusive arrastar) e as Configurações novas (`tests/manual/m5d-t05-pc-library-checklist.md`).
+- Abrir o atalho "PagePace" da área de trabalho e seguir o "PagePace - checklist de teste.txt" (M5D-T05: biblioteca, arrastar PDF e Configurações). A versão principal é atualizada no fim de cada tarefa (`end-session`, passo 8).
 - Olhar no Redmi as telas novas da M5D-T04 no app principal (A-119).
 - Olhar no Redmi as letras novas (Inter e Playfair) em todo o app (A-118).
 - Olhar no Redmi o primeiro uso, a biblioteca e a Contagem nas Configurações (M5D-T03, revisão final).
