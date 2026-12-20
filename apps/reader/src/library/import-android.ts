@@ -188,7 +188,9 @@ export async function mountPdfImport(
       if (messages.length) {
         toast(
           messages.join(". "),
-          repeated ? { label: text("common.open"), run: () => catalog.open(repeated) } : undefined,
+          repeated
+            ? { label: text("common.open"), run: () => catalog.open(repeated), undo: false }
+            : undefined,
         );
       }
       if (queued) void drain();

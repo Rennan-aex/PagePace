@@ -71,7 +71,7 @@
 - **Aceite (verificável):** Buscar, filtrar, editar, excluir com Desfazer e ir ao trecho; busca e filtro ≤100 ms com 5.000 notas.
 
 ### M5D-T09 · Rodada visual das telas do PC
-- **Status:** `todo`
+- **Status:** `done` (2026-12-20; checklist `tests/manual/m5d-t09-pc-visual-round-checklist.md`)
 - **Objetivo:** Comparar cada tela implementada com o protótipo aprovado, lado a lado, na mesma largura, tema, idioma e estado.
 - **Entradas / dependências:** M5D-T05 a M5D-T08.
 - **Aceite (verificável):** Checklist por tela em `RODADAS-VISUAIS.md` marcado, com evidência local; ajustes feitos; lista do que o PO deve olhar no PC.
