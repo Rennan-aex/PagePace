@@ -206,7 +206,14 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
     });
   }
 
+  /** M5D-T08: on the PC the Highlights of a book are the Notes screen, filtered by it. */
+  let highlightsScreen: ((target: BookRecord) => void) | undefined;
+
   async function showHighlights(target: BookRecord) {
+    if (highlightsScreen) {
+      highlightsScreen(target);
+      return;
+    }
     await openHighlights(target, {
       library,
       text,
@@ -372,6 +379,10 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
     readingSummary,
     changeReading,
     showHighlights,
+    /** Where the Highlights of a book open instead of the phone screen (the PC). */
+    useHighlightsScreen(open: (target: BookRecord) => void) {
+      highlightsScreen = open;
+    },
     openCorrections,
     goTo,
     /** Runs after every change of annotations or reading point. */

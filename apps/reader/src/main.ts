@@ -1,4 +1,5 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import type { Annotation } from "@pagepace/schema";
 import catalog from "../../../docs/app/ux/TEXTOS.md?raw";
 import "../../../docs/app/ux/tokens.css";
 import "./fonts/fonts.css";
@@ -13,6 +14,7 @@ import {
 import { backupActions } from "./library/desktop-backup";
 import { pcShortcut, watchPcBand } from "./library/pc-layout";
 import { mountTopography } from "./library/topography-motion";
+import type { mountPcNotes } from "./notes/notes-view-pc";
 import {
   DEFAULT_PASSAGE_KEY,
   DEFAULT_SPEED_KEY,
@@ -27,9 +29,11 @@ import {
   type PassageCountdown,
   passageCountdownFrom,
 } from "./reading/selection";
-import { button, icon, modal, node, switchRow, toast, vectorIcon } from "./ui";
+import { button, icon, modal, node, switchRow, toast, undoToast, vectorIcon } from "./ui";
 import "./style.css";
 import "./pc.css";
+
+type PcNotesView = ReturnType<typeof mountPcNotes>;
 
 const themes = [
   { id: "dia", label: "pal.day", dark: false },
@@ -290,6 +294,7 @@ function pcSidebar(
   add: HTMLButtonElement | undefined,
   show: (screen: "home" | "notes" | "settings") => void,
   home: HTMLElement,
+  searchHere: () => boolean,
 ) {
   nav.classList.add("pc-sidebar");
   const artwork = node("div", undefined, "pc-side-topography");
@@ -326,9 +331,17 @@ function pcSidebar(
       show("home");
       if (add && !add.disabled) add.click();
     } else if (action === "search") {
+      if (searchHere()) return;
       show("home");
       home.querySelector<HTMLInputElement>(".pc-search input")?.focus();
     } else show(action);
+  });
+  // TELAS-pc §10: Ctrl+Z undoes a deletion while its toast shows, outside text fields.
+  document.addEventListener("keydown", (event) => {
+    if (!event.ctrlKey || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("input, textarea, [contenteditable]")) return;
+    if (undoToast()) event.preventDefault();
   });
   // TELAS-pc §11: files dragged over the window, outside the readers. The shell calls this.
   const layer = node("div", undefined, "pc-drop-layer");
@@ -377,15 +390,19 @@ async function start(container: HTMLElement) {
   let tags: ((host: HTMLElement) => Promise<void>) | undefined;
   let tagCount = () => 0;
   let refreshNotes: (() => Promise<void>) | undefined;
+  let pcNotes: PcNotesView | undefined;
+  let showScreen: ((screen: "home" | "notes" | "settings", fresh?: boolean) => void) | undefined;
   const desktop = isDesktop();
   let addButton: HTMLButtonElement | undefined;
   if (desktop) escapeAsBack();
   if (Capacitor.getPlatform() === "android" || desktop) {
     try {
-      const [{ mountPdfImport, androidPlatform }, { mountNotes }] = await Promise.all([
-        import("./library/import-android"),
-        import("./notes/notes-view"),
-      ]);
+      const [{ mountPdfImport, androidPlatform }, { mountNotes }, { mountPcNotes }] =
+        await Promise.all([
+          import("./library/import-android"),
+          import("./notes/notes-view"),
+          import("./notes/notes-view-pc"),
+        ]);
       // M5-T02: on Windows the shell copies the PDFs and keeps the library (A-107).
       const platform = desktop
         ? { importer: desktopImporter, openLibrary: openDesktopLibrary }
@@ -393,12 +410,23 @@ async function start(container: HTMLElement) {
       const mounted = await mountPdfImport(home, text, ask, platform);
       ({ manageTags: tags, tagCount } = mounted);
       addButton = mounted.add;
-      const view = mountNotes(notes, {
+      const noteDeps = {
         library: mounted.library,
         text,
-        goTo: (annotation) => void mounted.flow.goTo(annotation),
+        goTo: (annotation: Annotation) => void mounted.flow.goTo(annotation),
         changed: () => void mounted.refresh().catch(() => undefined),
-      });
+      };
+      // M5D-T08 (TELAS-pc §8): the PC has its own Notes screen, which also shows the
+      // Highlights of a book (its ⋮) instead of the phone screen.
+      if (desktop) {
+        const view = mountPcNotes(notes, noteDeps);
+        pcNotes = view;
+        mounted.flow.useHighlightsScreen((target) => {
+          showScreen?.("notes", false);
+          void view.showHighlights(target.id).catch(() => undefined);
+        });
+      }
+      const view = pcNotes ?? mountNotes(notes, noteDeps);
       refreshNotes = view.refresh;
       mounted.flow.subscribe(() => {
         if (!notes.hidden) void view.refresh().catch(() => undefined);
@@ -758,14 +786,16 @@ async function start(container: HTMLElement) {
     [settingsTab, NAV_GLYPHS.settings],
   ] as const;
   for (const [tab, path] of tabArtwork) tab.prepend(navGlyph(path));
-  function show(screen: "home" | "notes" | "settings") {
+  function show(screen: "home" | "notes" | "settings", fresh = true) {
+    // The sidebar's Notas goes back to all the notes; the ⋮ of a book asks for its highlights.
+    if (screen === "notes" && fresh) pcNotes?.showNotes();
     if (screen === "settings") {
       showTagCount();
       const table = pcTagHost?.lastElementChild;
       if (table instanceof HTMLElement) void tags?.(table).catch(() => undefined);
       focusSwitch.checked = localStorage.getItem(FOCUS_LETTER_KEY) === "true";
     }
-    if (screen === "notes") void refreshNotes?.().catch(() => undefined);
+    if (screen === "notes" && fresh) void refreshNotes?.().catch(() => undefined);
     home.hidden = screen !== "home";
     notes.hidden = screen !== "notes";
     settings.hidden = screen !== "settings";
@@ -774,9 +804,14 @@ async function start(container: HTMLElement) {
     notesTab.setAttribute("aria-pressed", String(screen === "notes"));
     settingsTab.setAttribute("aria-pressed", String(screen === "settings"));
   }
+  showScreen = show;
   nav.append(homeTab, notesTab, settingsTab);
   container.append(nav);
-  if (desktop) pcSidebar(nav, [homeTab, notesTab, settingsTab], addButton, show, home);
+  if (desktop) {
+    pcSidebar(nav, [homeTab, notesTab, settingsTab], addButton, show, home, () =>
+      notes.hidden ? false : (pcNotes?.focusSearch(), true),
+    );
+  }
   show("home");
 }
 

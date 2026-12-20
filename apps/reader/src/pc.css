@@ -2676,3 +2676,499 @@
 :root.pc .dyn-panel-title:focus {
   outline: none;
 }
+
+/* ---------- notes and highlights (M5D-T08, TELAS-pc §8, frames PC 42-45) ---------- */
+:root.pc main > section.pc-notes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+:root.pc .pc-notes-band {
+  gap: 12px;
+  border-block-end: 1px solid var(--line);
+}
+
+.pc-band-space {
+  flex: 1;
+}
+
+:root.pc .pc-notes-band .pc-search {
+  flex: none;
+  inline-size: 280px;
+  margin-inline-start: 0;
+}
+
+:root.pc.pc-medium .pc-notes-band .pc-search {
+  inline-size: 220px;
+}
+
+:root.pc.pc-narrow .pc-notes-band .pc-search {
+  inline-size: 180px;
+}
+
+/* A long book title shortens the kicker, never pushes the search out of the band. */
+.pc-notes-band h1 {
+  flex: none;
+}
+
+.pc-notes-band .pc-kicker {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root.pc.pc-narrow .pc-notes-band .pc-kicker {
+  display: none;
+}
+
+.pc-notes-band .pc-band-space {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+:root.pc .pc-notes-book-button {
+  flex: 0 1 auto;
+  min-inline-size: 120px;
+  max-inline-size: 240px;
+}
+
+.pc-notes-book-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root.pc.pc-wide .pc-notes-book-button {
+  display: none;
+}
+
+.pc-notes-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.pc-notes-glyph {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Books column, only in the wide window. */
+.pc-notes-books {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: 240px;
+  padding: 8px 0;
+  overflow: auto;
+  border-inline-end: 1px solid var(--line);
+  background: var(--card);
+}
+
+:root.pc:not(.pc-wide) .pc-notes-books {
+  display: none;
+}
+
+.pc-notes-label,
+.pc-notes-group {
+  margin: 0;
+  padding: 14px 20px 6px;
+  color: var(--ink2);
+  font: 600 11px var(--f-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pc-notes-books .pc-notes-label {
+  padding-block-start: 6px;
+}
+
+:root.pc .pc-notes-book {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  block-size: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: start;
+  cursor: default;
+}
+
+:root.pc .pc-notes-book:hover {
+  background: var(--line);
+}
+
+:root.pc .pc-notes-book[aria-pressed="true"] {
+  background: var(--bg);
+  font-weight: 600;
+}
+
+:root.pc .pc-notes-books .pc-notes-book[aria-pressed="true"]::before {
+  position: absolute;
+  inset: 6px auto 6px 0;
+  inline-size: 3px;
+  background: var(--hot);
+  content: "";
+}
+
+.pc-notes-mini {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 34px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--page);
+}
+
+.pc-notes-mini-all {
+  background: none;
+  color: var(--ink);
+}
+
+.pc-notes-book-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-notes-book-count {
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* The same rows in the dropdown of the medium and narrow windows. */
+:root.pc body > dialog.pc-notes-book-menu {
+  min-inline-size: 260px;
+  max-block-size: min(420px, calc(100vh - 120px));
+  overflow: auto;
+}
+
+:root.pc .pc-notes-book-menu .pc-notes-book {
+  inline-size: 100%;
+  block-size: 40px;
+}
+
+/* List column. */
+.pc-notes-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: 400px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--line);
+}
+
+:root.pc.pc-medium .pc-notes-list {
+  inline-size: 380px;
+}
+
+:root.pc.pc-narrow .pc-notes-list {
+  flex: 1;
+  inline-size: auto;
+  border-inline-end: 0;
+}
+
+:root.pc .pc-note-row {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  min-block-size: 52px;
+  padding: 8px 20px;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: start;
+  cursor: default;
+}
+
+:root.pc .pc-note-row:hover {
+  background: var(--line);
+}
+
+:root.pc main .pc-note-row:focus-visible,
+:root.pc main .pc-notes-book:focus-visible {
+  outline-offset: -2px;
+}
+
+:root.pc:not(.pc-narrow) .pc-note-row.on {
+  background: var(--card);
+}
+
+:root.pc:not(.pc-narrow) .pc-note-row.on::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  inline-size: 3px;
+  background: var(--hot);
+  content: "";
+}
+
+.pc-note-quote,
+.pc-note-text,
+.pc-note-meta {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-note-quote {
+  padding-inline-start: 6px;
+  border-inline-start: 3px solid var(--hl);
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+/* A highlight without a note: its quote is the line to read. */
+.pc-note-quote:nth-last-child(2) {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.pc-note-meta {
+  color: var(--ink2);
+  font-size: 11px;
+}
+
+.pc-notes-none {
+  margin: 0;
+  padding: 24px 20px;
+  color: var(--ink2);
+}
+
+/* The open note. */
+.pc-notes-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: auto;
+}
+
+.pc-notes-open-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-inline-size: 760px;
+  padding: 24px 32px;
+}
+
+.pc-notes-panel-head {
+  display: none;
+}
+
+.pc-notes-meta {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+.pc-notes-quote {
+  margin: 0;
+  padding: 4px 0 4px 12px;
+  border-inline-start: 3px solid var(--hl);
+  color: var(--ink);
+  font:
+    italic 16px / 1.6 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+
+:root.pc .pc-notes-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px / 1.5 var(--f-ui);
+  resize: vertical;
+}
+
+:root.pc .pc-notes-field:focus {
+  border-color: var(--ink);
+  outline: 0;
+}
+
+.pc-notes-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pc-notes-label-strong {
+  font: 600 13px var(--f-ui);
+}
+
+.pc-notes-dots {
+  display: flex;
+  gap: 8px;
+}
+
+:root.pc .pc-notes-dot {
+  inline-size: 24px;
+  min-inline-size: 24px;
+  block-size: 24px;
+  min-block-size: 24px;
+  padding: 0;
+  border: 1px solid var(--swatch-outline);
+  border-radius: 50%;
+  background: var(--hl);
+}
+
+:root.pc .pc-notes-dot[aria-checked="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pc-notes-actions {
+  display: flex;
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+:root.pc .pc-notes-go {
+  border: 1px solid var(--ink);
+  background: none;
+  color: var(--ink);
+}
+
+:root.pc .pc-notes-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: transparent;
+  background: none;
+  color: var(--danger);
+}
+
+:root.pc .pc-notes-delete:hover,
+:root.pc .pc-notes-go:hover {
+  background: var(--line);
+}
+
+/* Narrow window: the open note is a panel over the list (DESIGN-pc §6). */
+:root.pc.pc-narrow .pc-notes-open {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 3;
+  inline-size: min(420px, 100%);
+  border-inline-start: 1px solid var(--line);
+  background: var(--card);
+}
+
+:root.pc.pc-narrow .pc-notes-panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  block-size: 48px;
+  padding: 0 8px 0 20px;
+  border-block-end: 1px solid var(--line);
+}
+
+.pc-notes-panel-head h2 {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 700 20px var(--f-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root.pc .pc-notes-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  min-inline-size: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+:root.pc .pc-notes-icon:hover {
+  background: var(--line);
+}
+
+:root.pc.pc-narrow .pc-notes-open-body {
+  padding: 16px 20px;
+}
+
+/* Nothing yet (frame PC 45). */
+.pc-notes-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+.pc-notes-empty-tile {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.pc-notes-empty-tile .pc-notes-glyph {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.pc-notes-empty h2 {
+  margin: 6px 0 0;
+  font: 700 20px var(--f-title);
+}
+
+.pc-notes-empty p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+/* Ctrl+Z beside Desfazer in the toast (frame PC 44). */
+.toast-key {
+  margin-inline-start: 4px;
+  opacity: 0.7;
+  font: 500 12px var(--f-ui);
+}
