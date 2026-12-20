@@ -856,9 +856,13 @@ async function start(container: HTMLElement) {
     index.setAttribute("aria-label", text("set.title"));
     const form = node("div", undefined, "pc-settings-form");
     const labels = [...settings.querySelectorAll<HTMLElement>(".settings-group-label")];
-    const entries = labels.map((label) => {
+    // The entry clicked stays marked even when its group cannot scroll up to the top.
+    let chosen = -1;
+    const entries = labels.map((label, position) => {
       const entry = button(label.textContent ?? "", () => {
+        chosen = position;
         form.scrollTo({ top: label.offsetTop - form.offsetTop - 8 });
+        markCurrent();
       });
       index.append(entry);
       return entry;
@@ -874,8 +878,9 @@ async function start(container: HTMLElement) {
         labels.forEach((label, position) => {
           if (label.offsetTop - form.offsetTop - 24 <= form.scrollTop) current = position;
         });
-        if (form.scrollTop + form.clientHeight >= form.scrollHeight - 2)
-          current = labels.length - 1;
+        const bottom = form.scrollTop + form.clientHeight >= form.scrollHeight - 2;
+        if (bottom) current = chosen >= 0 ? chosen : labels.length - 1;
+        else if (chosen >= 0 && current !== chosen) chosen = -1;
       }
       entries.forEach((entry, position) => {
         entry.setAttribute("aria-current", String(position === current));

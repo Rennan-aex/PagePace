@@ -196,6 +196,23 @@ Os alvos de toque têm pelo menos 48 dp. O teste repetiu as escolhas com recarga
 - [ ] **Sobre e Licenças · 77–78.** Ainda não existem no app (LACUNAS 2026-12-10): M5D-T04.
 - [x] **Fontes.** Inter e Playfair vão dentro do app desde a A-118 (pergunta 28); conferidas no Redmi em Configurações e Paleta (`cmp-fonts.png`).
 
+## Telas do PC contra o protótipo aprovado (M5D-T09)
+
+**Comparação · 2026-12-20.** Harness local (`.pagepace-cache/m5dt09`, ponte Node no lugar do Tauri, Edge sem janela) contra `prototipos/PagePace-pc.html?only=<quadro>`, mesma largura (1280, 1024 e 760 px), tema (Tarde, Noite, Dia), idioma e estado. Cada captura tem o quadro à esquerda e o app à direita: `.pagepace-cache/prints/pc/m5dt09/` (40 pares; separadas em `raw/`).
+
+- [x] **Primeiro uso · PC 1–2.** No PC aparecia a tela do celular (barra de abas embaixo, fundo escurecido). Agora é o cartão em duas colunas sobre as curvas de nível, com miniatura da janela no passo 2, Voltar e Avançar em texto e Enter avança; na estreita, uma coluna.
+- [x] **Biblioteca · PC 3–5, 9, larguras e temas.** Já batia. Sem resultado agora fica no meio da área toda (a grade vazia ocupava metade) e "Limpar filtros" é botão de contorno; na estreita, Ordenar mostra só o ícone.
+- [x] **Menu ⋮ do card · PC 6.** Abria para a esquerda, sem ícones; e, preparado depois que o ⋮ sumia (ponteiro fora), saía da janela. Agora começa por "Ler · Enter", tem ícones e os atalhos F2 e Delete, abre para a direita do ⋮ e nunca fora da janela.
+- [x] **Tags e Ordenar · PC 7–8.** Linhas em 14 px, o visto de Ordenar à esquerda e "Gerenciar tags" no fim da lista de tags (leva à tabela das Configurações).
+- [x] **Detalhes, Renomear, Tags do livro, Excluir · PC 12–15.** Excluir bate; os outros seguem como diálogos (LACUNAS M5D-T05).
+- [x] **Importação · PC 17, 20.** Rótulos do diálogo Título em texto simples; o aviso de "Cancelar" dizia "celular" e agora usa o texto do PC. O aviso de livro repetido mostrava "Ctrl+Z" ao lado de Abrir (e Ctrl+Z abria o livro): agora só Desfazer tem o atalho.
+- [x] **Como você quer ler? · PC 21–22.** Cartões de 260 px como no quadro (estavam com 184 px).
+- [x] **Leitor PDF · PC 23–34.** Já batia (barra, página, painel, seleção e ⋮).
+- [x] **Leitor dinâmico · PC 35–41.** Painel de Ajustes com 336 px e as escolhas em uma linha ("Contexto abaixo" quebrava).
+- [x] **Notas · PC 42–45.** Já batiam (faixa de 72 px e datas: LACUNAS M5D-T08).
+- [x] **Configurações · PC 46–49.** O índice marcava "Aplicativo" ao abrir e ao escolher um grupo perto do fim; agora marca o grupo certo. Paleta em miniaturas de janela, como no quadro; velocidade com "ppm".
+- [ ] **Sobre e Licenças · PC 49.** Ainda não existem no app do PC (LACUNAS M5D-T05).
+
 ## Limites das referências
 
 - Os quadros estáticos orientam a forma e a composição. A preferência de reduzir movimento do Android, a persistência, as transições e as combinações de busca precisam ser conferidas no app.

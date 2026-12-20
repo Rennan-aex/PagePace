@@ -3448,3 +3448,65 @@
 :root.pc .title-dialog .form-field input {
   font-size: 14px;
 }
+
+/* Frame PC 46: each palette is a small window (text, two surfaces, the accent), 104 px wide;
+   the chosen one has the --hot line at its foot. */
+:root.pc .pc-palette .radio-option {
+  position: relative;
+  inline-size: 104px;
+  box-sizing: border-box;
+  background: var(--bg);
+}
+
+:root.pc .pc-palette .radio-option:has(input:checked) {
+  font-weight: 600;
+}
+
+:root.pc .pc-palette .radio-option:has(input:checked)::after {
+  position: absolute;
+  inset: auto 6px -1px;
+  block-size: 3px;
+  background: var(--hot);
+  content: "";
+}
+
+:root.pc .pc-palette .swatches {
+  align-items: flex-end;
+  gap: 3px;
+  inline-size: 100%;
+  block-size: 40px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid var(--swatch-outline);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+:root.pc .pc-palette .swatches i {
+  flex: 1;
+  block-size: 60%;
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--card);
+}
+
+:root.pc .pc-palette .swatches i:first-child {
+  block-size: 100%;
+  background: var(--ink);
+}
+
+:root.pc .pc-palette .swatches i:last-child {
+  block-size: 30%;
+  background: var(--amber);
+}
+
+/* Frame PC 39: the choices fit on one line each; a long label takes more of the row. */
+:root.pc .dyn-panel .segmented {
+  grid-auto-columns: auto;
+}
+
+:root.pc .dyn-panel .segmented-option {
+  padding-inline: 6px;
+  white-space: nowrap;
+}
