@@ -2,6 +2,10 @@
 // M5D-T03 (question 27, A-116): from the library the dialog first offers the two
 // cards (frame 8); Leitura dinâmica turns into its preparation panel (frame 9) with
 // "Escolher outro modo", and Leitura padrão opens the PDF.
+// M5D-T07 (TELAS-pc §5, frames PC 21 and 22): on the PC the dialog is wide, the two cards
+// side by side; choosing Leitura dinâmica shows its controls at the right of the card,
+// with the passage as a list, without leaving the cards.
+import { isDesktop } from "../library/desktop";
 import { button, modal, node, type Text } from "../ui";
 import { type BookReading, FOCUS_LETTER_KEY, type ReaderSettings } from "./book-reading";
 import type { PassageKind, ReadingPlan } from "./passages";
@@ -39,6 +43,30 @@ export function passageOptions(text: Text) {
   }));
 }
 
+/** Frame PC 22: the passage as a list, with the line that says what the choice reads. */
+function passageList(text: Text, initial: PassageKind) {
+  const wrapper = node("div", undefined, "open-chunk");
+  const list = node("select", undefined, "pc-select");
+  list.setAttribute("aria-label", text("chunk.label"));
+  for (const option of passageOptions(text)) {
+    const item = node("option", option.label);
+    item.value = option.value;
+    list.append(item);
+  }
+  list.value = initial;
+  const hint = settingsHint(text(`chunk.${initial}.desc`));
+  list.addEventListener("change", () => {
+    hint.textContent = text(`chunk.${list.value}.desc`);
+  });
+  wrapper.append(list, hint);
+  return {
+    group: wrapper,
+    get value() {
+      return list.value as PassageKind;
+    },
+  };
+}
+
 function modeText(text: Text, mode: "dynamic" | "standard") {
   const label = node("span", undefined, "open-card-text");
   label.append(
@@ -64,6 +92,8 @@ function miniPage() {
 export function openPreparation(text: Text, options: PreparationOptions) {
   const { dialog, body, heading } = modal(text("open.title"));
   dialog.classList.add("dyn-settings", "open-dialog");
+  const pc = isDesktop();
+  if (pc) dialog.classList.add("pc-open-dialog");
   heading.after(node("p", options.title, "open-book-title"));
   // Focus starts on the title, as in the other choice dialogs, not on "−".
   heading.tabIndex = -1;
@@ -86,14 +116,17 @@ export function openPreparation(text: Text, options: PreparationOptions) {
   const panel = node("div", undefined, "open-panel");
 
   const speed = speedField(text, options.defaults.speedWpm);
-  const passage = segmented<PassageKind>(
-    text("chunk.label"),
-    passageOptions(text),
-    options.defaults.passageKind,
-  );
+  const passage = pc
+    ? passageList(text, options.defaults.passageKind)
+    : segmented<PassageKind>(
+        text("chunk.label"),
+        passageOptions(text),
+        options.defaults.passageKind,
+      );
   const skip = skipPagesRow(text, options.plan, options.pageCount, []);
+  // On the PC the chosen card stays in the row and the panel only holds the controls.
+  if (!pc) panel.append(card);
   panel.append(
-    card,
     settingsLabel(text("speed.label")),
     speed.wrapper,
     settingsHint(text("speed.hint")),
@@ -170,7 +203,18 @@ export function openPreparation(text: Text, options: PreparationOptions) {
       heading.focus({ preventScroll: true });
       dialog.scrollTop = 0;
     };
-    const dynamicChoice = button("", () => showPanel(true), "open-card open-mode");
+    // Frame PC 22: the controls open at the right of the dynamic card, the PDF card stays.
+    const choosePc = () => {
+      dynamicChoice.classList.add("open-chosen");
+      dynamicChoice.setAttribute("aria-expanded", "true");
+      panel.hidden = false;
+      speed.wrapper.querySelector("input")?.focus({ preventScroll: true });
+    };
+    const dynamicChoice = button(
+      "",
+      () => (pc ? choosePc() : showPanel(true)),
+      "open-card open-mode",
+    );
     const dynamicPreview = node("div", undefined, "open-preview");
     dynamicPreview.append(chooserWord.element);
     const dynamicText = modeText(text, "dynamic");
@@ -206,8 +250,14 @@ export function openPreparation(text: Text, options: PreparationOptions) {
     );
     standardChoice.append(miniPage(), modeText(text, "standard"));
     chooser.append(dynamicChoice, standardChoice);
-    panel.append(button(text("open.other"), () => showPanel(false), "open-other"));
+    if (pc) {
+      dynamicChoice.setAttribute("aria-expanded", "false");
+      chooser.insertBefore(panel, standardChoice);
+    } else panel.append(button(text("open.other"), () => showPanel(false), "open-other"));
     panel.hidden = true;
+  } else if (pc) {
+    card.classList.add("open-chosen");
+    chooser.append(card, panel);
   } else chooser.hidden = true;
   dialog.addEventListener(
     "close",

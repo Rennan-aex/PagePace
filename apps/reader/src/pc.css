@@ -2135,6 +2135,7 @@
   inset-inline: 0 var(--dyn-panel-space, 0px);
   bottom: 0;
   display: block;
+  justify-items: stretch;
   padding: 2px 16px 8px;
   border-block-start: 1px solid var(--line);
 }
@@ -2303,7 +2304,9 @@
 }
 
 :root.pc .dyn-pc.dyn-below .dyn-below-panel {
-  position: static;
+  /* Relative, so the words measure their place from the panel (belowScroll). */
+  position: relative;
+  inset: auto;
   grid-row: 2;
   align-self: stretch;
   min-block-size: 0;
@@ -2486,4 +2489,190 @@
   :root.pc .dyn-pc .dyn-bar {
     transition: none;
   }
+}
+
+/* ---------- Como você quer ler? (TELAS-pc §5, frames PC 21 and 22) ---------- */
+:root.pc body > dialog.pc-open-dialog {
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 48px);
+  max-block-size: calc(100% - 48px);
+  overflow: auto;
+}
+
+:root.pc .pc-open-dialog h2 {
+  font-size: 20px;
+}
+
+:root.pc .pc-open-dialog .open-book-title {
+  margin-block: 2px 16px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+/* The cards side by side; the controls of the dynamic one open between them. */
+:root.pc .pc-open-dialog .open-modes {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+:root.pc .pc-open-dialog .open-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  inline-size: 184px;
+  min-block-size: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+:root.pc .pc-open-dialog .open-mode:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+:root.pc .pc-open-dialog .open-card.open-chosen {
+  border-color: var(--ink);
+}
+
+:root.pc .pc-open-dialog .open-preview {
+  block-size: 84px;
+  border-radius: 4px;
+}
+
+:root.pc .pc-open-dialog .open-card-title {
+  font-size: 15px;
+}
+
+:root.pc .pc-open-dialog .open-card-desc {
+  font-size: 12px;
+}
+
+/* Frame PC 22: the controls in a column at the right of the chosen card. */
+:root.pc .pc-open-dialog .open-panel {
+  display: flex;
+  flex-direction: column;
+  inline-size: 240px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+:root.pc .pc-open-dialog .open-panel[hidden] {
+  display: none;
+}
+
+:root.pc .pc-open-dialog .dyn-settings-label {
+  margin: 8px 0 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root.pc .pc-open-dialog .dyn-settings-hint {
+  margin-block-start: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+:root.pc .pc-open-dialog .number-field {
+  grid-template-columns: 30px 56px 30px auto;
+  gap: 0;
+}
+
+:root.pc .pc-open-dialog .number-step {
+  inline-size: 30px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+:root.pc .pc-open-dialog .number-step svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root.pc .pc-open-dialog .number-box {
+  min-block-size: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-inline: 0;
+  border-radius: 0;
+}
+
+:root.pc .pc-open-dialog .number-field .number-box input {
+  font: 600 14px var(--f-ui);
+}
+
+:root.pc .pc-open-dialog .number-unit {
+  padding-inline-start: 8px;
+  font-size: 12px;
+}
+
+:root.pc .pc-open-dialog .pc-select {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+:root.pc .pc-open-dialog .settings-row {
+  min-block-size: 36px;
+  margin-block-start: 8px;
+  padding: 6px 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+}
+
+:root.pc .pc-open-dialog .open-focus {
+  gap: 6px;
+}
+
+:root.pc .pc-open-dialog .open-focus-option {
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  min-block-size: 0;
+  padding: 6px;
+  border-width: 1px;
+  border-radius: 4px;
+}
+
+:root.pc .pc-open-dialog .open-focus-option .open-preview {
+  block-size: 40px;
+}
+
+:root.pc .pc-open-dialog .open-start {
+  inline-size: 100%;
+  min-block-size: 36px;
+  margin-block-start: auto;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+:root.pc .pc-open-dialog .open-panel > .open-start {
+  margin-block-start: 16px;
+}
+
+/* Narrow window: the three columns wrap, the PDF card goes under. */
+:root.pc.pc-narrow .pc-open-dialog .open-modes {
+  flex-wrap: wrap;
+}
+
+:root.pc .dyn-panel-close svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+/* The title only takes the focus to start the panel's tab order; it shows no ring. */
+:root.pc .dyn-panel-title:focus {
+  outline: none;
 }
