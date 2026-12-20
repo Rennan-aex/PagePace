@@ -143,7 +143,9 @@ export type ViewerKey =
   | { kind: "page"; direction: 1 | -1 }
   | { kind: "edge"; to: "first" | "last" }
   | { kind: "zoom"; direction: 1 | -1 | 0 }
-  | { kind: "goToPage" };
+  | { kind: "goToPage" }
+  | { kind: "fullscreen" }
+  | { kind: "menu" };
 
 export interface KeyPress {
   key: string;
@@ -156,6 +158,10 @@ export interface KeyPress {
 export function viewerKey(press: KeyPress): ViewerKey | undefined {
   const command = press.ctrlKey || press.metaKey;
   if (press.altKey) return undefined;
+  // TELAS-pc §10: F11 full screen; Shift+F10 and the Menu key open the right-click menu.
+  if (press.key === "F11" && !command) return { kind: "fullscreen" };
+  if (press.key === "ContextMenu" || (press.key === "F10" && press.shiftKey && !command))
+    return { kind: "menu" };
   if (command) {
     if (press.key === "+" || press.key === "=") return { kind: "zoom", direction: 1 };
     if (press.key === "-" || press.key === "_") return { kind: "zoom", direction: -1 };
@@ -282,4 +288,112 @@ export function marksAt(
       (a, b) =>
         Math.min(...a.rects.map((rect) => rect.top)) - Math.min(...b.rects.map((rect) => rect.top)),
     );
+}
+
+// M5D-T06 (TELAS-pc §6): two pages, the side panel and the table of contents.
+
+/**
+ * The rows of pages (from 0): one page per row, or two side by side with the cover alone
+ * (P-24), so a printed spread stays together: [0], [1, 2], [3, 4]…
+ */
+export function spreads(count: number, two: boolean): number[][] {
+  const rows: number[][] = [];
+  if (count <= 0) return rows;
+  if (!two) {
+    for (let page = 0; page < count; page += 1) rows.push([page]);
+    return rows;
+  }
+  rows.push([0]);
+  for (let page = 1; page < count; page += 2)
+    rows.push(page + 1 < count ? [page, page + 1] : [page]);
+  return rows;
+}
+
+/** The first page of the row that holds `page`. */
+export function spreadStart(page: number, two: boolean): number {
+  if (!two || page <= 0) return Math.max(0, page);
+  return page % 2 === 1 ? page : page - 1;
+}
+
+/**
+ * The page ← and → lead to: the next or previous page, or the next or previous row of two
+ * pages; always inside the book.
+ */
+export function stepPage(page: number, direction: 1 | -1, two: boolean, count: number): number {
+  const start = spreadStart(page, two);
+  let next: number;
+  if (!two) next = start + direction;
+  else if (direction > 0) next = start === 0 ? 1 : start + 2;
+  else next = start <= 1 ? 0 : start - 2;
+  return Math.min(Math.max(0, count - 1), Math.max(0, next));
+}
+
+/** Width of the side panel, dragged by its edge: 280 to 480 px (DESIGN-pc §6). */
+export function panelWidth(width: number): number {
+  if (!Number.isFinite(width)) return 340;
+  return Math.round(Math.min(480, Math.max(280, width)));
+}
+
+/** One line of the table of contents: title, page from 0 and depth from 0. */
+export interface OutlineRow {
+  title: string;
+  page: number;
+  level: number;
+}
+
+/** A node of the PDF outline once its destination is a page (from 0), or null. */
+export interface OutlineNode {
+  title: string;
+  page: number | null;
+  items: readonly OutlineNode[];
+}
+
+/**
+ * The outline as rows in reading order. Entries without a page are skipped, but their
+ * children keep their depth; depth stops at 2 so long trees stay readable.
+ */
+export function outlineRows(nodes: readonly OutlineNode[], level = 0): OutlineRow[] {
+  const rows: OutlineRow[] = [];
+  for (const item of nodes) {
+    const title = item.title.replace(/\s+/g, " ").trim();
+    if (item.page !== null && title !== "") rows.push({ title, page: item.page, level });
+    rows.push(...outlineRows(item.items, Math.min(2, level + 1)));
+  }
+  return rows;
+}
+
+/** The row of the contents the reader is in: the last one that starts at or before `page`. */
+export function currentOutlineRow(rows: readonly OutlineRow[], page: number): number {
+  let found = -1;
+  for (const [index, row] of rows.entries()) {
+    if (row.page <= page && (found < 0 || row.page >= (rows[found]?.page ?? 0))) found = index;
+  }
+  return found;
+}
+
+/** Marks in reading order: page, then the top of the first line, then the left. */
+export function readingOrder<T extends Pick<DesktopMark, "page" | "rects">>(
+  marks: readonly T[],
+): T[] {
+  const top = (mark: T) => Math.min(...mark.rects.map((rect) => rect.top));
+  const left = (mark: T) => Math.min(...mark.rects.map((rect) => rect.left));
+  return [...marks].sort((a, b) => a.page - b.page || top(a) - top(b) || left(a) - left(b));
+}
+
+/**
+ * Where a small bar floats over a passage (TELAS-pc §6): above its first line, or below the
+ * last one when there is no room between the toolbar and the passage; inside the viewport.
+ */
+export function floatOver(
+  passage: { left: number; top: number; bottom: number },
+  size: { width: number; height: number },
+  area: { left: number; top: number; right: number; bottom: number },
+  gap = 8,
+): { left: number; top: number; above: boolean } {
+  const above = passage.top - gap - size.height >= area.top;
+  const top = above
+    ? passage.top - gap - size.height
+    : Math.min(area.bottom - size.height, passage.bottom + gap);
+  const left = Math.min(area.right - size.width - gap, Math.max(area.left + gap, passage.left));
+  return { left, top: Math.max(area.top, top), above };
 }

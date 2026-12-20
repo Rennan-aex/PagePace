@@ -9,6 +9,13 @@ mod probe;
 use tauri::webview::PageLoadEvent;
 use tauri::Manager;
 
+/// M5D-T06 (TELAS-pc §6): F11 in the PDF reader. Returns whether the window is full screen.
+#[tauri::command]
+fn window_fullscreen(window: tauri::Window, on: bool) -> bool {
+    let _ = window.set_fullscreen(on);
+    window.is_fullscreen().unwrap_or(false)
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let probe_options = probe::options_from_args(&args);
@@ -42,6 +49,7 @@ fn main() {
             backup::backup_create,
             backup::backup_inspect,
             backup::backup_restore,
+            window_fullscreen,
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::DragDrop(drag) = event {

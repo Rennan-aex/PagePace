@@ -69,6 +69,12 @@ describe("viewerOptions", () => {
         noteDeleted: "[toast.noteDeleted]",
         highlightDeleted: "[toast.highlightDeleted]",
       },
+      pc: {
+        tip: "[pc.tip]",
+        copy: "[pc.copy]",
+        toc: "[pdf.menu.toc]",
+        tocEmpty: "[pdf.toc.empty]",
+      },
       dynamicAvailable: false,
       colors: { bg: "#abcdef", hot1: "#abcdef", scrim: "#522f3338", yellow: "#abcdef" }, // design-allow: colour conversion fixture
     });

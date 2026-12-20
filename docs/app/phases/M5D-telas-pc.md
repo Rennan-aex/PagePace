@@ -53,7 +53,7 @@
 - **Testes:** Testes da escolha de layout por largura; checklist no Windows.
 
 ### M5D-T06 · Leitor PDF no PC
-- **Status:** `todo`
+- **Status:** `done` (2026-12-20; checklist `tests/manual/m5d-t06-pc-pdf-reader-checklist.md`)
 - **Objetivo:** Implementar o leitor do PDF original com o desenho do PC (por exemplo, uma ou duas páginas, sumário e notas ao lado).
 - **Entradas / dependências:** M5D-T02 e M5-T03.
 - **Aceite (verificável):** Ler, selecionar, destacar, anotar e voltar ao trecho com o layout do PC; atalhos do checklist passam.

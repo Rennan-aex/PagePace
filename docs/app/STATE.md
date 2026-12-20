@@ -1,9 +1,10 @@
 # STATE: app
 
 - **Fase atual:** M5D (telas do PC e fidelidade do celular). M5D-T01 concluída (plano em `ux/TELAS-pc.md`, A-112 e A-113). Antes: M5 (A-106, A-107, A-110, A-111).
-- **Próxima tarefa:** M5D-T06 (leitor PDF no PC, `phases/M5D-telas-pc.md`). M5D-T05 concluída em 2026-12-19 (A-120). Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
+- **Próxima tarefa:** M5D-T07 (leitor dinâmico no PC, `phases/M5D-telas-pc.md`). M5D-T06 concluída em 2026-12-20. Pendente com o PO: checklist de saída do M4 e do M5, o checklist manual do M2 e a rodada "Biblioteca e leitores no Windows". Releases paradas por muito tempo, a pedido do PO.
 
 ## Handoff (atualizar a cada checkpoint; ≤ 15 linhas)
+- **M5D-T06 · leitor PDF no PC (2026-12-20, branch `m5d-t06-pc-pdf-reader`):** feito com os quadros PC 23 a 34: barra fixa de 48 px (página, zoom, Uma/Duas páginas lembrado por livro, painel, tela cheia, ⋮), painel `pdf-viewer-desktop-panel.ts` (Sumário do PDF, Destaques, Notas com nota nova salva sozinha, largura por arrasto), barra de seleção acima do trecho com Copiar, clique direito e Shift+F10, F11 (comando `window_fullscreen` em `main.rs`). Conferido no harness `.pagepace-cache/m5dt06` (porta 5184). Lacunas em LACUNAS (M5D-T06).
 - **M5D-T05 · biblioteca, importação e configurações no PC (2026-12-19, branch `m5d-t05-pc-library`, A-120):** PO aprovou a topografia B (3 linhas, suave, lateral mais borrada) e pediu o painel do card sem empurrar a grade. Feito: `pc.css` (só sob `:root.pc`), barra lateral e atalhos (`main.ts`), grade, painel por cima e menus (`catalog-view.ts`), faixas de largura (`pc-layout.ts`), Configurações em duas colunas, diálogo Título com capa, arrastar PDF (`import.rs`: `drag_drop` + `import_take_dropped`, chamada por `eval`, sem permissão nova). Conferido no harness local `.pagepace-cache/m5dt05` (ponte Node no lugar do Tauri) e smoke do Windows verde.
 - **M5D-T04 · implementação (2026-12-19, branch `m5d-t04-unprototyped-screens`, A-119):** PO aprovou n01–n17 (número centralizado na pausa, contexto 25%, 3A). Implementado: Corrigir texto, barra de espera em "Como você quer ler?", Ajustes com Pronto fixo, Páginas a pular, pausa com contexto, estados do card e ⋮, popover de notas no PDF (Kotlin), aviso flutuante da cópia. Spec em `ux/TELAS-celular-sem-quadro.md`. Conferido no harness Vite local, no emulador e no Redmi (instalação `.m5dt04`, removida no fim; `RODADAS-VISUAIS.md`). M5D-T04 concluída. Harness e desenhos em `.pagepace-cache/m5dt04/`.
 - **M5D-T03 · fontes (2026-12-19, branch `m5d-t03-bundle-fonts`, A-118):** Inter e Playfair (OFL, Fontsource sem mudança) em `apps/reader/src/fonts/`, importadas em `main.ts`; conferidas no Redmi no app principal. M5D-T03 concluída; próximo: M5D-T04.
@@ -12,7 +13,7 @@
 - Evidências S-A1 a S-A8 ligadas na arquitetura. Checkpoints anteriores em [archive/handoff-2026-12.md](archive/handoff-2026-12.md).
 
 ## Bloqueios / ações do humano (PO)
-- Abrir o atalho "PagePace" da área de trabalho e seguir o "PagePace - checklist de teste.txt" (M5D-T05: biblioteca, arrastar PDF e Configurações). A versão principal é atualizada no fim de cada tarefa (`end-session`, passo 8).
+- Abrir o atalho "PagePace" da área de trabalho e seguir o "PagePace - checklist de teste.txt" (M5D-T06: leitor PDF; antes, M5D-T05: biblioteca, arrastar PDF e Configurações). A versão principal é atualizada no fim de cada tarefa (`end-session`, passo 8).
 - Olhar no Redmi as telas novas da M5D-T04 no app principal (A-119).
 - Olhar no Redmi as letras novas (Inter e Playfair) em todo o app (A-118).
 - Olhar no Redmi o primeiro uso, a biblioteca e a Contagem nas Configurações (M5D-T03, revisão final).
@@ -39,6 +40,6 @@
 
 ## Log
 
-- **2026-12-19 · M5D-T05 Biblioteca do PC.** Curvas de nível animadas (A-120), barra lateral, grade com painel por cima, Configurações em duas colunas, diálogo Título e arrastar PDF. M5D-T05 concluída.
+- **2026-12-20 · M5D-T06 Leitor PDF no PC.** Barra fixa, uma ou duas páginas, painel com Sumário, Destaques e Notas, nota salva sozinha no painel, barra de seleção acima do trecho, clique direito e tela cheia. M5D-T06 concluída.
 
-- **2026-12-19 · M5D-T03 Revisão final e fontes.** Primeiro uso, biblioteca e configurações conferidos no Redmi nos quatro temas e em inglês; Inter e Playfair passam a ir dentro do app (A-118). M5D-T03 concluída.
+- **2026-12-19 · M5D-T05 Biblioteca do PC.** Curvas de nível animadas (A-120), barra lateral, grade com painel por cima, Configurações em duas colunas, diálogo Título e arrastar PDF. M5D-T05 concluída.

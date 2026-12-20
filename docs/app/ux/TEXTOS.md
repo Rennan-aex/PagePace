@@ -224,6 +224,7 @@ Regras: nada de texto no código; use a chave. `{x}` são variáveis. Plural: us
 | `pdf.menu.dynamic` | Ler em dinâmico daqui | Read dynamically from here |
 | `pdf.menu.toc` | Sumário | Contents |
 | `pdf.menu.pageSettings` | Ajustes de página | Page settings |
+| `pdf.toc.empty` | Este PDF não tem sumário. | This PDF has no table of contents. |
 | `page.invert` | Inverter cores | Invert colors |
 | `page.invert.hint` | Pode distorcer imagens das páginas. | May distort page images. |
 | `page.brightness` | Brilho da página | Page brightness |

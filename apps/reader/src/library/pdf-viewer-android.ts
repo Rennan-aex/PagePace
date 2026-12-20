@@ -74,10 +74,36 @@ export interface PdfViewerOptions {
   passageEnd?: string;
   /** "Ler em dinâmico daqui" needs the extracted text of the book. */
   dynamicAvailable: boolean;
+  /** M5D-T06: the book title, shown in the toolbar of the PC viewer. */
+  title?: string;
+  /** M5D-T06 (TELAS-pc §6): texts only the viewer of the Windows program shows. */
+  pc: PcViewerLabels;
   /** `#rrggbb` or `#aarrggbb`, as Android's `Color.parseColor` reads them. */
   colors: Record<ViewerColor, string>;
   /** The saved annotations of the book, as JSON of {@link ViewerMark}. */
   annotations: string;
+}
+
+export interface PcViewerLabels {
+  /** "{name} · {key}" for the tips of the toolbar. */
+  tip: string;
+  goPage: string;
+  zoomIn: string;
+  zoomOut: string;
+  onePage: string;
+  twoPages: string;
+  panel: string;
+  full: string;
+  copy: string;
+  viewNote: string;
+  toc: string;
+  tocEmpty: string;
+  notes: string;
+  notesEmpty: string;
+  highlightsEmpty: string;
+  /** "Pág. {n}" */
+  page: string;
+  hasNote: string;
 }
 
 type ViewerColor =
@@ -222,6 +248,7 @@ export interface ViewerOpening {
   passageEnd?: string;
   dynamicAvailable?: boolean;
   locale?: string;
+  title?: string;
 }
 
 /** A box of a passage on one page of the original PDF, in points from the top left. */
@@ -318,6 +345,26 @@ export function viewerOptions(
       ocrStop: text("ocr.stop"),
       ocrResume: text("ocr.resume"),
     },
+    pc: {
+      tip: text("pc.tip"),
+      goPage: text("pc.goPage"),
+      zoomIn: text("pc.zoomIn"),
+      zoomOut: text("pc.zoomOut"),
+      onePage: text("pc.onePage"),
+      twoPages: text("pc.twoPages"),
+      panel: text("pc.panel"),
+      full: text("pc.full"),
+      copy: text("pc.copy"),
+      viewNote: text("pc.viewNote"),
+      toc: text("pdf.menu.toc"),
+      tocEmpty: text("pdf.toc.empty"),
+      notes: text("notes.title"),
+      notesEmpty: text("pc.notesHint"),
+      highlightsEmpty: text("hl.empty.body"),
+      page: text("hl.page"),
+      hasNote: text("hl.hasNote"),
+    },
+    ...(opening.title ? { title: opening.title } : {}),
     locale: opening.locale ?? "pt-BR",
     ...(opening.start ? { start: opening.start } : {}),
     ...(opening.focusId ? { focusId: opening.focusId } : {}),
@@ -644,7 +691,7 @@ export function onViewerAction(listener: (action: ViewerAction) => void): Promis
  * (M3-T04). The PDF still opens when they cannot be read.
  */
 export async function openOriginal(
-  record: Pick<BookRecord, "id" | "pdfPath">,
+  record: Pick<BookRecord, "id" | "pdfPath"> & { title?: string },
   text: Text,
   library: Pick<LibraryStorage, "listAnnotations" | "readPdfPosition">,
   opening: Omit<ViewerOpening, "locale"> = {},
@@ -665,7 +712,12 @@ export async function openOriginal(
       root.style.colorScheme === "dark",
       annotations,
       root.classList.contains("reduce-effects"),
-      { ...opening, start: saved, locale: root.lang || "pt-BR" },
+      {
+        ...opening,
+        start: saved,
+        locale: root.lang || "pt-BR",
+        ...(record.title ? { title: record.title } : {}),
+      },
     ),
   );
 }
