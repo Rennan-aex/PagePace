@@ -65,7 +65,7 @@
 - **Aceite (verificável):** Ler, pausar, ver o contexto, retomar e trocar para o PDF no mesmo ponto, só com teclado ou só com mouse.
 
 ### M5D-T08 · Notas e destaques no PC
-- **Status:** `todo`
+- **Status:** `done` (2026-12-20; checklist `tests/manual/m5d-t08-pc-notes-checklist.md`)
 - **Objetivo:** Implementar a aba Notas e a tela de destaques com o desenho do PC.
 - **Entradas / dependências:** M5D-T02 e M5D-T06.
 - **Aceite (verificável):** Buscar, filtrar, editar, excluir com Desfazer e ir ao trecho; busca e filtro ≤100 ms com 5.000 notas.

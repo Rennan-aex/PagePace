@@ -184,7 +184,14 @@ export function switchRow(
 }
 
 /** The toast shown now; a new one replaces it and lets it finish (DESIGN §4). */
-let currentToast: { finish(): void } | undefined;
+let currentToast: { finish(): void; undo?: () => void } | undefined;
+
+/** Ctrl+Z on the PC (TELAS-pc §10): runs the toast's Desfazer while it shows. */
+export function undoToast() {
+  if (!currentToast?.undo) return false;
+  currentToast.undo();
+  return true;
+}
 
 /**
  * Toast (DESIGN §4): `--tbg` with `--tfg` text and the action in `--hot-1`, above the
@@ -211,7 +218,13 @@ export function toast(
     else expired?.();
   };
   if (action) element.append(button(action.label, () => end(true), "toast-action"));
-  const handle = { finish: () => end(false) };
+  // The PC shows the shortcut of Desfazer beside it (frame PC 44).
+  if (action && document.documentElement.classList.contains("pc")) {
+    const key = node("kbd", "Ctrl+Z", "toast-key");
+    key.setAttribute("aria-hidden", "true");
+    element.append(key);
+  }
+  const handle = { finish: () => end(false), undo: action ? () => end(true) : undefined };
   currentToast = handle;
   const timer = window.setTimeout(() => end(false), timeoutMs);
   // Inside an open modal dialog the toast must sit in the top layer too.

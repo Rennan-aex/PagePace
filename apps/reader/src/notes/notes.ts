@@ -126,3 +126,73 @@ export function selectHighlights(annotations: readonly Annotation[], query: stri
   const words = terms(query);
   return byPosition(annotations).filter((item) => matches([item.quote, item.note ?? ""], words));
 }
+
+/**
+ * M5D-T08 (TELAS-pc §8): what the PC Notes screen lists. "notes" is the Notes tab (only
+ * annotations with a note); "highlights" is the screen of a book's ⋮, with highlights and
+ * notes of that book.
+ */
+export type NoteMode = "notes" | "highlights";
+
+export interface NoteSelection {
+  /** The rows, last edited first. */
+  items: Annotation[];
+  /** Books with at least one matching row, in library order, with how many. */
+  books: { book: NoteBook; count: number }[];
+  /** Rows of every book (the "Todos" count). */
+  total: number;
+}
+
+interface IndexEntry {
+  annotation: Annotation;
+  time: number;
+  /** Folded note and book title (notes mode) and folded quote and note (highlights mode). */
+  notes: string;
+  highlights: string;
+}
+
+/**
+ * Folds every text once, so typing in the search stays well under 100 ms with 5,000 notes
+ * (M5D-T08 acceptance): each keystroke only scans the folded strings.
+ */
+export function createNoteIndex(annotations: readonly Annotation[], books: readonly NoteBook[]) {
+  const titles = new Map(books.map(({ id, title }) => [id, title]));
+  const order = new Map(books.map(({ id }, index) => [id, index]));
+  const entries: IndexEntry[] = [];
+  for (const annotation of annotations) {
+    const title = titles.get(annotation.bookId);
+    if (title === undefined) continue;
+    const note = annotation.note ?? "";
+    entries.push({
+      annotation,
+      time: Date.parse(annotation.updatedAt) || 0,
+      notes: annotation.note === undefined ? "" : searchable(`${note}\n${title}`),
+      highlights: searchable(`${annotation.quote}\n${note}`),
+    });
+  }
+  entries.sort((a, b) => b.time - a.time);
+
+  return {
+    title: (bookId: string) => titles.get(bookId) ?? "",
+    select(mode: NoteMode, bookId: string | null, query: string): NoteSelection {
+      const words = terms(query);
+      const counts = new Map<string, number>();
+      const items: Annotation[] = [];
+      let total = 0;
+      for (const entry of entries) {
+        if (mode === "notes" && entry.annotation.note === undefined) continue;
+        const folded = mode === "notes" ? entry.notes : entry.highlights;
+        if (!words.every((word) => folded.includes(word))) continue;
+        const id = entry.annotation.bookId;
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+        total += 1;
+        if (bookId === null || id === bookId) items.push(entry.annotation);
+      }
+      const listed = books
+        .filter(({ id }) => counts.has(id))
+        .map((book) => ({ book, count: counts.get(book.id) ?? 0 }));
+      listed.sort((a, b) => (order.get(a.book.id) ?? 0) - (order.get(b.book.id) ?? 0));
+      return { items, books: listed, total };
+    },
+  };
+}
