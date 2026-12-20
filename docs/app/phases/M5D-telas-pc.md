@@ -59,7 +59,7 @@
 - **Aceite (verificável):** Ler, selecionar, destacar, anotar e voltar ao trecho com o layout do PC; atalhos do checklist passam.
 
 ### M5D-T07 · Leitor dinâmico no PC
-- **Status:** `todo`
+- **Status:** `done`
 - **Objetivo:** Implementar preparação, leitura, pausa com contexto e fim com o desenho do PC.
 - **Entradas / dependências:** M5D-T02 e M5-T03.
 - **Aceite (verificável):** Ler, pausar, ver o contexto, retomar e trocar para o PDF no mesmo ponto, só com teclado ou só com mouse.

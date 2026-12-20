@@ -6,6 +6,7 @@
 import { registerPlugin } from "@capacitor/core";
 import type { Book } from "@pagepace/schema";
 import { isDesktop } from "../library/desktop";
+import { panelWidth } from "../library/desktop-viewer-geometry";
 import { button, icon, modal, node, switchRow, type Text, vectorIcon } from "../ui";
 import {
   type BookReading,
@@ -31,6 +32,10 @@ import {
   belowContextFrom,
   belowScroll,
   belowTone,
+  insetCenter,
+  type PcPause,
+  pcPauseFrom,
+  pcPauseParts,
   readerKey,
 } from "./desktop-reading";
 import { focusParts } from "./focus";
@@ -98,6 +103,15 @@ export interface DynamicReaderOptions {
   pauseMode?: PauseMode;
   /** Reads only a passage selected in the PDF (A-028, TELAS-leitor-dinamico §5). */
   selection?: SelectionReading;
+  /**
+   * Windows program (M5D-T07): "Voltar ao PDF" in the top bar closes the reader and opens
+   * the PDF at this page (from 0) of the current word.
+   */
+  toPdf?: (page: number | null) => void;
+  /** Windows program: a restart reopens with Ajustes de leitura open... */
+  panelOpen?: boolean;
+  /** ...and with the focus back on the control that changed (see `focusKey`). */
+  focusControl?: string;
 }
 
 /** The dynamic reader of a passage selected in the PDF: nothing is saved (A-028). */
@@ -110,6 +124,11 @@ export interface SelectionReading {
   /** ⏭ at the end: the book's dynamic reading from the end of the passage, when it has text. */
   continueInBook?: () => void;
 }
+
+/** A page with a folded corner: "Voltar ao PDF" of the PC top bar (frame PC 35). */
+const PAGE_PATH = "M7 3h7l4 4v14H7zM14 3v4h4";
+/** Width of Ajustes de leitura on the PC, dragged by its edge (DESIGN-pc §6). */
+const PANEL_WIDTH_KEY = "pagepace.dynPanelWidth";
 
 const GEAR_PATH =
   "M18.94 10.08L21.39 10.57L21.39 13.43L18.94 13.92L18.26 15.55L19.65 17.63L17.63 19.65L15.55 18.26L13.92 18.94L13.43 21.39L10.57 21.39L10.08 18.94L8.45 18.26L6.37 19.65L4.35 17.63L5.74 15.55L5.06 13.92L2.61 13.43L2.61 10.57L5.06 10.08L5.74 8.45L4.35 6.37L6.37 4.35L8.45 5.74L10.08 5.06L10.57 2.61L13.43 2.61L13.92 5.06L15.55 5.74L17.63 4.35L19.65 6.37L18.26 8.45ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0Z";
@@ -223,7 +242,13 @@ export function openDynamicReader(
   const top = node("div", undefined, "dyn-bar dyn-top");
   const back = icon(text("common.back"), "", leave, "icon dyn-back");
   back.append(vectorIcon("M19 12H5M11 6l-6 6 6 6"));
-  const gear = icon(text("dyn.settings"), "", openSettings, "icon dyn-back dyn-gear");
+  // On the PC the gear opens Ajustes de leitura as a panel at the right (TELAS-pc §7).
+  const gear = icon(
+    text("dyn.settings"),
+    "",
+    () => (isDesktop() ? togglePanel() : openSettings()),
+    "icon dyn-back dyn-gear",
+  );
   gear.append(vectorIcon(GEAR_PATH));
   top.append(back, gear);
 
@@ -334,8 +359,58 @@ export function openDynamicReader(
     step("5 ›", "dyn.fwd5", 5),
   );
   bottom.append(label, trackRow, steps);
-  screen.append(context, below, top, passage, countdown, bottom);
-  const controls: HTMLElement[] = [...screen.querySelectorAll("button"), track];
+
+  // M5D-T07 (TELAS-pc §7, frames PC 35 to 41): on the PC the top bar holds the title and
+  // "Voltar ao PDF"; the controls make one strip like a player, with the track across it,
+  // the speed and the passage; Ajustes de leitura is a panel at the right.
+  const panel = node("aside", undefined, "dyn-panel");
+  panel.setAttribute("aria-label", text("dyn.settings"));
+  panel.hidden = true;
+  let panelShown = false;
+  if (desktop) {
+    screen.classList.add("dyn-pc");
+    const name = node("span", title, "dyn-title");
+    name.title = title;
+    top.replaceChildren(back, name, node("span", undefined, "dyn-top-space"));
+    if (selection || options.toPdf) {
+      const toPdfButton = button("", toPdf, "dyn-to-pdf");
+      toPdfButton.append(vectorIcon(PAGE_PATH), node("span", text("dyn.backPdf")));
+      top.append(toPdfButton);
+    }
+    top.append(gear);
+    gear.setAttribute("aria-pressed", "false");
+    const stripSpeed = speedField(text, settings.speedWpm, (value) =>
+      rebuild({ ...settings, speedWpm: value }, skippedPages),
+    );
+    stripSpeed.wrapper.dataset.focus = "speed-strip";
+    const wpm = node("span", text("pc.wpm"), "dyn-wpm");
+    wpm.setAttribute("aria-hidden", "true");
+    stripSpeed.wrapper.append(wpm);
+    const chunk = node("select", undefined, "pc-select dyn-chunk");
+    chunk.setAttribute("aria-label", text("chunk.label"));
+    for (const option of passageOptions(text)) {
+      const item = node("option", option.label);
+      item.value = option.value;
+      chunk.append(item);
+    }
+    chunk.value = kind;
+    chunk.dataset.focus = "chunk-strip";
+    chunk.addEventListener("change", () =>
+      rebuild({ ...settings, passageKind: chunk.value as PassageKind }, skippedPages),
+    );
+    steps.prepend(previous);
+    steps.append(next);
+    const extras = node("div", undefined, "dyn-strip-extras");
+    extras.append(stripSpeed.wrapper, chunk);
+    const strip = node("div", undefined, "dyn-strip");
+    strip.append(label, steps, extras);
+    bottom.replaceChildren(track, strip);
+  }
+  screen.append(context, below, top, passage, countdown, bottom, panel);
+  const controls: HTMLElement[] = [
+    ...screen.querySelectorAll<HTMLElement>("button, input, select"),
+    track,
+  ];
 
   let endDialog: HTMLDialogElement | null = null;
   let newRun = true;
@@ -367,6 +442,7 @@ export function openDynamicReader(
     if (state === "countdown") newRun = true;
 
     for (const control of controls) control.inert = playback.active;
+    panel.inert = playback.active;
     if (snapshot.countdown !== null) {
       const value = String(snapshot.countdown);
       setText(countdown, value);
@@ -389,7 +465,7 @@ export function openDynamicReader(
     paintContext(position, current);
     selectionEnd = selection !== undefined && state === "bookEnd";
     if (selectionEnd) setText(label, text("dyn.endSelection"));
-    else if (state === "chunkEnd") setText(label, text("dyn.endChunk"));
+    else if (state === "chunkEnd") setText(label, text(desktop ? "pc.endChunk" : "dyn.endChunk"));
     else {
       setText(
         label,
@@ -417,6 +493,7 @@ export function openDynamicReader(
     persist(position, state === "bookEnd");
     // The context below ends where the controls start, measured once they hold their text.
     if (belowOn) screen.style.setProperty("--dyn-controls", `${bottom.offsetHeight}px`);
+    if (desktop) screen.style.setProperty("--dyn-strip", `${bottom.offsetHeight}px`);
     if (state === "bookEnd" && !selection) showEnd();
   }
 
@@ -514,10 +591,19 @@ export function openDynamicReader(
   function centerContext(position: number) {
     const word = contextRange ? contextWords[position - contextRange.startWord] : undefined;
     if (!word) return;
-    const shift = centerShift(
+    let shift = centerShift(
       { x: word.offsetLeft, y: word.offsetTop, width: word.offsetWidth, height: word.offsetHeight },
       { width: screen.clientWidth, height: screen.clientHeight },
     );
+    // On the PC the word goes to the centre of what the bars and the panel leave free.
+    if (desktop) {
+      shift = insetCenter(shift, {
+        top: top.offsetHeight,
+        right: panelShown && !panelOver() ? panel.offsetWidth : 0,
+        bottom: bottom.offsetHeight,
+        left: 0,
+      });
+    }
     context.style.transform = `translate(${shift.x}px, ${shift.y}px)`;
   }
 
@@ -563,7 +649,7 @@ export function openDynamicReader(
     if (playback.active || !event.isPrimary) return;
     if (
       event.target instanceof Element &&
-      event.target.closest("button, .dyn-track, .dyn-bar, dialog")
+      event.target.closest("button, input, select, .dyn-track, .dyn-bar, .dyn-panel, dialog")
     )
       return;
     const id = event.pointerId;
@@ -823,7 +909,10 @@ export function openDynamicReader(
     dialog.showModal();
   }
 
-  function restart(reading: BookReading) {
+  function restart(
+    reading: BookReading,
+    extra: Pick<DynamicReaderOptions, "panelOpen" | "focusControl"> = {},
+  ) {
     const progress = readingProgress(plan, playback.snapshot.position, pageCount, false);
     close();
     // The new session opens without saving, so its settings are kept here.
@@ -834,10 +923,259 @@ export function openDynamicReader(
       continueAtChunkEnd: _c,
       startPage: _page,
       startWord: _word,
+      panelOpen: _panel,
+      focusControl: _focus,
       ...rest
     } = options;
-    const next = openDynamicReader(book, title, text, { ...rest, reading, resumeAt: "word" });
-    next.focusSettings();
+    const next = openDynamicReader(book, title, text, {
+      ...rest,
+      ...extra,
+      reading,
+      resumeAt: "word",
+    });
+    if (!extra.focusControl) next.focusSettings();
+  }
+
+  /**
+   * PC (M5D-T07): speed, passage and pages to skip change at once, from the strip or the
+   * panel. The session is rebuilt at the same word, as the phone does when its dialog closes,
+   * keeping the panel open and the focus on the control that changed.
+   */
+  function rebuild(next: ReaderSettings, pages: readonly number[]) {
+    if (playback.active) return;
+    if (
+      next.speedWpm === settings.speedWpm &&
+      next.passageKind === settings.passageKind &&
+      JSON.stringify(pages) === JSON.stringify(skippedPages)
+    )
+      return;
+    const position = playback.snapshot.position;
+    const focusControl = focusKey();
+    restart(
+      {
+        mode: "dynamic",
+        settings: next,
+        skippedPages: [...pages],
+        wordId: plan.words[position]?.id ?? null,
+      },
+      { panelOpen: panelShown, ...(focusControl ? { focusControl } : {}) },
+    );
+  }
+
+  /** The focused control as "<data-focus of its group>:<index inside it>". */
+  function focusKey(): string | undefined {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return undefined;
+    const host = active.closest<HTMLElement>("[data-focus]");
+    if (!host || !screen.contains(host)) return undefined;
+    const items = [...host.querySelectorAll<HTMLElement>("button, input, select")];
+    return `${host.dataset.focus}:${items.indexOf(active)}`;
+  }
+
+  function restoreFocus(key: string) {
+    const [name, index] = key.split(":");
+    const host = screen.querySelector<HTMLElement>(`[data-focus="${name}"]`);
+    if (!host) return;
+    const items = host.querySelectorAll<HTMLElement>("button, input, select");
+    (items[Number(index)] ?? host).focus({ preventScroll: true });
+  }
+
+  /** Narrow window: the panel lies over the reading instead of beside it (TELAS-pc §1). */
+  function panelOver() {
+    return document.documentElement.classList.contains("pc-narrow");
+  }
+
+  function togglePanel(open = !panelShown, moveFocus = true) {
+    panelShown = open;
+    if (open) buildPanel();
+    else panel.replaceChildren();
+    panel.hidden = !open;
+    screen.classList.toggle("dyn-panel-open", open);
+    gear.setAttribute("aria-pressed", String(open));
+    if (moveFocus) {
+      const target = open ? panel.querySelector<HTMLElement>(".dyn-panel-title") : gear;
+      target?.focus({ preventScroll: true });
+    }
+    relayout();
+  }
+
+  /** After the panel or the window changes size, the context keeps the word in sight. */
+  function relayout() {
+    if (playback.active) return;
+    const position = playback.snapshot.position;
+    if (pauseMode === "context") centerContext(position);
+    if (belowOn) {
+      belowShown = -1;
+      paintBelow(position);
+    }
+  }
+
+  function setPcPause(pause: PcPause) {
+    const parts = pcPauseParts(pause);
+    belowOn = parts.below;
+    localStorage.setItem(BELOW_CONTEXT_KEY, String(parts.below));
+    screen.classList.toggle("dyn-below", parts.below);
+    belowRange = null;
+    below.replaceChildren();
+    setPauseMode(parts.pauseMode);
+  }
+
+  /** Frame PC 39: Ajustes de leitura in a panel; every choice applies at once. */
+  function buildPanel() {
+    const heading = node("h2", text("dyn.settings"), "dyn-panel-title");
+    heading.tabIndex = -1;
+    const shut = icon(text("common.close"), "", () => togglePanel(false), "icon dyn-panel-close");
+    shut.append(vectorIcon("M6 6l12 12M18 6L6 18"));
+    const head = node("div", undefined, "dyn-panel-head");
+    head.append(heading, shut);
+    const speed = speedField(text, settings.speedWpm, (value) =>
+      rebuild({ ...settings, speedWpm: value }, skippedPages),
+    );
+    speed.wrapper.dataset.focus = "speed-panel";
+    const passageChoice = segmented<PassageKind>(
+      text("chunk.label"),
+      passageOptions(text),
+      kind,
+      (value) => rebuild({ ...settings, passageKind: value }, skippedPages),
+    );
+    passageChoice.group.dataset.focus = "chunk-panel";
+    const size = segmented<LetterSize>(
+      text("dyn.letterSize"),
+      LETTER_SIZES.map((value) => ({ value, label: text(`size.${value}`) })),
+      settings.letterSize,
+      (value) => {
+        settings.letterSize = value;
+        screen.dataset.size = value;
+        paint(playback.snapshot);
+      },
+    );
+    const weight = segmented<LetterWeight>(
+      text("dyn.letterWeight"),
+      LETTER_WEIGHTS.map((value) => ({ value, label: text(`weight.${value}`) })),
+      letterWeightFrom(screen.dataset.weight),
+      (value) => {
+        localStorage.setItem(LETTER_WEIGHT_KEY, value);
+        screen.dataset.weight = value;
+        paint(playback.snapshot);
+      },
+    );
+    const focus = switchRow(text("focus.title"), focusLetter, (value) => {
+      focusLetter = value;
+      localStorage.setItem(FOCUS_LETTER_KEY, String(value));
+      screen.classList.toggle("dyn-focus", value);
+      paint(playback.snapshot);
+    });
+    focus.classList.add("dyn-settings-switch");
+    const pauseChoice = segmented<PcPause>(
+      text("dyn.pause"),
+      [
+        { value: "simple", label: text("dyn.pause.simple") },
+        { value: "below", label: text("dyn.below") },
+        { value: "context", label: text("dyn.pause.context") },
+      ],
+      pcPauseFrom(pauseMode, belowOn),
+      setPcPause,
+    );
+    const gap = gapField(text, settings.chunkGapSeconds);
+    const applyGap = () => {
+      const seconds = gap.value;
+      if (seconds === settings.chunkGapSeconds) return;
+      settings.chunkGapSeconds = seconds;
+      playback.setChunkGapMs(seconds * 1000);
+      persist(playback.snapshot.position, playback.snapshot.state === "bookEnd");
+    };
+    gap.wrapper.addEventListener("click", applyGap);
+    gap.wrapper.addEventListener("change", applyGap);
+    const gapGroup = node("div", undefined, "dyn-settings-group");
+    gapGroup.append(
+      settingsLabel(text("dyn.gap")),
+      gap.wrapper,
+      settingsHint(text("dyn.gap.hint")),
+    );
+    gapGroup.hidden = !settings.continueAtChunkEnd;
+    const chunkEnd = segmented<"stop" | "continue">(
+      text("dyn.endOfChunk"),
+      [
+        { value: "stop", label: text("dyn.stop") },
+        { value: "continue", label: text("dyn.continue") },
+      ],
+      settings.continueAtChunkEnd ? "continue" : "stop",
+      (value) => {
+        settings.continueAtChunkEnd = value === "continue";
+        playback.setContinueAtChunkEnd(settings.continueAtChunkEnd);
+        gapGroup.hidden = !settings.continueAtChunkEnd;
+        persist(playback.snapshot.position, playback.snapshot.state === "bookEnd");
+      },
+    );
+    const resume = segmented<ResumeAt>(
+      text("resume.label"),
+      [
+        { value: "passage", label: text("resume.passage") },
+        { value: "word", label: text("resume.word") },
+      ],
+      resumeAtFrom(localStorage.getItem(RESUME_AT_KEY)),
+      (value) => localStorage.setItem(RESUME_AT_KEY, value),
+    );
+    const skip = skipPagesRow(text, fullPlan, pageCount, skippedPages, (pages) =>
+      rebuild(settings, pages),
+    );
+    skip.row.dataset.focus = "skip";
+    skip.row.hidden = selection !== undefined;
+    const body = node("div", undefined, "dyn-panel-body");
+    body.append(
+      settingsLabel(text("speed.label")),
+      speed.wrapper,
+      settingsHint(text("speed.hint")),
+      settingsLabel(text("chunk.label")),
+      passageChoice.group,
+      settingsLabel(text("dyn.letterSize")),
+      size.group,
+      settingsLabel(text("dyn.letterWeight")),
+      weight.group,
+      focus,
+      settingsLabel(text("dyn.pause")),
+      pauseChoice.group,
+      settingsHint(text("pc.pauseHint")),
+      settingsLabel(text("dyn.endOfChunk")),
+      chunkEnd.group,
+      gapGroup,
+      settingsLabel(text("resume.label")),
+      resume.group,
+      settingsHint(text("resume.hint")),
+      skip.row,
+    );
+    const grip = node("div", undefined, "dyn-panel-grip");
+    grip.setAttribute("aria-hidden", "true");
+    grip.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      grip.setPointerCapture(event.pointerId);
+      const right = panel.getBoundingClientRect().right;
+      const move = (next: PointerEvent) => {
+        screen.style.setProperty("--dyn-panel-width", `${panelWidth(right - next.clientX)}px`);
+        relayout();
+      };
+      const end = () => {
+        grip.removeEventListener("pointermove", move);
+        localStorage.setItem(PANEL_WIDTH_KEY, String(Math.round(panel.offsetWidth)));
+      };
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("pointerup", end, { once: true });
+      grip.addEventListener("pointercancel", end, { once: true });
+    });
+    panel.replaceChildren(grip, head, body);
+  }
+
+  /** "Voltar ao PDF" (frame PC 35): the PDF opens at the page of the current word. */
+  function toPdf() {
+    if (selection) {
+      leave();
+      return;
+    }
+    const page = plan.words[playback.snapshot.position]?.page ?? null;
+    close();
+    options.toPdf?.(page);
   }
 
   const playback = new Playback({
@@ -879,7 +1217,11 @@ export function openDynamicReader(
       playback.seek(0);
     });
     const choices = node("div", undefined, "dyn-end-actions");
-    choices.append(toLibrary, restart);
+    // Frame PC 41: the buttons side by side at the right, the main one last, no arrow.
+    if (desktop) {
+      arrow.remove();
+      choices.append(restart, toLibrary);
+    } else choices.append(toLibrary, restart);
     body.append(
       node("p", text("book.end.body").replace("{title}", title), "dyn-end-text"),
       choices,
@@ -895,7 +1237,9 @@ export function openDynamicReader(
   const onBack = (event: Event) => {
     if (event.defaultPrevented) return;
     event.preventDefault();
-    leave();
+    // Esc closes what is on top first (TELAS-pc §10): the panel, then the reader.
+    if (panelShown) togglePanel(false);
+    else leave();
   };
   // A tap anywhere pauses the countdown or the reading (TELAS §1.3).
   screen.addEventListener("click", (event) => {
@@ -906,7 +1250,12 @@ export function openDynamicReader(
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
     const target = event.target;
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement
+    )
+      return;
     const key = readerKey(event);
     if (!key) return;
     event.preventDefault();
@@ -930,6 +1279,10 @@ export function openDynamicReader(
   const onResize = () => {
     if (pauseMode === "context" && !playback.active) centerContext(playback.snapshot.position);
   };
+  if (desktop) {
+    const width = Number(localStorage.getItem(PANEL_WIDTH_KEY));
+    screen.style.setProperty("--dyn-panel-width", `${panelWidth(width || 320)}px`);
+  }
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("blur", pause);
   window.addEventListener("resize", onResize);
@@ -967,6 +1320,8 @@ export function openDynamicReader(
   document.body.append(screen);
   paint(playback.snapshot);
   opened = true;
+  if (desktop && options.panelOpen) togglePanel(true, false);
+  if (options.focusControl) restoreFocus(options.focusControl);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) screen.classList.add("dyn-still");
   else {
     void motionPreferences.get().then(

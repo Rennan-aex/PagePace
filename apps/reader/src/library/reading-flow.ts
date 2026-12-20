@@ -136,6 +136,11 @@ export function createReadingFlow(library: LibraryStorage, text: Text, changed: 
         pageCount: target.pageCount,
         save,
         closed: notify,
+        // PC (M5D-T07): "Voltar ao PDF" opens the PDF at the page of the current word.
+        toPdf: (page) =>
+          void openStandard(target, page === null ? {} : { start: { page, offset: 0 } }).catch(
+            () => undefined,
+          ),
         ...(at && "page" in at ? { startPage: at.page } : {}),
         ...(at && "word" in at ? { startWord: at.word } : {}),
       });
