@@ -1281,7 +1281,7 @@ export function openDynamicReader(
   };
   if (desktop) {
     const width = Number(localStorage.getItem(PANEL_WIDTH_KEY));
-    screen.style.setProperty("--dyn-panel-width", `${panelWidth(width || 320)}px`);
+    screen.style.setProperty("--dyn-panel-width", `${panelWidth(width || 336)}px`);
   }
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("blur", pause);

@@ -40,6 +40,15 @@ async function fileSize(path: string) {
   }
 }
 
+// Icons of the PC book menu (frame PC 6), in the stroke style of the phone prototype.
+const MENU_GLYPHS = {
+  read: "M8 5l11 7-11 7z",
+  highlights: "M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4",
+  tags: "M3 12V4h8l10 10-8 8zM7.5 8.5h.01",
+  rename: "M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z",
+  remove: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+} as const;
+
 export function mountCatalog(
   host: HTMLElement,
   add: HTMLButtonElement,
@@ -142,7 +151,11 @@ export function mountCatalog(
     node("p", text("lib.empty.hint"), "empty-library-hint"),
   );
   const noResults = node("div", undefined, "library-no-results");
-  const clearResults = button("", clearFilters, "primary library-no-results-action");
+  const clearResults = button(
+    "",
+    clearFilters,
+    pc ? "library-no-results-action" : "primary library-no-results-action",
+  );
   clearResults.append(node("span", text("lib.clearFilters")));
   noResults.append(
     node("h2", text("lib.noResult.title"), "library-no-results-title"),
@@ -320,7 +333,7 @@ export function mountCatalog(
     const more = icon(
       text("card.more"),
       "⋮",
-      () => void bookMenu(record.id, more),
+      () => void bookMenu(record.id, more, pc ? "start" : "end"),
       "icon book-card-menu",
     );
     card.append(cover, view.cardBody, more);
@@ -587,7 +600,16 @@ export function mountCatalog(
       );
       return row;
     });
-    const menu = popover(tagsButton, text("title.tags"), rows, {
+    const manage = button(
+      "",
+      () => document.dispatchEvent(new CustomEvent("pagepace:manage-tags")),
+      "pc-tag-manage",
+    );
+    const manageGlyph = node("span", undefined, "pc-menu-glyph");
+    manageGlyph.setAttribute("aria-hidden", "true");
+    manageGlyph.append(vectorIcon(MENU_GLYPHS.tags));
+    manage.append(manageGlyph, node("span", text("tags.manage"), "pc-menu-label"));
+    const menu = popover(tagsButton, text("title.tags"), [...rows, popoverDivider(), manage], {
       className: "pc-tag-popover",
       gap: 4,
       align: "start",
@@ -738,6 +760,27 @@ export function mountCatalog(
     render();
   }
 
+  // A menu row: plain on the phone; on the PC with an icon column and the shortcut at the right.
+  function menuEntry(
+    label: string,
+    action: () => void,
+    { glyph, key, className }: { glyph?: string; key?: string; className?: string },
+  ) {
+    const entry = button(pc ? "" : label, action, className);
+    if (!pc) return entry;
+    const mark = node("span", undefined, "pc-menu-glyph");
+    mark.setAttribute("aria-hidden", "true");
+    if (glyph) mark.append(vectorIcon(glyph));
+    entry.append(mark, node("span", label, "pc-menu-label"));
+    if (key) {
+      const hint = node("span", key, "pc-menu-key");
+      hint.setAttribute("aria-hidden", "true");
+      entry.append(hint);
+      entry.setAttribute("aria-keyshortcuts", key);
+    }
+    return entry;
+  }
+
   let menuOpening = false;
   async function bookMenu(id: string, anchor: HTMLElement, align: "start" | "end" = "end") {
     const book = books.find((entry) => entry.id === id);
@@ -754,18 +797,48 @@ export function mountCatalog(
       anchor,
       text("card.more"),
       [
+        // Frame PC 6: on the PC the menu starts with Ler and shows icons and shortcuts.
+        ...(pc
+          ? [
+              menuEntry(text("pc.read"), () => later(() => cards.get(id)?.view.open()), {
+                glyph: MENU_GLYPHS.read,
+                key: "Enter",
+              }),
+            ]
+          : []),
         ...(ocr ? [button(ocr.label, () => later(ocr.run)), popoverDivider()] : []),
         ...(reading.length > 0 ? [...reading, popoverDivider()] : []),
-        button(text("menu.highlights"), () => later(() => void flow.showHighlights(book))),
-        button(text("tags.heading"), () => later(() => void editTags(id).catch(showIssue))),
-        button(text("menu.rename"), () => later(() => void editBook(id).catch(showIssue))),
-        button(text("menu.details"), () => later(() => void showDetails(book).catch(showIssue))),
+        menuEntry(text("menu.highlights"), () => later(() => void flow.showHighlights(book)), {
+          glyph: MENU_GLYPHS.highlights,
+        }),
+        menuEntry(text("tags.heading"), () => later(() => void editTags(id).catch(showIssue)), {
+          glyph: MENU_GLYPHS.tags,
+        }),
+        menuEntry(text("menu.rename"), () => later(() => void editBook(id).catch(showIssue)), {
+          glyph: MENU_GLYPHS.rename,
+          key: "F2",
+        }),
+        menuEntry(
+          text("menu.details"),
+          () => later(() => void showDetails(book).catch(showIssue)),
+          {},
+        ),
         // Corrections need the extracted text (M3-T05, A-032); last before Excluir (frame n14).
         ...(book.pageCount > 0
-          ? [button(text("menu.fixText"), () => later(() => void flow.openCorrections(book)))]
+          ? [
+              menuEntry(
+                text("menu.fixText"),
+                () => later(() => void flow.openCorrections(book)),
+                {},
+              ),
+            ]
           : []),
         popoverDivider(),
-        button(text("common.delete"), () => later(() => confirmDelete(book)), "danger-text"),
+        menuEntry(text("common.delete"), () => later(() => confirmDelete(book)), {
+          glyph: MENU_GLYPHS.remove,
+          key: "Delete",
+          className: "danger-text",
+        }),
       ],
       // Frame 7 opens the menu just below the three dots, over the lower edge of the button.
       { className: "book-popover", gap: pc ? 2 : -8, align },
@@ -980,7 +1053,8 @@ export function mountCatalog(
     if (book.fileName) {
       fields.push(node("p", text("title.file").replace("{file}", book.fileName), "dialog-note"));
     }
-    if (mode === "import") fields.push(node("p", text("title.cancelNote"), "dialog-note"));
+    if (mode === "import")
+      fields.push(node("p", text(pc ? "pc.cancelNote" : "title.cancelNote"), "dialog-note"));
     form.prepend(...fields);
     if (pc) {
       // TELAS-pc §4: the cover at the left, the fields at the right; the typeset cover follows

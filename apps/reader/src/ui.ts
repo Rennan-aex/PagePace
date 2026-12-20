@@ -131,7 +131,11 @@ export function popover(
   const dialog = node("dialog", undefined, "popover");
   if (className) dialog.classList.add(className);
   dialog.setAttribute("aria-label", label);
-  const bounds = anchor.getBoundingClientRect();
+  // An anchor hidden while the menu was being prepared (the ⋮ of a card shows only under the
+  // pointer) would put the menu off the window: use the nearest box that is still drawn.
+  let shown: HTMLElement | null = anchor;
+  while (shown && shown.getClientRects().length === 0) shown = shown.parentElement;
+  const bounds = (shown ?? anchor).getBoundingClientRect();
   // "start" (PC menus opened at the pointer or under a dropdown) lines up the left edges.
   if (align === "start") dialog.style.insetInlineStart = `${Math.max(8, bounds.left)}px`;
   else
@@ -199,7 +203,8 @@ export function undoToast() {
  */
 export function toast(
   message: string,
-  action?: { label: string; run: () => void },
+  // `undo: false` marks an action that is not Desfazer (Abrir of a repeated book): no Ctrl+Z.
+  action?: { label: string; run: () => void; undo?: boolean },
   expired?: () => void,
   timeoutMs = 5000,
 ) {
@@ -219,12 +224,13 @@ export function toast(
   };
   if (action) element.append(button(action.label, () => end(true), "toast-action"));
   // The PC shows the shortcut of Desfazer beside it (frame PC 44).
-  if (action && document.documentElement.classList.contains("pc")) {
+  const undoable = action !== undefined && action.undo !== false;
+  if (undoable && document.documentElement.classList.contains("pc")) {
     const key = node("kbd", "Ctrl+Z", "toast-key");
     key.setAttribute("aria-hidden", "true");
     element.append(key);
   }
-  const handle = { finish: () => end(false), undo: action ? () => end(true) : undefined };
+  const handle = { finish: () => end(false), undo: undoable ? () => end(true) : undefined };
   currentToast = handle;
   const timer = window.setTimeout(() => end(false), timeoutMs);
   // Inside an open modal dialog the toast must sit in the top layer too.

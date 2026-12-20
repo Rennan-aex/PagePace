@@ -161,6 +161,7 @@ function navGlyph(path: string) {
 }
 
 function firstUse(home: HTMLElement) {
+  if (root.classList.contains("pc")) return pcFirstUse(home);
   let step = 0;
   const background = node("div", undefined, "first-use-background library-is-empty");
   background.setAttribute("aria-hidden", "true");
@@ -249,6 +250,107 @@ function firstUse(home: HTMLElement) {
           )
         : palette("onboarding-theme", applyTheme);
     controls.append(back, dots, next);
+    body.replaceChildren(options, controls);
+    if (dialog.open) body.querySelector<HTMLInputElement>("input:checked")?.focus();
+  }
+
+  draw();
+  dialog.showModal();
+  return new Promise<void>((resolve) =>
+    dialog.addEventListener(
+      "close",
+      () => {
+        background.remove();
+        resolve();
+      },
+      { once: true },
+    ),
+  );
+}
+
+// TELAS-pc §3 (frames PC 1 and 2): a two-column welcome card over the moving contour lines.
+function pcFirstUse(home: HTMLElement) {
+  let step = 0;
+  const background = node("div", undefined, "pc-first-use");
+  background.setAttribute("aria-hidden", "true");
+  const artwork = node("div", undefined, "pc-first-topography");
+  mountTopography(artwork);
+  background.append(artwork);
+  home.append(background);
+  const { dialog, body, heading } = choiceDialog(text("set.language"));
+  dialog.classList.add("onboarding", "pc-onboarding");
+  const intro = node("div", undefined, "pc-onboarding-intro");
+  const progress = node("p", undefined, "pc-onboarding-step");
+  progress.id = "onboarding-step";
+  dialog.setAttribute("aria-describedby", progress.id);
+  const side = node("div", undefined, "pc-onboarding-main");
+  heading.classList.add("pc-onboarding-label");
+  side.append(heading, body);
+  dialog.replaceChildren(intro, side);
+  dialog.addEventListener("cancel", (event) => event.preventDefault());
+  let next: HTMLButtonElement | undefined;
+  // Enter advances from anywhere in the card except on a button, which keeps its own action.
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || (event.target as Element | null)?.closest("button")) return;
+    event.preventDefault();
+    next?.click();
+  });
+
+  function draw() {
+    heading.textContent = text(step === 0 ? "set.language" : "pal.title");
+    dialog.setAttribute("aria-label", heading.textContent);
+    progress.textContent = text("onboarding.step").replace("{n}", String(step + 1));
+    const dots = node("span", undefined, "onboarding-dots pc-onboarding-dots");
+    dots.setAttribute("aria-hidden", "true");
+    dots.append(node("i"), node("i"));
+    dots.children[step]?.classList.add("current");
+    const preview = node("div", undefined, "pc-onboarding-preview");
+    preview.setAttribute("aria-hidden", "true");
+    const previewContent = node("div");
+    previewContent.append(node("b"), node("i"), node("i"), node("i"), node("i"));
+    preview.append(node("span"), previewContent);
+    preview.hidden = step === 0;
+    intro.replaceChildren(
+      node("p", text("onboarding.title"), "pc-kicker"),
+      node("p", text("app.name"), "pc-onboarding-name"),
+      progress,
+      preview,
+      dots,
+    );
+    const back = button(text("common.back"), () => {
+      step--;
+      draw();
+    });
+    back.disabled = step === 0;
+    next = button(
+      text(step === 0 ? "common.next" : "common.done"),
+      () => {
+        if (step === 0) {
+          step++;
+          draw();
+        } else {
+          localStorage.setItem("pagepace.language", language);
+          localStorage.setItem("pagepace.theme", selectedTheme.id);
+          localStorage.setItem("pagepace.onboarded", "true");
+          dialog.close();
+        }
+      },
+      "primary",
+    );
+    const controls = node("div", undefined, "pc-onboarding-controls");
+    controls.append(back, next);
+    const options =
+      step === 0
+        ? languages(
+            "onboarding-language",
+            (value) => {
+              language = value;
+              applyLanguage();
+              draw();
+            },
+            true,
+          )
+        : palette("onboarding-theme", applyTheme);
     body.replaceChildren(options, controls);
     if (dialog.open) body.querySelector<HTMLInputElement>("input:checked")?.focus();
   }
@@ -659,6 +761,7 @@ async function start(container: HTMLElement) {
   // TELAS-pc §9 (M5D-T05): two columns on the PC, the index at the left and the form at the
   // right, with the short choices as inline controls instead of dialogs.
   let pcTagHost: HTMLElement | undefined;
+  let markSettingsIndex: (() => void) | undefined;
   if (desktop) {
     settings.classList.add("pc-settings");
     const artwork = node("div", undefined, "pc-band-topography");
@@ -694,6 +797,9 @@ async function start(container: HTMLElement) {
     const speed = speedField(text, readingDefaults().speedWpm, (value) =>
       localStorage.setItem(DEFAULT_SPEED_KEY, String(value)),
     );
+    // Frame PC 46: the short unit beside the field (the input keeps the full name).
+    const unit = speed.wrapper.querySelector(".number-unit");
+    if (unit) unit.textContent = text("pc.wpm");
     speedRow.row.replaceWith(
       inlineRow(text("set.defaultSpeed"), speed.wrapper, text("speed.hint")),
     );
@@ -763,16 +869,21 @@ async function start(container: HTMLElement) {
     settings.append(body);
     const markCurrent = () => {
       let current = 0;
-      labels.forEach((label, position) => {
-        if (label.offsetTop - form.offsetTop - 24 <= form.scrollTop) current = position;
-      });
-      if (form.scrollTop + form.clientHeight >= form.scrollHeight - 2) current = labels.length - 1;
+      // Hidden (another screen in front), the form measures 0 and would mark the last entry.
+      if (form.clientHeight > 0) {
+        labels.forEach((label, position) => {
+          if (label.offsetTop - form.offsetTop - 24 <= form.scrollTop) current = position;
+        });
+        if (form.scrollTop + form.clientHeight >= form.scrollHeight - 2)
+          current = labels.length - 1;
+      }
       entries.forEach((entry, position) => {
         entry.setAttribute("aria-current", String(position === current));
       });
     };
     form.addEventListener("scroll", markCurrent, { passive: true });
     markCurrent();
+    markSettingsIndex = markCurrent;
   }
 
   const nav = node("nav", undefined, "app-nav");
@@ -799,12 +910,19 @@ async function start(container: HTMLElement) {
     home.hidden = screen !== "home";
     notes.hidden = screen !== "notes";
     settings.hidden = screen !== "settings";
+    if (screen === "settings") markSettingsIndex?.();
     tagScreen.hidden = true;
     homeTab.setAttribute("aria-pressed", String(screen === "home"));
     notesTab.setAttribute("aria-pressed", String(screen === "notes"));
     settingsTab.setAttribute("aria-pressed", String(screen === "settings"));
   }
   showScreen = show;
+  // Frame PC 7: "Gerenciar tags" at the end of the library's Tags list opens the tag table.
+  document.addEventListener("pagepace:manage-tags", () => {
+    show("settings");
+    pcTagHost?.scrollIntoView({ block: "start" });
+    pcTagHost?.querySelector<HTMLElement>("button, input")?.focus({ preventScroll: true });
+  });
   nav.append(homeTab, notesTab, settingsTab);
   container.append(nav);
   if (desktop) {

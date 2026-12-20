@@ -2021,7 +2021,7 @@
 }
 
 :root.pc .dyn-pc.dyn-panel-open {
-  --dyn-panel-space: var(--dyn-panel-width, 320px);
+  --dyn-panel-space: var(--dyn-panel-width, 336px);
 }
 
 :root.pc.pc-narrow .dyn-pc.dyn-panel-open {
@@ -2347,7 +2347,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  inline-size: var(--dyn-panel-width, 320px);
+  inline-size: var(--dyn-panel-width, 336px);
   max-inline-size: calc(100% - 48px);
   border-inline-start: 1px solid var(--line);
   background: var(--card);
@@ -2512,7 +2512,7 @@
 /* The cards side by side; the controls of the dynamic one open between them. */
 :root.pc .pc-open-dialog .open-modes {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   align-items: stretch;
 }
 
@@ -2521,9 +2521,9 @@
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
-  inline-size: 184px;
+  inline-size: 260px;
   min-block-size: 0;
-  padding: 10px;
+  padding: 14px;
   border: 1px solid var(--line);
   border-radius: 6px;
   font-size: 14px;
@@ -2538,24 +2538,24 @@
 }
 
 :root.pc .pc-open-dialog .open-preview {
-  block-size: 84px;
+  block-size: 118px;
   border-radius: 4px;
 }
 
 :root.pc .pc-open-dialog .open-card-title {
-  font-size: 15px;
+  font-size: 17px;
 }
 
 :root.pc .pc-open-dialog .open-card-desc {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* Frame PC 22: the controls in a column at the right of the chosen card. */
 :root.pc .pc-open-dialog .open-panel {
   display: flex;
   flex-direction: column;
-  inline-size: 240px;
-  padding: 8px 12px 12px;
+  inline-size: 268px;
+  padding: 8px 16px 14px;
   border: 1px solid var(--line);
   border-radius: 6px;
 }
@@ -3171,4 +3171,280 @@
   margin-inline-start: 4px;
   opacity: 0.7;
   font: 500 12px var(--f-ui);
+}
+
+/* ---------- first use (TELAS-pc §3, frames PC 1 and 2) ---------- */
+.pc-first-use {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background: var(--bg);
+}
+
+.pc-first-topography {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+:root.pc body > dialog.pc-onboarding[open] {
+  display: flex;
+  inline-size: min(760px, calc(100vw - 48px));
+  max-inline-size: none;
+  min-block-size: 380px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-dlg);
+  background: var(--card);
+}
+
+.pc-onboarding-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 42%;
+  box-sizing: border-box;
+  padding: 32px;
+  border-inline-end: 1px solid var(--line);
+}
+
+.pc-onboarding-intro .pc-kicker {
+  padding: 0;
+}
+
+.pc-onboarding-name {
+  margin: 0;
+  font: 700 36px / 1.1 var(--f-title);
+}
+
+.pc-onboarding-step {
+  margin: 18px 0 0;
+  font: 700 20px var(--f-title);
+}
+
+.pc-onboarding-preview {
+  display: flex;
+  block-size: 120px;
+  margin-block-start: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.pc-onboarding-preview[hidden] {
+  display: none;
+}
+
+.pc-onboarding-preview > span {
+  inline-size: 34px;
+  border-inline-end: 1px solid var(--line);
+  background: var(--card);
+}
+
+.pc-onboarding-preview > div {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  padding: 10px;
+}
+
+.pc-onboarding-preview b {
+  inline-size: 40%;
+  block-size: 6px;
+  margin-inline-end: 60%;
+  border-radius: 1px;
+  background: var(--ink);
+  opacity: 0.8;
+}
+
+.pc-onboarding-preview i {
+  inline-size: 28px;
+  block-size: 40px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--page);
+}
+
+:root.pc .pc-onboarding-dots {
+  justify-content: flex-start;
+  gap: 6px;
+  margin-block-start: auto;
+}
+
+:root.pc .pc-onboarding-dots i {
+  inline-size: 8px;
+  block-size: 8px;
+}
+
+.pc-onboarding-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 24px 28px 20px;
+}
+
+:root.pc .pc-onboarding .pc-onboarding-label {
+  margin: 0 0 8px;
+  font: 600 13px var(--f-ui);
+}
+
+:root.pc .pc-onboarding .dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0;
+}
+
+.pc-onboarding-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block-start: auto;
+  padding-block-start: 16px;
+}
+
+:root.pc.pc-narrow body > dialog.pc-onboarding[open] {
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+:root.pc.pc-narrow .pc-onboarding-intro {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  inline-size: auto;
+  padding: 20px 24px;
+  border-inline-end: 0;
+  border-block-end: 1px solid var(--line);
+}
+
+:root.pc.pc-narrow .pc-onboarding-name {
+  font-size: 28px;
+}
+
+:root.pc.pc-narrow .pc-onboarding-step {
+  inline-size: 100%;
+  margin: 0;
+}
+
+:root.pc.pc-narrow .pc-onboarding-dots {
+  margin: 0;
+}
+
+:root.pc body > dialog.pc-onboarding::backdrop {
+  background: transparent;
+}
+
+:root.pc .pc-onboarding .radio-option {
+  --radio: 16px;
+  min-block-size: 44px;
+  gap: 10px;
+  padding-inline: 4px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:root.pc .pc-onboarding .radio-option:last-child {
+  border-block-end: 1px solid var(--line);
+}
+
+:root.pc.pc-narrow .pc-onboarding-intro .pc-kicker {
+  display: block;
+}
+
+/* ---------- book menu rows (frame PC 6) ---------- */
+.pc-menu-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.pc-menu-glyph svg {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.pc-menu-label {
+  flex: 1;
+  text-align: start;
+}
+
+.pc-menu-key {
+  padding-inline-start: 24px;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+/* The reading lines (A-116) line up with the labels after the icon column. */
+:root.pc .book-popover .menu-value-line {
+  padding-inline-start: 38px;
+}
+
+/* Frame PC 9: with no result the message sits in the middle of the whole grid area. */
+:root.pc .pc-library:has(.library-no-results:not([hidden])) .pdf-books.pc-grid {
+  display: none;
+}
+
+:root.pc .pc-library .library-no-results-title {
+  font: 700 28px var(--f-title);
+}
+
+:root.pc .pc-library .library-no-results-hint {
+  margin-block: 4px 12px;
+  font-size: 14px;
+}
+
+/* Frames PC 7 and 8: 14 px rows, the sort check at the left, "Gerenciar tags" last. */
+:root.pc .pc-tag-row,
+:root.pc .pc-tag-manage,
+:root.pc .sort-popover .sort-option {
+  font-size: 14px;
+}
+
+:root.pc .sort-popover .sort-option {
+  justify-content: flex-start;
+  min-inline-size: 190px;
+  padding-inline: 12px;
+}
+
+:root.pc .sort-popover .sort-checkmark {
+  order: -1;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root.pc .pc-library .library-no-results-action {
+  border: 1px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: transparent;
+}
+
+/* Frame PC 3 (narrow): the sort control keeps only its icon. */
+:root.pc.pc-narrow .pc-dropdown:has(.pc-dropdown-key) .pc-dropdown-value {
+  display: none;
+}
+
+/* Frame PC 18: field labels of the Título dialog as plain 13 px labels, not small caps. */
+:root.pc .title-dialog .form-field,
+:root.pc .title-dialog legend {
+  color: var(--ink);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root.pc .title-dialog .form-field input {
+  font-size: 14px;
 }
