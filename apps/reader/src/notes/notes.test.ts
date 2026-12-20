@@ -2,6 +2,7 @@ import type { Annotation } from "@pagepace/schema";
 import { describe, expect, it } from "vitest";
 import {
   byPosition,
+  createNoteIndex,
   markedParts,
   noteBooks,
   noteGroup,
@@ -101,5 +102,69 @@ describe("Highlights of a book (TELAS-notas-config §2)", () => {
     expect(byPosition(list).map((item) => item.id)).toEqual(["high", "low", "late"]);
     expect(selectHighlights(list, "depois").map((item) => item.id)).toEqual(["high"]);
     expect(selectHighlights(list, "calma").map((item) => item.id)).toEqual(["low", "late"]);
+  });
+});
+
+describe("Notes screen of the PC (M5D-T08, TELAS-pc §8)", () => {
+  const books = [meditations, sofia];
+
+  it("lists notes last edited first, with the books and their counts", () => {
+    const index = createNoteIndex(notes, books);
+    const all = index.select("notes", null, "");
+    expect(all.items.map((item) => item.id)).toEqual(["n2", "n1", "n3"]);
+    expect(all.total).toBe(3);
+    expect(all.books.map(({ book, count }) => [book.title, count])).toEqual([
+      ["Meditações", 2],
+      ["O Mundo de Sofia", 1],
+    ]);
+    const one = index.select("notes", meditations.id, "");
+    expect(one.items.map((item) => item.id)).toEqual(["n1", "n3"]);
+    expect(one.total).toBe(3);
+  });
+
+  it("searches the note and the book title, without accents", () => {
+    const index = createNoteIndex(notes, books);
+    expect(index.select("notes", null, "meditacoes").items.map((item) => item.id)).toEqual([
+      "n1",
+      "n3",
+    ]);
+    expect(index.select("notes", null, "caverna sofia").items.map((item) => item.id)).toEqual([
+      "n2",
+    ]);
+    expect(index.select("notes", null, "kant").books).toEqual([]);
+  });
+
+  it("shows highlights and notes of a book in the highlights mode", () => {
+    const index = createNoteIndex(notes, books);
+    const marks = index.select("highlights", meditations.id, "");
+    expect(marks.items.map((item) => item.id)).toEqual(["n1", "h1", "n3"]);
+    expect(index.select("highlights", meditations.id, "calma").items).toHaveLength(3);
+    expect(index.select("highlights", meditations.id, "citar").items.map((i) => i.id)).toEqual([
+      "n3",
+    ]);
+  });
+
+  it("filters 5,000 notes in under 100 ms", () => {
+    const many = Array.from({ length: 5000 }, (_, position) =>
+      annotation(`m${position}`, {
+        bookId: position % 2 ? meditations.id : sofia.id,
+        quote: `trecho número ${position} sobre a razão e a memória`,
+        note: `Nota ${position}: comparar com o capítulo ${position % 40}, ação e reflexão.`,
+        updatedAt: new Date(Date.UTC(2026, 0, 1) + position * 60_000).toISOString(),
+      }),
+    );
+    const started = performance.now();
+    const index = createNoteIndex(many, books);
+    const built = performance.now() - started;
+    let slowest = 0;
+    for (const query of ["", "a", "ac", "acao", "acao refl", "capitulo 3", "sofia"]) {
+      const begin = performance.now();
+      index.select("notes", null, query);
+      index.select("notes", meditations.id, query);
+      slowest = Math.max(slowest, performance.now() - begin);
+    }
+    expect(index.select("notes", null, "").items).toHaveLength(5000);
+    expect(built).toBeLessThan(100);
+    expect(slowest).toBeLessThan(100);
   });
 });
