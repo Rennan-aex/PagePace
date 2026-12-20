@@ -48,7 +48,8 @@ const config = {
 };
 writeFileSync(new URL("tauri.generated.json", generated), `${JSON.stringify(config, null, 2)}\n`);
 
-// The Android adaptive icon (A-030) drawn once more: hot gradient and three rows of paper bars.
+// The Android icon (A-030) drawn once more: hot gradient and three rows of paper bars.
+// Windows does not mask the icon, so the bars fill 80% instead of the adaptive 55% (A-121).
 const paper = token("brand-paper");
 const rows = [
   ["M16,16 L32,16 M51,16 L92,16 M16,92 L45,92 M64,92 L92,92", 0.4],
@@ -61,7 +62,7 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"
 <stop offset="0" stop-color="${token("hot-1")}"/><stop offset="1" stop-color="${token("hot-2")}"/>
 </linearGradient></defs>
 <rect width="108" height="108" rx="24" fill="url(#hot)"/>
-<g transform="translate(54 54) scale(0.55) translate(-54 -54)" fill="none" stroke="${paper}" stroke-width="14" stroke-linecap="round">
+<g transform="translate(54 54) scale(0.8) translate(-54 -54)" fill="none" stroke="${paper}" stroke-width="14" stroke-linecap="round">
 ${rows.map(([d, alpha]) => `<path d="${d}" stroke-opacity="${alpha}"/>`).join("\n")}
 </g>
 </svg>
