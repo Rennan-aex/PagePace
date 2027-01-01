@@ -38,14 +38,14 @@
     "bench": "tsx packages/eval/src/bench.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.12",
     "@napi-rs/canvas": "^1.2.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/por": "^1.0.0",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "tesseract.js": "^7.0.0",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
     "vitest": "^2.1.0"
   }
 }
